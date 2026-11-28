@@ -4,7 +4,12 @@ message, so the visitor always gets the written answer (BNF4, BNF7)."""
 from __future__ import annotations
 
 import base64
+import json
+import logging
+import os
 import time
+import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Header, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -15,6 +20,7 @@ from .. import tools
 from ..voice import VoiceUnavailable, engine, speakable, text_lang, voice_lang
 
 router = APIRouter(prefix="/voix")
+log = logging.getLogger("dalila.voice")
 STT_BUDGET_S = 4.0
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 
@@ -61,6 +67,15 @@ async def stt(request: Request, audio: UploadFile = File(...), lang: str | None 
     except VoiceUnavailable as e:
         return _down(str(e))
     took = round(time.perf_counter() - t0, 2)
+    log.info("stt: %s, langue %s, %.2f s, %d octets", tr.modele, tr.lang, took, len(data))  # the decision, never the words
+    debug = os.environ.get("AFI_STT_DEBUG_DIR")
+    if debug:  # team tests only, opt-in on this machine: keep the recording to calibrate the engines; never on by default (BNF8)
+        d = Path(debug)
+        d.mkdir(parents=True, exist_ok=True)
+        stem = time.strftime("%H%M%S") + "-" + uuid.uuid4().hex[:6]
+        (d / f"{stem}.webm").write_bytes(data)
+        (d / f"{stem}.json").write_text(json.dumps({"texte": tr.texte, "lang": tr.lang, "modele": tr.modele, "secondes": took, "indice": lang},
+                                                   ensure_ascii=False), encoding="utf-8")
     return {"texte": tr.texte, "lang": tr.lang, "modele": tr.modele, "duree_traitement_s": took, "dans_le_budget": took <= STT_BUDGET_S, "modifiable": True}
 
 

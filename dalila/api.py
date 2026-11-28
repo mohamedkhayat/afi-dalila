@@ -21,6 +21,18 @@ FRONT_DIST = Path(__file__).resolve().parent.parent / "front" / "dist"
 REREAD_EVERY_S = 6 * 3600  # sources are re-read at least weekly (BF14); a few times a day is cheap
 
 
+def _logs() -> None:
+    """Dalila's own decisions (which speech engine, why) in the service's terminal; uvicorn shows only its own by default."""
+    import logging
+
+    lg = logging.getLogger("dalila")
+    if not lg.handlers:
+        h = logging.StreamHandler()
+        h.setFormatter(logging.Formatter("DALILA:   %(message)s"))
+        lg.addHandler(h)
+        lg.setLevel(logging.INFO)
+
+
 def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=None, stt=None, tts=None, refresh_sources: bool = True) -> FastAPI:
     if conn is None:
         if os.environ.get("AFI_DB_FIXTURE") == "1":
@@ -30,6 +42,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
             conn = db.connect()
             db.init_schema(conn)
     tools.set_connection(conn)
+    _logs()
     sources.set_embedder(sources.default_embedder())
 
     @asynccontextmanager
