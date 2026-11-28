@@ -34,6 +34,13 @@ def test_anonymise_arabic_names_long_numbers_and_long_names():
     assert "مشروع" in t
 
 
+def test_anonymise_lowercase_introduction_but_not_ordinary_words():
+    assert "mohamed" not in anonymise("esmi mohamed ali, n7eb terrain")
+    assert "Karim" not in anonymise("je suis Karim Ben Salah")
+    assert anonymise("ana n7eb 9otta f korba") == "ana n7eb 9otta f korba"
+    assert anonymise("je suis intéressé par un terrain") == "je suis intéressé par un terrain"
+
+
 def test_three_sessions_publish_a_new_version_the_next_answer_understands():
     sessions(f"n7eb {WORD} f korba", 3)
     assert find_concepts(f"n7eb {WORD}") == []
