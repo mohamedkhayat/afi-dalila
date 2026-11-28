@@ -105,3 +105,21 @@ def test_dictation_without_a_language_lets_the_engine_detect_it(make_client):
 def test_a_unit_without_a_number_is_spelled_out_too():
     assert speakable("35 DT le m²", "fr") == "trente-cinq dinars le mètre carré"
     assert speakable("prix par m²", "en") == "prix par square metre"
+
+
+def test_debug_mode_keeps_the_teams_recordings_only_when_asked(make_client, tmp_path, monkeypatch, caplog):
+    import json as _json
+    import logging
+
+    monkeypatch.chdir(tmp_path)
+    caplog.set_level(logging.INFO, logger="dalila.voice")
+    post_audio(make_client(stt=FakeSTT()), "n7eb ard".encode())
+    assert list(tmp_path.iterdir()) == []  # default: nothing kept (BNF8)
+    assert any("stt" in r.message and "fake" in r.message for r in caplog.records)  # the decision is logged, not the words
+    assert not any("n7eb" in r.message for r in caplog.records)
+    monkeypatch.setenv("AFI_STT_DEBUG_DIR", str(tmp_path / "dbg"))
+    post_audio(make_client(stt=FakeSTT()), "n7eb ard".encode())
+    files = sorted(p.name for p in (tmp_path / "dbg").iterdir())
+    assert len(files) == 2 and files[0].endswith(".json") and files[1].endswith(".webm")
+    meta = _json.loads((tmp_path / "dbg" / files[0]).read_text(encoding="utf-8"))
+    assert meta["texte"] == "n7eb ard" and meta["modele"] == "fake"
