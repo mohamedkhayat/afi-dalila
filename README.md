@@ -16,3 +16,16 @@ scp -r mohamed-pc:/home/mohamed/projects/hack/afi-dalila/data/afi data/
 ```
 
 SSH on `mohamed-pc` is Tailscale SSH, so you must be on the team's tailnet. The inner single quotes are for scp before OpenSSH 9; if scp answers « No such file or directory », drop them (`"mohamed-pc:/home/mohamed/projects/hack/Agentic hackathon/Chatbot Dalila"`). Prefix the host with your login on that machine if it differs from your local one (`login@mohamed-pc`). Re-run the second command after the lead says `data/afi` changed; `rsync -a` instead of `scp -r` copies only what changed. Secrets such as the llama-swap API key are not files: get them from the lead by hand and export them in your shell (`export AFI_LLM_API_KEY=…`).
+
+## Running it (Product track)
+
+```bash
+uv sync                                                        # add --extra voice for faster-whisper and Piper
+uv run python -m dalila.seed "Chatbot Dalila/Dalila use case 1/afi.sql" --inspect   # list the dump's tables and columns first
+uv run python -m dalila.seed "Chatbot Dalila/Dalila use case 1/afi.sql"             # then seed dalila.db
+uv run uvicorn dalila.api:create_app --factory --port 8000     # AFI_DB_FIXTURE=1 serves the invented demo data instead
+cd front && npm install && npm run build                       # the service then serves front/dist; `npm run dev` for hot reload on :5173
+uv run pytest && (cd front && npm test)
+```
+
+`AFI_VOICE_FAKE=1` swaps speech for fakes. Voices: put Piper voices in `voices/<lang>.onnx` (`AFI_PIPER_VOICES_DIR`). Offline map tiles: `cd front && npm run tiles` once, online. If `AFI_AGENT_TOKEN` is set, the agent de l'AFI page asks for it.

@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { parseBlocks, parseInline, parseTags, safeUrl, stripTags } from './tags.js'
+
+describe('parseTags', () => {
+  it('splits text and the four tag kinds in order', () => {
+    const p = parseTags('Voici [[LOT:990001-02]] dans [[ZONE:990001]]. [[CHOIX:Oui]] [[PDF:https://x.test/a.pdf]]')
+    expect(p.map((x) => x.type)).toEqual(['text', 'lot', 'text', 'zone', 'text', 'choix', 'text', 'pdf'])
+    expect(p[1].value).toBe('990001-02')
+    expect(p[5].value).toBe('Oui')
+  })
+  it('keeps plain text whole and handles empty input', () => {
+    expect(parseTags('rien')).toEqual([{ type: 'text', value: 'rien' }])
+    expect(parseTags('')).toEqual([])
+    expect(parseTags(null)).toEqual([])
+  })
+  it('does not turn unknown tags into chips', () => {
+    expect(parseTags('[[FOO:1]]').every((p) => p.type === 'text')).toBe(true)
+  })
+  it('stripTags removes tags for plain display', () => {
+    expect(stripTags('A [[ZONE:1]] B')).toBe('A B')
+  })
+})
+
+describe('safeUrl', () => {
+  it('only lets http(s) through', () => {
+    expect(safeUrl('https://afi.test/f.pdf')).toBe('https://afi.test/f.pdf')
+    expect(safeUrl('javascript:alert(1)')).toBeNull()
+    expect(safeUrl('not a url')).toBeNull()
+  })
+})
+
+describe('parseBlocks', () => {
+  it('reads a short table as head and rows', () => {
+    const [t] = parseBlocks('| Étape | Pièces |\n|---|---|\n| 1 | Demande |\n| 2 | Contrat |')
+    expect(t.type).toBe('table')
+    expect(t.head).toEqual(['Étape', 'Pièces'])
+    expect(t.rows).toEqual([['1', 'Demande'], ['2', 'Contrat']])
+  })
+  it('reads paragraphs and lists', () => {
+    const b = parseBlocks('Bonjour\n\n- a\n- b\n\n1. x\n2. y')
+    expect(b.map((x) => x.type)).toEqual(['p', 'ul', 'ol'])
+    expect(b[1].items).toEqual(['a', 'b'])
+  })
+  it('parseInline marks bold runs', () => {
+    expect(parseInline('un **deux** trois')).toEqual([{ b: false, t: 'un ' }, { b: true, t: 'deux' }, { b: false, t: ' trois' }])
+  })
+})

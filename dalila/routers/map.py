@@ -39,3 +39,9 @@ def lot(lot_id: str) -> dict:
     d["zdr"] = bool(d["zdr"])
     d["prix_total"] = round(d["surface_m2"] * d["prix_m2"], 2) if d["surface_m2"] and d["prix_m2"] else None
     return d
+
+
+@router.get("/contact")
+def contact() -> dict:
+    """The AFI contact for the widget's « agent indisponible » and « no lot » states. Empty when none is configured."""
+    return tools.contact_afi()["data"]["contact"]

@@ -92,3 +92,7 @@ def test_one_lot_for_the_ask_dalila_about_it_button(make_client):
     r = make_client().get(f"/api/lots/{KORBA}-02").json()
     assert r["prix_total"] == 3000 * 98 and r["zone"].startswith("ZI Korba") and "promoteur" not in str(r).lower()
     assert make_client().get("/api/lots/zzz").status_code == 404
+
+
+def test_contact_route_serves_the_configured_contact(make_client):
+    assert make_client().get("/api/contact").json()["email"] == "contact@afi.example"
