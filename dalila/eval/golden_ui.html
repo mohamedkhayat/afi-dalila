@@ -56,7 +56,7 @@
 <div class="err" id="err"></div>
 
 <script>
-const MAIN = ["fr","tn_ar","tn_lat","tn_mix","ar","en","de","tr"], OPTIONAL = ["dz","ly"];
+const MAIN = ["fr","tn_ar","tn_lat","tn_mix","ar","en"], OPTIONAL = ["de","tr","dz","ly"];  // nobody on the team reads de/tr: model drafts, not counted
 let D = null, name = "", filter = "todo", intent = "", dirty = new Set();
 try { name = localStorage.getItem("golden-name") || ""; } catch (e) {}
 const $ = (s, el = document) => el.querySelector(s);
@@ -104,7 +104,7 @@ function cardHtml(s) {
   return `<section class="card" data-seed="${s.id}">
     <h2><span>${esc(s.id)}</span><span>${esc(s.intent)}</span></h2>
     ${MAIN.map(k => rowHtml(s, k)).join("")}
-    <details><summary>Dialectes algérien et libyen (quelques-uns suffisent)</summary>${OPTIONAL.map(k => rowHtml(s, k)).join("")}</details>
+    <details><summary>Autres langues : allemand, turc, algérien, libyen (facultatif, brouillons du modèle, personne ne les vérifie)</summary>${OPTIONAL.map(k => rowHtml(s, k)).join("")}</details>
     <div class="foot">Dalila doit appeler
       <select class="tool"><option value="">aucun outil (elle refuse)</option>${D.tools.map(t => `<option ${t === tool ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label><input type="checkbox" class="refuse" ${s.expect.refuse ? "checked" : ""}> elle doit refuser poliment</label></div></section>`;
