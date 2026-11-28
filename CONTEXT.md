@@ -15,6 +15,8 @@ Terms come from the AFI brief (« Cahier des charges — Hackathon AGENTIC Agent
 - **Zone industrielle (zone)**: an AFI industrial estate in a gouvernorat, with its commodités, services and cahier des charges.
 - **Lot**: a parcel in a zone, with a surface, a price per m² and a status (disponible, réservé, aux enchères…). Who holds a lot is never shown.
 - **Cahier des charges de zone**: the zone's rules document: activities allowed and forbidden, conditions (rejets, nuisances, étude d'impact). Quoted by article, never paraphrased as fact.
+- **Activité**: an activity as a zone's cahier des charges names it, allowed or forbidden, with its article. Fine-grained and in the document's own words.
+- **Secteur**: one of about 25 curated families grouping activités (agroalimentaire, textile, pêche…), the level at which Dalila reasons and shows a lot's voisinage.
 - **Commodité**: what a zone is near or connected to (port, aéroport, autoroute, gare, gaz, fibre, assainissement).
 - **Voisinage**: the sectors of the lots around a lot (sector only), used for compatibility and synergies.
 - **Enchère (vente aux enchères)**: a public sale of lots with a mise à prix and deposit dates.
