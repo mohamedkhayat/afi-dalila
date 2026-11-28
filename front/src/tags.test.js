@@ -45,3 +45,15 @@ describe('parseBlocks', () => {
     expect(parseInline('un **deux** trois')).toEqual([{ b: false, t: 'un ' }, { b: true, t: 'deux' }, { b: false, t: ' trois' }])
   })
 })
+
+describe('tags with a label, as AFI writes them', () => {
+  it('splits [[ZONE:id:label]] and [[LOT:id:label]] into id and label', () => {
+    const p = parseTags('Voir [[ZONE:932112:Korba]] et [[LOT:6734:Lot 14]]')
+    expect(p[1]).toEqual({ type: 'zone', value: '932112', label: 'Korba' })
+    expect(p[3]).toEqual({ type: 'lot', value: '6734', label: 'Lot 14' })
+  })
+  it('keeps a PDF url and a CHOIX label whole even with colons', () => {
+    expect(parseTags('[[PDF:https://x.test/a.pdf]]')[0]).toEqual({ type: 'pdf', value: 'https://x.test/a.pdf', label: null })
+    expect(parseTags('[[CHOIX:Option : A]]')[0]).toEqual({ type: 'choix', value: 'Option : A', label: null })
+  })
+})

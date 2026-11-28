@@ -22,9 +22,10 @@ function Inline({ text, ctx, live }) {
     if (p.type === 'text') return parseInline(p.value).map((r, j) => (r.b ? <strong key={`${i}-${j}`}>{r.t}</strong> : <span key={`${i}-${j}`}>{r.t}</span>))
     if (p.type === 'zone') {
       const z = ctx.zones.find((x) => x.zone_id === p.value)
-      return z ? <button key={i} className="chip zone" onClick={() => ctx.onZone(z.zone_id)}><span aria-hidden>📍</span>{z.nom}</button> : <span key={i}>{p.value}</span>
+      const name = z?.nom || p.label
+      return name ? <button key={i} className="chip zone" onClick={() => ctx.onZone(p.value)}><span aria-hidden>📍</span>{name}</button> : <span key={i}>{p.value}</span>
     }
-    if (p.type === 'lot') return <button key={i} className="chip lot" onClick={() => ctx.onLot(p.value)}><span aria-hidden>▢</span>{ctx.s.lot} {lotLabel(p.value)}</button>
+    if (p.type === 'lot') return <button key={i} className="chip lot" onClick={() => ctx.onLot(p.value)}><span aria-hidden>▢</span>{p.label || `${ctx.s.lot} ${lotLabel(p.value)}`}</button>
     if (p.type === 'choix') return <button key={i} className="chip choix" disabled={!live || ctx.busy} onClick={() => ctx.send(p.value)}>{p.value}</button>
     if (p.type === 'pdf') {
       const href = safeUrl(p.value)

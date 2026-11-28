@@ -30,19 +30,19 @@ COMMODITES = [
     (SIDI_BOUZID, "autoroute", "Route nationale (fixture)", 12.0),
     (SOUSSE, "port", "Port de Sousse (fixture)", 8.0), (SOUSSE, "aeroport", "Aéroport d'Enfidha (fixture)", 30.0), (SOUSSE, "gare", "Gare (fixture)", 4.0),
 ]
-SERVICES = [(z[0], s) for z in ZONES for s in ("Banque", "Poste", "Restauration")] + [(SOUSSE, "Centre de vie")]
-# lot number, sous_zone, surface_m2, prix_m2, statut, secteur (the secteur of the project already on the lot, never its text)
+SERVICES = [(z[0], cat, nom, d) for z in ZONES for cat, nom, d in (("banque", "Banque (fixture)", 1.2), ("poste", "Poste (fixture)", 2.0))] + [(SOUSSE, "centre_de_vie", "Centre de vie", 0.0)]
+# lot number, sous_zone, surface_m2, prix_m2, statut (disponible | non disponible, as in the dump), secteur (the secteur of the project already on the lot, never its text)
 LOTS = {
     KORBA: [(1, "UIb", 2500, 95, "disponible", None), (2, "UIb", 3000, 98, "disponible", None), (3, "UIa", 800, 120, "disponible", None),
-            (4, "UIb", 5000, 90, "attribué", "mer"), (5, "UIb", 3200, 92, "attribué", "plasturgie"), (6, "UIa", 600, 118, "réservé", None)],
-    SOLIMAN: [(1, "UIb", 3000, 85, "disponible", None), (2, "UIb", 4500, 82, "disponible", None), (3, "UIb", 3000, 84, "attribué", "huiles"),
-              (4, "UIa", 700, 110, "disponible", None), (5, "UIb", 2800, 83, "attribué", "froid_stockage")],
-    SFAX: [(1, "UIb", 3000, 130, "disponible", None), (2, "UIb", 6000, 125, "disponible", None), (3, "UIb", 3000, 128, "attribué", "mer"),
-           (4, "UIb", 3100, 128, "attribué", "mer"), (5, "UIb", 2000, 140, "disponible", None)],
-    SIDI_BOUZID: [(1, "UIb", 4000, 35, "disponible", None), (2, "UIb", 3000, 35, "disponible", None), (3, "UIb", 3500, 34, "attribué", "dattes"),
-                  (4, "UIb", 3500, 34, "attribué", "dattes")],
+            (4, "UIb", 5000, 90, "non disponible", "mer"), (5, "UIb", 3200, 92, "non disponible", "plasturgie"), (6, "UIa", 600, 118, "non disponible", None)],
+    SOLIMAN: [(1, "UIb", 3000, 85, "disponible", None), (2, "UIb", 4500, 82, "disponible", None), (3, "UIb", 3000, 84, "non disponible", "huiles"),
+              (4, "UIa", 700, 110, "disponible", None), (5, "UIb", 2800, 83, "non disponible", "froid_stockage")],
+    SFAX: [(1, "UIb", 3000, 130, "disponible", None), (2, "UIb", 6000, 125, "disponible", None), (3, "UIb", 3000, 128, "non disponible", "mer"),
+           (4, "UIb", 3100, 128, "non disponible", "mer"), (5, "UIb", 2000, 140, "disponible", None)],
+    SIDI_BOUZID: [(1, "UIb", 4000, 35, "disponible", None), (2, "UIb", 3000, 35, "disponible", None), (3, "UIb", 3500, 34, "non disponible", "dattes"),
+                  (4, "UIb", 3500, 34, "non disponible", "dattes")],
     SOUSSE: [(1, "UIb", 3000, 150, "disponible", None), (2, "UIb", 2800, 155, "disponible", None), (3, "UIb", 5000, 148, "disponible", None),
-             (4, "UIb", 3000, 150, "attribué", "textile"), (5, "UIb", 3000, 150, "attribué", "pharma_medical")],
+             (4, "UIb", 3000, 150, "non disponible", "textile"), (5, "UIb", 3000, 150, "non disponible", "pharma_medical")],
 }
 
 # zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie
@@ -108,7 +108,7 @@ def load(conn: sqlite3.Connection) -> None:
     conn.executemany("INSERT OR REPLACE INTO secteurs VALUES (?,?,?)", [(s[0], s[1], s[2]) for s in seed.load_secteurs()])
     conn.executemany("INSERT OR REPLACE INTO zones(zone_id, nom, gouvernorat, lat, lon, zdr, tuiles_demo, cahier_url) VALUES (?,?,?,?,?,?,?,NULL)", ZONES)
     conn.executemany("INSERT INTO commodites VALUES (?,?,?,?)", COMMODITES)
-    conn.executemany("INSERT INTO zone_services VALUES (?,?)", SERVICES)
+    conn.executemany("INSERT INTO zone_services VALUES (?,?,?,?)", SERVICES)
     conn.execute("UPDATE zones SET cahier_url = 'https://example.test/cahiers/' || zone_id || '.pdf'")
     for z in ZONES:
         lat, lon = z[3], z[4]

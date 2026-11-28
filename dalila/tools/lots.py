@@ -104,7 +104,9 @@ def get_zone(zone_id) -> dict:
         "zone_id": zid, "nom": z["nom"], "gouvernorat": z["gouvernorat"], "lat": z["lat"], "lon": z["lon"], "zdr": bool(z["zdr"]),
         "commodites": [dict(type=r["type"], nom=r["nom"], distance_km=r["distance_km"]) for r in c.execute(
             "SELECT type, nom, distance_km FROM commodites WHERE zone_id = ? ORDER BY type, distance_km", (zid,))],
-        "services": [r["service"] for r in c.execute("SELECT service FROM zone_services WHERE zone_id = ?", (zid,))],
+        "services": [dict(categorie=r["categorie"], nom=r["nom"], distance_km=r["distance_km"]) for r in c.execute(
+            "SELECT categorie, nom, distance_km FROM zone_services WHERE zone_id = ? ORDER BY distance_km", (zid,))],
+        "prix_m2": z["prix_m2"], "nom_ar": z["nom_ar"], "plan_de_lotissement": z["plan_url"],
         "cahier_des_charges": z["cahier_url"],
         "lots_disponibles": sum(r["n"] for r in lots),
         "sous_zones_lots_disponibles": {r["sous_zone"] or "?": r["n"] for r in lots},

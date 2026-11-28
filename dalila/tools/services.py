@@ -111,8 +111,15 @@ def fiche_service(service: str, faits: dict | None = None) -> dict:
     return {"data": {
         "refus": False, "service": service, "nom": _label(node["nom"], lang), "variante": variante or None, "faits_infere": infere,
         "conditions": f["conditions"], "etapes": f["etapes"], "pieces": f["pieces"], "frais": f["frais"], "lieu": f["lieu"],
-        "lien": f["lien"], "tag_pdf": f"[[PDF:{f['lien']}]]" if f["lien"] else None, "verifie": bool(f["verifie"]),
+        "lien": f["lien"], "tag_pdf": f"[[PDF:{href(f['lien'])}]]" if f["lien"] else None, "verifie": bool(f["verifie"]),
     }, "source": f["source"]}
+
+
+def href(lien: str | None) -> str | None:
+    """A link the visitor can click: the fiche's own address, with https:// added when it starts with www."""
+    if not lien:
+        return None
+    return f"https://{lien}" if lien.startswith("www.") else lien
 
 
 def contact_afi(besoin: str | None = None, lang: str | None = None) -> dict:

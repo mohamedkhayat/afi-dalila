@@ -1,6 +1,6 @@
 """Local SQLite database the tools read (seeded from AFI's dump, or from the fixture in tests).
 
-The schema holds no lot holder: there is no column for `LOT_PROMOTEUR`, and `seed.py` drops it while parsing the dump,
+The schema holds no lot holder: there is no column for `LOT_PROMOTEUR` or `LOT_INV_ID`, and `seed.py` drops them while parsing the dump,
 so no tool, trace or screenshot can leak one. `LOT_PROJET` (which can hold a person's name) is never stored either:
 only the secteur derived from it.
 """
@@ -16,10 +16,14 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS zones (
   zone_id TEXT PRIMARY KEY,
   nom TEXT NOT NULL,
+  nom_ar TEXT,
   gouvernorat TEXT NOT NULL,
   lat REAL, lon REAL,
   zdr INTEGER NOT NULL DEFAULT 0,
-  cahier_url TEXT,
+  prix_m2 REAL,                  -- the zone's unit price (dump: zones.prixunitaire); NULL when the dump has none
+  cahier_url TEXT,               -- path of the cahier des charges as the dump gives it (zone_documents)
+  plan_url TEXT,                 -- plan de lotissement
+  affichee INTEGER NOT NULL DEFAULT 1,   -- zone_show: on AFI's public map
   tuiles_demo INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS commodites (
@@ -30,7 +34,9 @@ CREATE TABLE IF NOT EXISTS commodites (
 );
 CREATE TABLE IF NOT EXISTS zone_services (
   zone_id TEXT NOT NULL REFERENCES zones(zone_id),
-  service TEXT NOT NULL
+  categorie TEXT,                -- hotel, restaurant, hospital, parking…
+  nom TEXT NOT NULL,
+  distance_km REAL
 );
 CREATE TABLE IF NOT EXISTS lots (
   lot_id TEXT PRIMARY KEY,
@@ -39,7 +45,7 @@ CREATE TABLE IF NOT EXISTS lots (
   sous_zone TEXT,
   surface_m2 REAL,
   prix_m2 REAL,
-  statut TEXT NOT NULL DEFAULT 'disponible',   -- disponible, réservé, aux enchères, attribué
+  statut TEXT NOT NULL DEFAULT 'disponible',   -- disponible | non disponible (LOT_ETAT 1 is free; the other codes have no table yet)
   secteur TEXT,                                -- id of a curated secteur; never the raw LOT_PROJET text
   polygon TEXT                                 -- JSON [[lat, lon], ...] from lots_kml
 );

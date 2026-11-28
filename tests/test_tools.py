@@ -49,7 +49,7 @@ def test_get_zone(conn):
     d = shape(tools.get_zone(SOUSSE))
     assert d["gouvernorat"] == "Sousse" and not d["zdr"] and d["lat"] and d["cahier_des_charges"]
     assert {"type": "port", "nom": "Port de Sousse (fixture)", "distance_km": 8.0} in d["commodites"]
-    assert "Centre de vie" in d["services"] and d["lots_disponibles"] == 3
+    assert {"categorie": "centre_de_vie", "nom": "Centre de vie", "distance_km": 0.0} in d["services"] and d["lots_disponibles"] == 3
     assert shape(tools.get_zone(SIDI_BOUZID))["zdr"] is True
     assert shape(tools.get_zone("Korba"))["zone_id"] == KORBA
     assert shape(tools.get_zone("nope"))["erreur"] == "zone_introuvable"

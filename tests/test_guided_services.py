@@ -140,3 +140,9 @@ def test_every_question_option_and_service_name_exists_in_german_and_turkish(lan
     for q in t["questions"].values():
         assert q[lang] and all(o[lang] for o in q["options"])
     assert all(s["nom"][lang] for s in t["services"])
+
+
+def test_a_link_without_scheme_becomes_a_clickable_pdf_tag(conn):
+    conn.execute("UPDATE fiches SET lien = 'www.afi.example/fr/nos-services/' WHERE service = 'mainlevee'")
+    d = tools.fiche_service("mainlevee")["data"]
+    assert d["lien"] == "www.afi.example/fr/nos-services/" and d["tag_pdf"] == "[[PDF:https://www.afi.example/fr/nos-services/]]"

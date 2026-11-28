@@ -25,7 +25,7 @@ def zone(zone_id: str) -> dict:
     d = tools.get_zone(zone_id)["data"]
     if d.get("erreur"):
         raise HTTPException(404, "zone introuvable")
-    lots = tools.conn().execute("SELECT lot_id, numero, sous_zone, surface_m2, prix_m2, statut, polygon FROM lots WHERE zone_id = ? ORDER BY CAST(numero AS INTEGER)", (d["zone_id"],))
+    lots = tools.conn().execute("SELECT lot_id, numero, sous_zone, surface_m2, prix_m2, statut, polygon FROM lots WHERE zone_id = ? ORDER BY statut != 'disponible', CAST(numero AS INTEGER)", (d["zone_id"],))
     d["lots"] = [{**{k: r[k] for k in ("lot_id", "numero", "sous_zone", "surface_m2", "prix_m2", "statut")}, "polygon": json.loads(r["polygon"]) if r["polygon"] else None} for r in lots]
     return d
 

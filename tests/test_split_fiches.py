@@ -26,3 +26,24 @@ def test_split_is_verbatim_between_headings():
 def test_missing_fields_stay_none_never_invented():
     f = sf.split("Conditions : x")
     assert f["conditions"] == "x" and f["frais"] is None and f["pieces"] is None
+
+
+AFI_SHAPE = """Attestation X — frais : 40 DT.
+Étapes : 1) demande écrite ; 2) vérification ; 3) remise.
+Documents requis : demande écrite ; copie du contrat ; quittance.
+
+(Source : site officiel, rubrique « Services » — www.example.test/fr/services/)"""
+
+
+def test_inline_headings_after_a_dash_and_documents_requis():
+    f = sf.split(AFI_SHAPE)
+    assert f["frais"] == "40 DT."
+    assert f["etapes"] == "1) demande écrite ; 2) vérification ; 3) remise."
+    assert f["pieces"] == "demande écrite ; copie du contrat ; quittance."
+    assert f["lien"] == "www.example.test/fr/services/"
+    assert f["lieu"] is None
+
+
+def test_conditions_title_line_keeps_the_numbered_list():
+    f = sf.split("Vente des lots — conditions :\n1) Dépôt d'une demande.\n2) Approbation.\n\n(Source : x — www.example.test/a/)")
+    assert f["conditions"] == "1) Dépôt d'une demande.\n2) Approbation."

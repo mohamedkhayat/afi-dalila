@@ -13,7 +13,7 @@ const S = {
     zone: 'Zone', lot: 'Lot', pdf: 'Document', lots: 'lots', free: 'disponibles', noFree: 'Aucun lot disponible pour le moment.', contact: "Contacter l'AFI",
     surface: 'Surface', price: 'Prix au m²', total: 'Prix total', sousZone: 'Sous-zone', commodites: 'À proximité', services: 'Services', cahier: 'Cahier des charges',
     zdr: 'Zone de développement régional', legend: 'Statut des lots', ofLot: 'à propos du lot',
-    status: { disponible: 'Disponible', 'réservé': 'Réservé', 'aux enchères': 'Aux enchères', 'attribué': 'Attribué' },
+    status: { disponible: 'Disponible', 'non disponible': 'Non disponible', 'réservé': 'Réservé', 'aux enchères': 'Aux enchères', 'attribué': 'Attribué' },
     ask: ['نحب أرض باش نحل معصرة زيت قريب من نابل', "Je cherche un lot de 3000 m² près d'un port, le moins cher possible", "La banque me demande un papier pour mon prêt, que faut-il ?"],
     aboutLot: (n) => `Parle-moi du lot ${n}`, aboutZone: (n) => `Parle-moi de la zone ${n}`,
   },
@@ -28,7 +28,7 @@ const S = {
     zone: 'Zone', lot: 'Lot', pdf: 'Document', lots: 'lots', free: 'available', noFree: 'No lot available right now.', contact: 'Contact the AFI',
     surface: 'Surface', price: 'Price per m²', total: 'Total price', sousZone: 'Sub-zone', commodites: 'Nearby', services: 'Services', cahier: 'Specifications',
     zdr: 'Regional development zone', legend: 'Lot status', ofLot: 'about lot',
-    status: { disponible: 'Available', 'réservé': 'Reserved', 'aux enchères': 'Auction', 'attribué': 'Allocated' },
+    status: { disponible: 'Available', 'non disponible': 'Not available', 'réservé': 'Reserved', 'aux enchères': 'Auction', 'attribué': 'Allocated' },
     ask: ['نحب أرض باش نحل معصرة زيت قريب من نابل', "I'm looking for a 3000 m² lot near a port, as cheap as possible", 'My bank asks me for a paper for my loan, what do I need?'],
     aboutLot: (n) => `Tell me about lot ${n}`, aboutZone: (n) => `Tell me about zone ${n}`,
   },
@@ -43,10 +43,10 @@ const S = {
     zone: 'منطقة', lot: 'قطعة', pdf: 'وثيقة', lots: 'قطع', free: 'متاحة', noFree: 'لا توجد قطع متاحة حاليا.', contact: 'اتصل بالوكالة',
     surface: 'المساحة', price: 'السعر للمتر المربع', total: 'السعر الجملي', sousZone: 'المنطقة الفرعية', commodites: 'في الجوار', services: 'الخدمات', cahier: 'كراس الشروط',
     zdr: 'منطقة تنمية جهوية', legend: 'حالة القطع', ofLot: 'حول القطعة',
-    status: { disponible: 'متاحة', 'réservé': 'محجوزة', 'aux enchères': 'بالمزاد', 'attribué': 'مسندة' },
+    status: { disponible: 'متاحة', 'non disponible': 'غير متاحة', 'réservé': 'محجوزة', 'aux enchères': 'بالمزاد', 'attribué': 'مسندة' },
     ask: ['نحب أرض باش نحل معصرة زيت قريب من نابل', 'نبحث عن قطعة 3000 م² قريبة من ميناء وبأرخص سعر', 'البنك يطلب مني وثيقة للقرض، شنو لازم؟'],
     aboutLot: (n) => `حدثني عن القطعة ${n}`, aboutZone: (n) => `حدثني عن المنطقة ${n}`,
   },
 }
 export const t = (lang) => S[lang] || S.fr
-export const commoditeLabel = { port: 'Port', aeroport: 'Aéroport', autoroute: 'Autoroute', gare: 'Gare', gaz: 'Gaz', fibre: 'Fibre', assainissement: 'Assainissement' }
+export const commoditeLabel = { route: 'Route nationale', otc: 'OTC', port: 'Port', aeroport: 'Aéroport', autoroute: 'Autoroute', gare: 'Gare', gaz: 'Gaz', fibre: 'Fibre', assainissement: 'Assainissement' }

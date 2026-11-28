@@ -4,13 +4,12 @@
     uv run python -m dalila.seed "…/afi.sql" --inspect      # list the tables and columns found, import nothing
     uv run python -m dalila.seed --fixture                  # the invented demo data the tests run on
 
-Confidentiality (HANDOFF, SPEC « Confidentiality »): any column whose name contains `PROMOTEUR` is dropped while the
+Confidentiality (HANDOFF, SPEC « Confidentiality »): any column whose name contains `PROMOTEUR` or `INV_ID` is dropped while the
 dump is parsed, in every table, so a lot holder is never in memory past the tokenizer, never in SQLite. `LOT_PROJET`
 (which can hold a person's name) is turned into a secteur and the text is thrown away.
 
-The dump's real column names were not visible when this was written. `ALIASES` lists the names tried for each field
-(case-insensitive, exact match first, then « contains »). Run `--inspect` on the real dump and extend `ALIASES` if a
-field comes out empty: the counts printed at the end say what was imported.
+The mapping below is written for the AFI dump's own schema (`--inspect` lists it). Codes without a lookup table
+(`gouv_id`, `com_id`, `LOT_ETAT`) are decoded from the data itself; see the constants.
 """
 from __future__ import annotations
 
@@ -23,8 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import db
+from .tools.services import href
 
-HOLDER = re.compile(r"promoteur", re.I)
+HOLDER = re.compile(r"promoteur|inv_id|investisseur", re.I)  # lot holders, by name or by id
 ROOT = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------------------------- dump parsing
@@ -132,61 +132,14 @@ def parse_dump(sql: str) -> dict[str, tuple[list[str], list[list]]]:
 
 
 # --------------------------------------------------------------------------------------------- normalising
-
-TABLE_ALIASES = {
-    "zones": ("zones", "zone", "zones_industrielles", "zone_industrielle", "zi"),
-    "lots": ("lots", "lot"),
-    "lots_kml": ("lots_kml",),
-    "connaissances": ("connaissances", "chatbot_connaissances", "knowledge", "connaissance"),
-    "sources": ("chatbot_sources", "sources"),
-    "gouvernorats": ("gouvernorats", "gouvernorat", "governorates"),
-    "commodites": ("commodites", "zone_commodites", "commodites_zones"),
-    "services": ("zone_services", "services_zones"),
-}
-ALIASES = {
-    "zone_id": ("zone_id", "id_zone", "lot_zone", "zone", "id"),
-    "zone_nom": ("zone_nom", "nom", "libelle", "designation", "name", "titre"),
-    "gouvernorat": ("gouvernorat", "gouv", "gouvernorat_id", "id_gouvernorat", "governorate"),
-    "lat": ("lat", "latitude"),
-    "lon": ("lon", "lng", "longitude"),
-    "zdr": ("zdr", "is_zdr", "zone_zdr"),
-    "cahier": ("cahier", "cahier_charges", "cahier_des_charges", "pdf", "lien_cahier"),
-    "lot_id": ("lot_id", "id_lot", "id", "lot_code", "code"),
-    "lot_zone": ("zone_id", "id_zone", "lot_zone", "zone"),
-    "numero": ("lot_numero", "numero", "num", "lot_num", "n_lot"),
-    "sous_zone": ("sous_zone", "lot_sous_zone", "sous_zone_id", "zonage"),
-    "surface": ("lot_surface", "surface", "superficie", "lot_superficie", "surface_m2"),
-    "prix_m2": ("lot_prix_m2", "prix_m2", "prix_metre", "prix_m", "lot_prix", "prix"),
-    "statut": ("lot_statut", "statut", "lot_etat", "etat", "status", "disponibilite"),
-    "projet": ("lot_projet", "projet"),
-    "kml_lot": ("lot_id", "id_lot", "lot", "id"),
-    "kml_coords": ("coordinates", "coords", "kml", "polygon", "geometry", "geom", "points"),
-    "question": ("question", "titre", "intitule", "sujet"),
-    "reponse": ("reponse", "réponse", "contenu", "answer", "texte", "description"),
-    "url": ("url", "lien", "link", "site"),
-    "nom": ("nom", "name", "titre", "libelle"),
-    "texte": ("texte", "contenu", "content", "text", "description"),
-}
-
-
-def _pick(cols: list[str], field: str) -> int | None:
-    low = [c.lower() for c in cols]
-    for a in ALIASES[field]:
-        if a in low:
-            return low.index(a)
-    for a in ALIASES[field]:
-        for k, c in enumerate(low):
-            if a in c:
-                return k
-    return None
-
-
-def _table(tables, kind: str):
-    for name in TABLE_ALIASES[kind]:
-        for t in tables:
-            if t.lower() == name:
-                return tables[t]
-    return None
+# The AFI dump's own codes, read from its data (no lookup table ships with it):
+# gouv_id is the alphabetical French order of the 24 gouvernorats (zone names confirm every one);
+# com_id: 1 aéroport, 2 port, 3 gare, 4 autoroute, 5 route nationale, 10 gazoduc, 12 OTC; the others are empty.
+GOUVERNORATS = ["Tunis", "Ariana", "Ben Arous", "Manouba", "Béja", "Bizerte", "Gabès", "Gafsa", "Jendouba", "Kairouan", "Kasserine",
+                "Kébili", "Le Kef", "Mahdia", "Médenine", "Monastir", "Nabeul", "Sidi Bouzid", "Siliana", "Sfax", "Sousse", "Tataouine",
+                "Tozeur", "Zaghouan"]
+COMMODITES = {1: "aeroport", 2: "port", 3: "gare", 4: "autoroute", 5: "route", 10: "gaz", 12: "otc"}
+LOT_LIBRE = 1  # LOT_ETAT 1 is « disponible » (it matches the old Dalila's counts); other codes are shown as « non disponible »
 
 
 def load_secteurs() -> list[tuple[str, str, str, str]]:
@@ -208,17 +161,6 @@ def classify(projet: str | None, secteurs) -> str | None:
     return None
 
 
-def norm_statut(v) -> str:
-    s = str(v or "").strip().lower()
-    if "dispo" in s or s in {"0", "libre", "free", "available"}:
-        return "disponible"
-    if "serv" in s:
-        return "réservé"
-    if "ench" in s:
-        return "aux enchères"
-    return "attribué" if s else "disponible"
-
-
 def _num(v):
     if v is None or v == "":
         return None
@@ -229,14 +171,9 @@ def _num(v):
 
 
 def _kml_to_polygon(v) -> str | None:
-    """KML `lon,lat,alt lon,lat,alt …` (or a JSON list) to JSON `[[lat, lon], …]`."""
-    if not v:
-        return None
-    s = str(v).strip()
-    if s.startswith("["):
-        return s
+    """KML `lon,lat,alt lon,lat,alt …` to JSON `[[lat, lon], …]`."""
     pts = []
-    for tok in re.split(r"\s+", s):
+    for tok in str(v or "").split():
         parts = tok.split(",")
         if len(parts) >= 2:
             try:
@@ -246,100 +183,78 @@ def _kml_to_polygon(v) -> str | None:
     return json.dumps(pts) if len(pts) >= 3 else None
 
 
+def _rows(tables, name):
+    """Rows of a dump table as dicts (empty when the table is absent)."""
+    cols, rows = tables.get(name, ([], []))
+    return [dict(zip(cols, r)) for r in rows]
+
+
+def _contact(reponse: str) -> dict:
+    """The AFI contact from connaissance 26, quoted; email, phone and site are picked out of the same text, never written."""
+    email = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", reponse)
+    url = re.search(r"(?:https?://|www\.)[^\s,;)]+", reponse)
+    tel = re.search(r"(?:\+216\s*)?\d{2}(?:[\s.]?\d{3}){2}", reponse)
+    return {"texte": reponse, "email": email.group(0) if email else None, "url": href(url.group(0).rstrip(".")) if url else None,
+            "telephone": tel.group(0) if tel else None, "source": "connaissance#26"}
+
+
 def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None = None) -> dict[str, int]:
-    """Fill the normalised tables from the parsed dump. Returns the row counts."""
+    """Fill the normalised tables from the parsed AFI dump. Returns the row counts."""
     secteurs = load_secteurs()
     conn.executemany("INSERT OR REPLACE INTO secteurs VALUES (?,?,?)", [(s[0], s[1], s[2]) for s in secteurs])
     counts: dict[str, int] = {}
 
-    gouv = {}
-    g = _table(tables, "gouvernorats")
-    if g:
-        gi, gn = _pick(g[0], "zone_id"), _pick(g[0], "zone_nom")
-        gouv = {str(r[gi]): str(r[gn]) for r in g[1] if gi is not None and gn is not None}
+    docs: dict[tuple[str, str], str] = {}
+    for d in _rows(tables, "zone_documents"):
+        docs.setdefault((str(d["zone_id"]), d["type"]), d["fichier"])
+    zones = _rows(tables, "zones")
+    for z in zones:
+        zid, g = str(z["code_zone"]), z.get("gouv_id")
+        prix = _num(z.get("prixunitaire"))
+        conn.execute(
+            "INSERT OR REPLACE INTO zones(zone_id, nom, nom_ar, gouvernorat, lat, lon, zdr, prix_m2, cahier_url, plan_url, affichee) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (zid, (z.get("zone_libelle_francais") or zid).strip(), (z.get("zone_libelle_arabe") or "").strip() or None,
+             GOUVERNORATS[g - 1] if isinstance(g, int) and 1 <= g <= 24 else "", _num(z.get("zone_lat")), _num(z.get("zone_long")),
+             1 if z.get("zone_devReg") == 1 else 0, prix if prix else None, docs.get((zid, "cahier_charges")),
+             docs.get((zid, "plan_lotissement")), 1 if z.get("zone_show") == 1 else 0),
+        )
+    counts["zones"] = len(zones)
+    price = {r["zone_id"]: r["prix_m2"] for r in conn.execute("SELECT zone_id, prix_m2 FROM zones")}
 
-    z = _table(tables, "zones")
-    if z:
-        cols, rows = z
-        ix = {f: _pick(cols, f) for f in ("zone_id", "zone_nom", "gouvernorat", "lat", "lon", "zdr", "cahier")}
-        for r in rows:
-            zid = str(r[ix["zone_id"]]) if ix["zone_id"] is not None else None
-            if not zid:
-                continue
-            gv = r[ix["gouvernorat"]] if ix["gouvernorat"] is not None else ""
-            conn.execute(
-                "INSERT OR REPLACE INTO zones(zone_id, nom, gouvernorat, lat, lon, zdr, cahier_url) VALUES (?,?,?,?,?,?,?)",
-                (
-                    zid,
-                    str(r[ix["zone_nom"]]) if ix["zone_nom"] is not None else zid,
-                    gouv.get(str(gv), str(gv or "")),
-                    _num(r[ix["lat"]]) if ix["lat"] is not None else None,
-                    _num(r[ix["lon"]]) if ix["lon"] is not None else None,
-                    1 if ix["zdr"] is not None and str(r[ix["zdr"]]).strip().lower() in {"1", "oui", "true", "yes"} else 0,
-                    r[ix["cahier"]] if ix["cahier"] is not None else None,
-                ),
-            )
-        counts["zones"] = len(rows)
+    kml = {(str(k["ZONE_ID"]), str(k["LOT_NUM"]).strip()): p for k in _rows(tables, "lots_kml") if (p := _kml_to_polygon(k.get("LOT_COORDINATES")))}
+    n = 0
+    for l in _rows(tables, "lots"):
+        zid, num = str(l["ZONE_ID"]), str(l.get("LOT_NUM") or "").strip()
+        if zid not in price:
+            continue  # a lot whose zone is not in the dump cannot be shown or priced
+        conn.execute(
+            "INSERT OR REPLACE INTO lots(lot_id, zone_id, numero, sous_zone, surface_m2, prix_m2, statut, secteur, polygon) VALUES (?,?,?,?,?,?,?,?,?)",
+            (str(l["LOT_ID"]), zid, num, None, _num(l.get("LOT_SUP_LOTIS")), price[zid],
+             "disponible" if l.get("LOT_ETAT") == LOT_LIBRE else "non disponible", classify(l.get("LOT_PROJET"), secteurs), kml.get((zid, num))),
+        )
+        n += 1
+    counts["lots"] = n
 
-    kml: dict[str, str] = {}
-    k = _table(tables, "lots_kml")
-    if k:
-        kc, kr = k
-        a, b = _pick(kc, "kml_lot"), _pick(kc, "kml_coords")
-        if a is not None and b is not None:
-            kml = {str(r[a]): p for r in kr if (p := _kml_to_polygon(r[b]))}
+    for c in _rows(tables, "zone_commodites"):
+        t, nom = COMMODITES.get(c.get("com_id")), (c.get("zc_libelle_francais") or "").strip()
+        d = _num(c.get("zc_distance"))
+        if t and (nom or d is not None) and str(c["code_zone"]) in price:
+            km = d / 1000 if d is not None and (c.get("zc_unite") or "").strip().lower() == "m" else d
+            conn.execute("INSERT INTO commodites VALUES (?,?,?,?)", (str(c["code_zone"]), t, nom or None, km))
+    for s in _rows(tables, "zone_services"):
+        if s.get("nom") and str(s["code_zone"]) in price:
+            conn.execute("INSERT INTO zone_services VALUES (?,?,?,?)", (str(s["code_zone"]), s.get("categorie"), s["nom"], _num(s.get("distance_km"))))
 
-    lt = _table(tables, "lots")
-    if lt:
-        cols, rows = lt
-        ix = {f: _pick(cols, f) for f in ("lot_id", "lot_zone", "numero", "sous_zone", "surface", "prix_m2", "statut", "projet")}
-        n = 0
-        for r in rows:
-            lid = str(r[ix["lot_id"]]) if ix["lot_id"] is not None else None
-            zid = str(r[ix["lot_zone"]]) if ix["lot_zone"] is not None else None
-            if not lid or not zid:
-                continue
-            conn.execute("INSERT OR IGNORE INTO zones(zone_id, nom, gouvernorat) VALUES (?,?,?)", (zid, zid, ""))
-            conn.execute(
-                "INSERT OR REPLACE INTO lots(lot_id, zone_id, numero, sous_zone, surface_m2, prix_m2, statut, secteur, polygon) VALUES (?,?,?,?,?,?,?,?,?)",
-                (
-                    lid,
-                    zid,
-                    str(r[ix["numero"]]) if ix["numero"] is not None else None,
-                    r[ix["sous_zone"]] if ix["sous_zone"] is not None else None,
-                    _num(r[ix["surface"]]) if ix["surface"] is not None else None,
-                    _num(r[ix["prix_m2"]]) if ix["prix_m2"] is not None else None,
-                    norm_statut(r[ix["statut"]]) if ix["statut"] is not None else "disponible",
-                    classify(r[ix["projet"]], secteurs) if ix["projet"] is not None else None,
-                    kml.get(lid),
-                ),
-            )
-            n += 1
-        counts["lots"] = n
-
-    kn = _table(tables, "connaissances")
-    if kn:
-        cols, rows = kn
-        q, a, idc = _pick(cols, "question"), _pick(cols, "reponse"), _pick(cols, "lot_id")
-        for r in rows:
-            if a is not None and r[a]:
-                conn.execute(
-                    "INSERT OR REPLACE INTO connaissances(id, question, reponse) VALUES (?,?,?)",
-                    (r[idc] if isinstance(r[idc], int) else None, r[q] if q is not None else None, r[a]),
-                )
-        counts["connaissances"] = len(rows)
-
-    so = _table(tables, "sources")
-    if so:
-        cols, rows = so
-        u, nm, tx = _pick(cols, "url"), _pick(cols, "nom"), _pick(cols, "texte")
-        for r in rows:
-            if u is not None and r[u]:
-                conn.execute(
-                    "INSERT OR REPLACE INTO chatbot_sources(url, nom, texte) VALUES (?,?,?)",
-                    (r[u], r[nm] if nm is not None else None, r[tx] if tx is not None else None),
-                )
-        counts["chatbot_sources"] = len(rows)
+    for k in _rows(tables, "chatbot_connaissances"):
+        conn.execute("INSERT OR REPLACE INTO connaissances(id, question, reponse) VALUES (?,?,?)", (k["id"], k.get("question"), k.get("reponse") or ""))
+        if k["id"] == 26 and k.get("reponse"):
+            conn.execute("INSERT OR REPLACE INTO config VALUES ('contact', ?)", (json.dumps(_contact(k["reponse"]), ensure_ascii=False),))
+    counts["connaissances"] = len(_rows(tables, "chatbot_connaissances"))
+    for s in _rows(tables, "chatbot_sources"):
+        if s.get("url"):
+            nom = ": ".join(x for x in (s.get("source"), s.get("titre")) if x)
+            conn.execute("INSERT OR REPLACE INTO chatbot_sources(url, nom, texte) VALUES (?,?,?)", (s["url"], nom or None, s.get("contenu")))
+    counts["chatbot_sources"] = len(_rows(tables, "chatbot_sources"))
 
     path = zone_rules_path or ROOT / "data" / "afi" / "zone_rules.json"
     if path.exists():
@@ -347,9 +262,6 @@ def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None
     fiches = ROOT / "data" / "afi" / "fiches.json"
     if fiches.exists():
         counts["fiches"] = import_fiches(conn, json.loads(fiches.read_text(encoding="utf-8")))
-    contact = ROOT / "data" / "afi" / "contact.json"
-    if contact.exists():
-        conn.execute("INSERT OR REPLACE INTO config VALUES ('contact', ?)", (json.dumps(json.loads(contact.read_text(encoding="utf-8")), ensure_ascii=False),))
     conn.commit()
     return counts
 
@@ -379,7 +291,7 @@ def import_zone_rules(conn: sqlite3.Connection, rules: list[dict]) -> int:
     return len(rules)
 
 
-def seed_dump(sql_path: str | Path, db_file: str | Path | None = None) -> dict[str, int]:
+def seed_dump(sql_path: str | Path, db_file: str | Path | None = None, zone_rules_path: Path | None = None) -> dict[str, int]:
     sql = Path(sql_path).read_text(encoding="utf-8", errors="replace")
     tables = parse_dump(sql)
     path = Path(db_file) if db_file else db.db_path()
@@ -387,7 +299,7 @@ def seed_dump(sql_path: str | Path, db_file: str | Path | None = None) -> dict[s
         path.unlink()
     conn = db.connect(path)
     db.init_schema(conn)
-    counts = import_tables(conn, tables)
+    counts = import_tables(conn, tables, zone_rules_path)
     conn.close()
     return counts
 

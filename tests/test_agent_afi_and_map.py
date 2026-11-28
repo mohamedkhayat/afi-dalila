@@ -81,7 +81,7 @@ def test_map_zones_for_markers(make_client):
 
 def test_zone_panel_has_polygons_colored_by_status_and_no_holder(make_client):
     d = make_client().get(f"/api/zones/{KORBA}").json()
-    assert {l["statut"] for l in d["lots"]} == {"disponible", "attribué", "réservé"}
+    assert {l["statut"] for l in d["lots"]} == {"disponible", "non disponible"}
     assert all(len(l["polygon"]) == 4 for l in d["lots"])
     flat = str(d).lower()
     assert "promoteur" not in flat and "secteur" not in " ".join(d["lots"][0])

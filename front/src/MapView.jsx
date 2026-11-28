@@ -3,8 +3,8 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-export const STATUS_COLOR = { disponible: 'var(--lot-disponible)', 'réservé': 'var(--lot-reserve)', 'aux enchères': 'var(--lot-enchere)', 'attribué': 'var(--lot-attribue)' }
-const hex = { disponible: '#2e9d5b', 'réservé': '#e0a82e', 'aux enchères': '#7a5cc7', 'attribué': '#8b95a1' }
+export const STATUS_COLOR = { disponible: 'var(--lot-disponible)', 'non disponible': 'var(--lot-attribue)', 'réservé': 'var(--lot-reserve)', 'aux enchères': 'var(--lot-enchere)', 'attribué': 'var(--lot-attribue)' }
+const hex = { disponible: '#2e9d5b', 'non disponible': '#8b95a1', 'réservé': '#e0a82e', 'aux enchères': '#7a5cc7', 'attribué': '#8b95a1' }
 
 // Local tiles first (prefetched for the demo zones), OpenStreetMap otherwise; the service worker caches both.
 function tiles() {

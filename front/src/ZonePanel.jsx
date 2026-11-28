@@ -1,5 +1,6 @@
 import { STATUS_COLOR } from './MapView.jsx'
 import { commoditeLabel, t } from './i18n.js'
+import { safeUrl } from './tags.js'
 
 const nf = new Intl.NumberFormat('fr-FR')
 
@@ -60,9 +61,9 @@ export default function ZonePanel({ zone, lotId, lang, onClose, onLot, onAsk, co
         </section>
       )}
       {zone.services.length > 0 && (
-        <section><h3>{s.services}</h3><p>{zone.services.join(' · ')}</p></section>
+        <section><h3>{s.services}</h3><ul className="plain">{zone.services.slice(0, 8).map((x, i) => <li key={i}>{x.nom} {x.distance_km != null && <span className="muted">· {x.distance_km} km</span>}</li>)}</ul></section>
       )}
-      {zone.cahier_des_charges && <a className="link" href={zone.cahier_des_charges} target="_blank" rel="noreferrer">{s.cahier} ↗</a>}
+      {safeUrl(zone.cahier_des_charges) && <a className="link" href={safeUrl(zone.cahier_des_charges)} target="_blank" rel="noreferrer">{s.cahier} ↗</a>}
     </aside>
   )
 }

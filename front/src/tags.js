@@ -1,4 +1,5 @@
-// Dalila's answer carries tags: [[ZONE:id]] [[LOT:id]] [[CHOIX:label]] [[PDF:url]]. Split text into typed parts.
+// Dalila's answer carries tags: [[ZONE:id(:label)]] [[LOT:id(:label)]] [[CHOIX:label]] [[PDF:url]]. Split text into typed parts.
+// AFI's widget writes the label after the id (« [[ZONE:932112:Korba]] »); a CHOIX or PDF value is kept whole.
 const TAG = /\[\[(ZONE|LOT|CHOIX|PDF):([^\]]*)\]\]/g
 
 export function parseTags(raw) {
@@ -7,7 +8,10 @@ export function parseTags(raw) {
   let last = 0
   for (const m of String(text ?? '').matchAll(TAG)) {
     if (m.index > last) parts.push({ type: 'text', value: text.slice(last, m.index) })
-    parts.push({ type: m[1].toLowerCase(), value: m[2].trim() })
+    const type = m[1].toLowerCase()
+    const raw = m[2].trim()
+    const cut = (type === 'zone' || type === 'lot') ? raw.indexOf(':') : -1
+    parts.push(cut >= 0 ? { type, value: raw.slice(0, cut).trim(), label: raw.slice(cut + 1).trim() || null } : { type, value: raw, label: null })
     last = m.index + m[0].length
   }
   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
