@@ -188,3 +188,26 @@ Merges at H4, H8, H14 and H18 (product merges). Feature freeze at H22: after it,
 
 - **Cut order if a checkpoint slips:** 1 the 12B (demo stays on the 31B); 2 polish of the agent de l'AFI page; 3 ontology depth (`pourquoi` on 3–4 secteurs); 4 learning-cycle breadth (synonyms only, still checked and reversible).
 - **Never cut:** figures from tools only (BNF1), the tag guard, consent, the fiche guardrails, the golden-set checks.
+
+## Demo (agreed 28/11)
+
+One team, one joint pitch: Dalila first (headline), then the procurement assistant, then one shared architecture minute. The pitch length is unknown, so the path is modular: steps 1, 4 and 5 are the core (about 3 minutes); the others are added in order if time allows.
+
+| # | What happens | Grid lines |
+|---|---|---|
+| 1 | Voice in derja: « نحب أرض باش نحل معصرة زيت قريب من نابل ». Transcript shown; Korba found; its cahier read: « huileries : interdite en UIb », article and page; a zone where it is allowed is proposed; the map flies there. | intention, voice, AI document analysis, answer quality |
+| 2 | The jury asks the same in arabizi, then in French: same answer, in the asker's language and script. | multilingual |
+| 3 | « w el lot elli 9bal, chkoun jiranou ? » → neighbours by secteur; « non, 3000 m² mouch 5000 » → search re-run. | semantic understanding, conversational flow |
+| 4 | « Résume les étapes pour acheter ce lot en tableau » → ZDR inferred from the zone and said; fiche as a table, fees quoted. | adapting the answer, answer quality |
+| 5 | « 2x + 5 = 15 ? » → polite refusal and Dalila's scope; a source page with an injection is ignored. | staying in scope |
+| 6 | Learning cycle on the agent de l'AFI page: arabizi miss → learned from 3 sessions, checked, published; poisoning rejected; undo. | AI technologies, originality |
+| 7 | Shared architecture minute (both projects): tools contract, figures from code only, ontology, measurement tables, the 12B distilled from both agents' traces. « Un nouvel assistant = un jeu d'outils », with the two projects as proof. | technical choices, extensibility |
+
+- **Prepared:** the grid's own examples (« un terrain pour installer une usine dans la région de Sousse ») are in the golden set from H8 and checked against available lots in the six Sousse zones. The demo zones' cahier rules (Korba and the proposed alternative) are checked by hand before H14.
+- **Setup:** the demo is presented from a laptop reaching `mohamed-pc` over Tailscale. During the pitch nothing else runs on the GPU; the chosen model is locked at H19 and warmed before going on stage.
+- **Fallbacks:**
+  - a phone hotspot as a second route to Tailscale if the venue Wi-Fi fails;
+  - a screen recording of the full joint run, made at H20, played if `mohamed-pc` cannot be reached;
+  - the designed « agent indisponible » state;
+  - map tiles and source text cached;
+  - mic fails → type the same sentence.
