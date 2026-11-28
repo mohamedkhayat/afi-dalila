@@ -39,14 +39,14 @@ def all_settings() -> dict:
 
 
 LANGS = ("fr", "en", "ar", "tn", "dz", "ly", "de", "tr")
-CHOICES = {"stt": ("faster-whisper", "fake", "off"), "tts": ("piper", "fake", "off")}
+CHOICES = {"stt": ("routed", "faster-whisper", "fake", "off"), "tts": ("piper", "fake", "off")}  # routed: LinTO for derja, Whisper otherwise
 
 
 def defaults() -> dict:
     """What applies when the administrator has set nothing: the environment, as before."""
     fake = os.environ.get("AFI_VOICE_FAKE") == "1"
     return {"llm_main": os.environ.get("AFI_LLM_MAIN", "gemma4-31b"), "llm_judge": os.environ.get("AFI_LLM_JUDGE", "d1-3b"),
-            "stt": "fake" if fake else "faster-whisper", "tts": "fake" if fake else "piper", "langs_active": list(LANGS)}
+            "stt": "fake" if fake else "routed", "tts": "fake" if fake else "piper", "langs_active": list(LANGS)}
 
 
 def effective() -> dict:
