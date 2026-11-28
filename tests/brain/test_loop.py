@@ -48,6 +48,12 @@ def test_model_timeout_gives_agent_indisponible():
     assert r["source"] == "agent_indisponible" and "indisponible" in r["message"]
 
 
+def test_short_follow_up_keeps_the_conversations_language():
+    hist = [{"role": "user", "content": "n7eb terrain f Sfax"}, {"role": "assistant", "content": "Chnoua el masa7a ?"}]
+    r = respond("5000", hist, "fr", {}, client=FakeClient([Reply("ok")]), tools={})
+    assert (r["lang_detected"], r["script"]) == ("tn", "arabizi")
+
+
 def test_unavailable_message_in_the_visitors_language():
     r, _ = ask([Unavailable("timeout")], message="I want a plot near Sousse, what is the price?")
     assert r["lang_detected"] == "en" and "unavailable" in r["message"]

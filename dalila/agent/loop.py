@@ -85,6 +85,9 @@ def _run(message, history, lang, contexte, client, tools):
     tools = default_tools() if tools is None else tools
     history = history or []
     lang_d, script = detect(message)
+    if len(message.split()) <= 2 and any(h.get("role") == "user" for h in history):  # « oui », « 3000 »: keep the conversation's language
+        last = next(h["content"] for h in reversed(history) if h.get("role") == "user" and h.get("content"))
+        lang_d, script = detect(last)
     log_id = uuid.uuid4().hex
     knowledge, concepts = _knowledge(message)
     msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge, concepts)}]
