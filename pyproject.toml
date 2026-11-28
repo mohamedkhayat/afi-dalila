@@ -14,6 +14,7 @@ dependencies = [
 [project.optional-dependencies]
 # Speech runs on CPU (SPEC « Voice »). Not needed by the tests, which use fake engines.
 voice = ["faster-whisper>=1.0", "piper-tts>=1.2"]
+search = ["fastembed>=0.4"]  # source embeddings on CPU; keyword search works without it
 
 [dependency-groups]
 dev = ["pytest>=8"]

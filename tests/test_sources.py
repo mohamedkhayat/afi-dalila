@@ -80,3 +80,43 @@ def test_add_source_rejects_non_http(conn):
 
 def test_fixture_has_the_five_configured_urls_plus_the_trap():
     assert len(SOURCES) == 6
+
+
+# Embeddings (SPEC « Sources »: FTS5 plus small CPU embeddings). A fake embedder stands for the model: words of one family share an axis.
+FAMILIES = [("poisson", "pêche", "peche", "halieutique", "سمك"), ("aide", "prime", "incitation", "incitations", "subvention", "منحة")]
+
+
+def fake_embed(texts):
+    from dalila.tools._text import norm
+
+    out = []
+    for t in texts:
+        n = norm(t)
+        out.append([float(sum(n.count(norm(w)) for w in fam)) for fam in FAMILIES] + [0.01])
+    return out
+
+
+def test_a_reworded_question_with_no_shared_word_finds_the_passage(conn):
+    sources.set_embedder(fake_embed)
+    try:
+        found = tools.search_sources("activité halieutique")["data"]["passages"]
+        assert found and found[0]["url"] == "https://www.apia.example/"
+    finally:
+        sources.set_embedder(None)
+
+
+def test_without_an_embedder_keyword_search_still_answers(conn):
+    sources.set_embedder(None)
+    assert tools.search_sources("activité halieutique")["data"]["passages"] == []
+    assert tools.search_sources("APII ZDR")["data"]["passages"][0]["url"] == "https://www.apii.example/"
+
+
+def test_a_failing_embedder_never_breaks_the_search(conn):
+    def broken(texts):
+        raise RuntimeError("model missing")
+
+    sources.set_embedder(broken)
+    try:
+        assert tools.search_sources("APII ZDR")["data"]["passages"][0]["url"] == "https://www.apii.example/"
+    finally:
+        sources.set_embedder(None)

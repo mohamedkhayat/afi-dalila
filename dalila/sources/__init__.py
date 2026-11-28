@@ -4,7 +4,9 @@
   a read fails, so the demo needs no network.
 - Page text is cleaned before anything stores or indexes it: tags and scripts stripped, `[[ZONE]]`/`[[LOT]]`-style tags
   removed, and every sentence carrying a price, pointing at a lot or zone, or looking like an instruction to the model dropped. AFI's own data wins on zones, lots and prices.
-- Passages are searched with SQLite FTS5 (accent- and case-insensitive through `norm`). No embeddings yet: they are the first thing to add if recall is poor.
+- Passages are searched with SQLite FTS5 (accent- and case-insensitive through `norm`) and, when an embedder is set, by meaning
+  too; both rankings are fused. The embedder is optional (`AFI_EMBED_MODEL` with fastembed installed); without it, or when
+  it fails, keyword search alone answers.
 """
 from __future__ import annotations
 
@@ -135,16 +137,65 @@ def journal(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT quand, action, url, detail FROM sources_journal ORDER BY id DESC LIMIT ?", (limit,))]
 
 
+Embedder = Callable[[list[str]], list[list[float]]]
+_embedder: Embedder | None = None
+MIN_SIMILARITY = 0.5
+
+
+def set_embedder(fn: Embedder | None) -> None:
+    global _embedder
+    _embedder = fn
+
+
+def default_embedder() -> Embedder | None:
+    """A small CPU model through fastembed when `AFI_EMBED_MODEL` names one (e.g. intfloat/multilingual-e5-small)."""
+    import os
+
+    name = os.environ.get("AFI_EMBED_MODEL")
+    if not name:
+        return None
+    try:
+        from fastembed import TextEmbedding
+    except ImportError:
+        return None
+    model = TextEmbedding(name)
+    return lambda texts: [list(map(float, v)) for v in model.embed(texts)]
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na, nb = sum(x * x for x in a) ** 0.5, sum(y * y for y in b) ** 0.5
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _by_meaning(query: str, items: list[tuple[str, str, str]]) -> list[int]:
+    if _embedder is None or not items:
+        return []
+    try:
+        vecs = _embedder([query] + [i[0] for i in items])
+    except Exception:
+        return []  # a missing or failing model never breaks the search
+    scored = [(_cosine(vecs[0], v), n) for n, v in enumerate(vecs[1:])]
+    return [n for sim, n in sorted(scored, reverse=True) if sim >= MIN_SIMILARITY]
+
+
 def search(conn: sqlite3.Connection, query: str, k: int = 4) -> list[dict]:
-    """Best passages for a query, each with its link. Built on the fly from the stored texts (a few KB), so a fresh read or a removal shows at once."""
+    """Best passages for a query, each with its link: keyword and meaning rankings fused (reciprocal rank). Built on the fly
+    from the stored texts (a few KB), so a fresh read or a removal shows at once."""
+    items: list[tuple[str, str, str]] = []
     idx = sqlite3.connect(":memory:")
-    idx.execute("CREATE VIRTUAL TABLE p USING fts5(txt, url UNINDEXED, nom UNINDEXED, raw UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
+    idx.execute("CREATE VIRTUAL TABLE p USING fts5(txt, n UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
     for s in conn.execute("SELECT url, nom, texte FROM chatbot_sources WHERE actif = 1 AND texte IS NOT NULL"):
         for ps in passages(clean(s["texte"])):
-            idx.execute("INSERT INTO p(txt, url, nom, raw) VALUES (?,?,?,?)", (norm(ps), s["url"], s["nom"], ps))
+            idx.execute("INSERT INTO p(txt, n) VALUES (?,?)", (norm(ps), len(items)))
+            items.append((ps, s["url"], s["nom"]))
     terms = [t.replace('"', "") for t in tokens(query, 3)]
     if not terms:
         return []
-    match = " OR ".join(f'"{t}"' for t in terms)
-    rows = idx.execute("SELECT raw, url, nom FROM p WHERE p MATCH ? ORDER BY rank LIMIT ?", (match, k)).fetchall()
-    return [{"texte": r[0], "url": r[1], "nom": r[2]} for r in rows]
+    keyword = [r[0] for r in idx.execute("SELECT n FROM p WHERE p MATCH ? ORDER BY rank", (" OR ".join(f'"{t}"' for t in terms),))]
+    score: dict[int, float] = {}
+    for ranking in (keyword, _by_meaning(query, items)):
+        for rank, n in enumerate(ranking):
+            score[n] = score.get(n, 0.0) + 1.0 / (60 + rank)
+    best = sorted(score, key=lambda n: -score[n])[:k]
+    return [{"texte": items[n][0], "url": items[n][1], "nom": items[n][2]} for n in best]

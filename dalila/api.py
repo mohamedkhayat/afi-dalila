@@ -31,6 +31,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
             conn = db.connect()
             db.init_schema(conn)
     tools.set_connection(conn)
+    sources.set_embedder(sources.default_embedder())
     default_stt, default_tts = default_engines()
 
     @asynccontextmanager
