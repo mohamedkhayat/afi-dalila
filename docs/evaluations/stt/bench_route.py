@@ -27,7 +27,13 @@ TEXT_COLS = ("transcription", "transcript", "text", "sentence", "raw_transcripti
 
 from faster_whisper import WhisperModel
 
-models = {n: WhisperModel(n, device="cpu", compute_type="int8") for n in ("small", "large-v3-turbo")}
+DEVICE = os.environ.get("AFI_BENCH_DEVICE", "cpu")  # timings are per device: the runtime budget is CPU
+if DEVICE == "cuda" and os.name == "nt":  # pip wheels nvidia-cublas-cu12 / nvidia-cudnn-cu12: preload, PATH is not searched
+    import ctypes, glob, site
+    for dll in ("cublasLt64_12", "cublas64_12", "cudnn64_9"):
+        for p in glob.glob(os.path.join(site.getsitepackages()[-1], "nvidia", "*", "bin", dll + ".dll")):
+            ctypes.WinDLL(p)
+models = {n: WhisperModel(n, device=DEVICE, compute_type="int8" if DEVICE == "cpu" else "float16") for n in ("small", "large-v3-turbo")}
 linto = RoutedSTT()
 
 
@@ -68,13 +74,13 @@ for name, lang in SETS:
             continue
         audio = t.column("audio")[i].as_py()
         pcm = decode_16k(audio["bytes"])
-        rec = {"set": name, "lang": lang, "ref": t.column(col)[i].as_py(), "seconds": round(len(pcm) / 32000, 1)}
+        rec = {"set": name, "lang": lang, "ref": t.column(col)[i].as_py(), "seconds": round(len(pcm) / 32000, 1), "device": DEVICE}
         for m in models:
             rec[f"p_{m}"], rec[f"t_detect_{m}"] = timed(detect, m, pcm)
             rec[f"ar_{m}"], rec[f"t_ar_{m}"] = timed(whisper, m, pcm, "ar")
             if lang != "tn" and lang != "ar":
                 rec[f"{lang}_{m}"], rec[f"t_{lang}_{m}"] = timed(whisper, m, pcm, lang)
-        rec["linto"], rec["t_linto"] = timed(linto._linto, pcm)
+        rec["linto"], rec["t_linto"] = timed(lambda x: linto._linto(x)[0], pcm)
         cache[key] = rec
         json.dump(cache, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(key, rec["seconds"], "s", flush=True)

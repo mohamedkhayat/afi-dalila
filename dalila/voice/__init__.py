@@ -183,6 +183,8 @@ STT_LANGS = ("ar", "fr", "en", "de", "tr")  # what Whisper may pick; anything el
 AR_MIN = 0.05          # Arabic at least this likely: derja (Whisper often hears derja mixed with French as French)
 ARABIC_SHARE = 0.3     # French or English heard: derja if LinTO writes at least this share of its words in Arabic letters
 SURE = 0.99            # French or English this certain is taken as is (derja mixed with French never went above 0.988 on the test clips)
+LINTO_SURE = 0.95      # Arabic heard: LinTO's mean word confidence this high is derja (MSA clips: at most 0.926)
+MSA_LP = -0.42         # otherwise Whisper small in Arabic this sure of its words (mean token log-prob) is MSA (FLEURS ar: all ≥ -0.413)
 _ARABIC_WORD = re.compile("[\u0600-\u06ff]")
 
 
@@ -199,13 +201,16 @@ def decode_16k(audio: bytes) -> bytes:
 class RoutedSTT:
     """Language first, then the engine that fits (measured on held-out LinTO Tunisian test clips: word error 26 % against
     52 % for Whisper small + the derja Whisper, at 0.6 s instead of 3.7 s). LinTO (Linagora, Kaldi, Apache-2.0) for derja and
-    derja mixed with French or English; Whisper for French, English, German, Turkish. The three steps are injected, so the
-    routing is tested without models."""
+    derja mixed with French or English; Whisper in Arabic for Modern Standard Arabic (LinTO, a derja model, made 74 % word
+    errors on it, Whisper small 25 %); Whisper for French, English, German, Turkish. MSA and derja both sound Arabic to the
+    detection: LinTO sure of its words means derja, else Whisper sure of its Arabic words means MSA (docs/evaluations/stt.md).
+    The four steps are injected, so the routing is tested without models."""
 
-    def __init__(self, detect=None, linto=None, whisper=None, decode=None):
+    def __init__(self, detect=None, linto=None, whisper=None, decode=None, whisper_ar=None):
         self.detect = detect or self._detect
         self.linto = linto or self._linto
         self.whisper = whisper or self._whisper
+        self.whisper_ar = whisper_ar or self._whisper_ar
         self.decode = decode or decode_16k
         self._w = self._v = None
 
@@ -231,10 +236,17 @@ class RoutedSTT:
         return {k: d.get(k, 0.0) for k in STT_LANGS}
 
     def _whisper(self, pcm: bytes, lang: str) -> str:
-        segs, _ = self._whisper_model().transcribe(self._f32(pcm), language=lang, beam_size=1, vad_filter=True)
-        return " ".join(x.text.strip() for x in segs).strip()
+        return self._whisper_ar(pcm, lang)[0]
 
-    def _linto(self, pcm: bytes) -> str:
+    def _whisper_ar(self, pcm: bytes, lang: str = "ar") -> tuple[str, float]:
+        """Text and mean token log-probability (-9 when nothing is heard), as `bench_conf.py` measures it."""
+        segs = list(self._whisper_model().transcribe(self._f32(pcm), language=lang, beam_size=1, vad_filter=True)[0])
+        n = sum(len(x.tokens) for x in segs)
+        lp = sum(x.avg_logprob * len(x.tokens) for x in segs) / n if n else -9.0
+        return " ".join(x.text.strip() for x in segs).strip(), lp
+
+    def _linto(self, pcm: bytes) -> tuple[str, float]:
+        """Text and mean word confidence (0 when no word), as `bench_conf.py` measures it."""
         if self._v is None:
             path = os.environ.get("AFI_STT_LINTO_MODEL", "models/linto-asr-ar-tn")
             try:
@@ -250,8 +262,11 @@ class RoutedSTT:
         from vosk import KaldiRecognizer
 
         rec = KaldiRecognizer(self._v, 16000)
+        rec.SetWords(True)
         rec.AcceptWaveform(pcm)
-        return _json.loads(rec.FinalResult()).get("text", "")
+        out = _json.loads(rec.FinalResult())
+        words = out.get("result", [])
+        return out.get("text", ""), (sum(w["conf"] for w in words) / len(words) if words else 0.0)
 
     def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript:
         try:
@@ -266,13 +281,14 @@ class RoutedSTT:
         try:
             p = self.detect(pcm)
             best = max(p, key=p.get)
-            if lang_hint in ARABIC_FAMILY and not (best in ("de", "tr") and p[best] >= 0.5):
-                return Transcript(self.linto(pcm), "tn", "linto (interface en arabe ou tunisien)")
-            if p.get("ar", 0) >= AR_MIN or p[best] < 0.1:
-                return Transcript(self.linto(pcm), "tn", f"linto (arabe {p.get('ar', 0):.2f})")
+            hint_ar = lang_hint in ARABIC_FAMILY and not (best in ("de", "tr") and p[best] >= 0.5)
+            if hint_ar and lang_hint in DIALECTS:
+                return Transcript(self.linto(pcm)[0], "tn", "linto (interface en dialecte)")
+            if hint_ar or p.get("ar", 0) >= AR_MIN or p[best] < 0.1:
+                return self._arabic(pcm, p.get("ar", 0))
             if best in ("de", "tr") or p[best] >= SURE:
                 return Transcript(self.whisper(pcm, best), best, f"whisper ({best} {p[best]:.2f})")
-            derja = self.linto(pcm)  # French or English heard: derja mixed with them, or the language itself?
+            derja = self.linto(pcm)[0]  # French or English heard: derja mixed with them, or the language itself?
             words = derja.split()
             if words and sum(1 for w in words if _ARABIC_WORD.search(w)) / len(words) >= ARABIC_SHARE:
                 return Transcript(derja, "tn", f"linto (derja mêlé de {best})")
@@ -281,6 +297,17 @@ class RoutedSTT:
             raise
         except Exception as e:
             raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
+
+    def _arabic(self, pcm: bytes, p_ar: float) -> Transcript:
+        """Derja or MSA. LinTO first: sure of its words, derja (and Whisper is not run). Else Whisper small in Arabic: sure of
+        its words, MSA. Neither sure: derja, LinTO's text."""
+        derja, conf = self.linto(pcm)
+        if conf >= LINTO_SURE:
+            return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")
+        msa, lp = self.whisper_ar(pcm)
+        if lp >= MSA_LP:
+            return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
+        return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
 
 
 class PiperTTS:

@@ -70,12 +70,136 @@ plain French (« terrain industriel près de Sfax » → « produce fixed »). H
 A first version without step 3's certainty rule sent 2 of the 6 French/English sentences to LinTO; the 0.99 rule fixed both
 (no derja clip went above 0.988). All raw figures: `docs/evaluations/stt/results.json`.
 
+## MSA or derja (29/11): Modern Standard Arabic goes to Whisper
+
+Why: the user reported standard Arabic (MSA) transcribed badly, and asked that MSA never go to LinTO (a derja model). Step 2 of
+the routing above sent every clip that sounds Arabic to LinTO, and an Arabic or Tunisian interface hint forced LinTO too.
+
+**Data** (`bench_route.py`, cache `data/cache/asr/cache.json`, not in git): 120 clips, 20 per set, shuffled with seed 7.
+- `fleurs_ar_eg`: FLEURS test (google/fleurs, CC-BY-4.0), MSA read aloud.
+- `minds_fr_fr`, `minds_en_us`, `minds_de_de`: MINDS-14 (PolyAI/minds14, CC-BY-4.0), real phone requests to a bank, 8 kHz.
+  These replace the 10 Piper sentences as the check on French, English and German.
+- `linto_TunSwitchCS`, `linto_TunSwitchTO`: the LinTO Tunisian test sets, as above.
+
+Per clip, the cache keeps Whisper small's and large-v3-turbo's language probabilities, Whisper's text forced to `ar` and to
+the expected language, LinTO's text, and each step's time. `bench_conf.py` adds each engine's own confidence:
+- Whisper small forced to `ar`: the mean token log-probability (`lp`, weighted by tokens).
+- LinTO: the mean Kaldi word confidence (`conf`, 0 to 1).
+
+It computes both features with `RoutedSTT`'s own methods, so the thresholds mean the same thing at runtime. It ran once on
+the laptop GPU (RTX 4070, float16, all 120 clips) and once on CPU int8, the runtime setting, for the 60 MSA and derja clips
+(keys ending in `_cpu`, with the detection and LinTO timed). `route_eval.py` scores every rule offline. Its output is in
+`runs/route_eval.txt`.
+
+    uv pip install pyarrow   # test parquets in data/cache/asr (sources in bench_route.py's docstring)
+    AFI_BENCH_DEVICE=cuda uv run python -I docs/evaluations/stt/bench_route.py data/cache/asr data/cache/asr/cache.json 20
+    AFI_BENCH_DEVICE=cuda uv run python -I docs/evaluations/stt/bench_conf.py data/cache/asr data/cache/asr/cache.json
+    AFI_BENCH_DEVICE=cpu  uv run python -I docs/evaluations/stt/bench_conf.py data/cache/asr data/cache/asr/cache.json ar,tn
+    uv run python -I docs/evaluations/stt/route_eval.py data/cache/asr/cache.json
+
+**Each engine alone, WER %**
+
+| | MSA | derja CS | derja TO | fr (phone) | en (phone) | de (phone) |
+|---|---|---|---|---|---|---|
+| LinTO | 73.6 | **15.5** | **20.9** | 95.9 | 94.0 | 100 |
+| Whisper small, `ar` | **25.4** | 77.8 | 69.1 | | | |
+| Whisper large-v3-turbo, `ar` | 8.8 | 62.9 | 69.8 | | | |
+
+Turbo is the best MSA engine, but on CPU it takes 13 to 20 s at p95 (budget 4 s, BNF3). Whisper small is the realistic MSA
+engine on CPU.
+
+**What does not separate MSA from derja**, on the clips the old rule sends to LinTO:
+- Whisper's probability of Arabic: 0.96 to 0.998 on MSA, mostly 0.9 to 0.99 on derja.
+- MSA function words (« الذي », « التي », « إلى »…) in Whisper's Arabic text: at least one in 12 of 20 MSA clips, but also
+  in 9 of 40 derja clips.
+- Derja marker words (« باش », « برشا », « توا »…) in either text: 0 to 5 per clip, on both.
+- Word overlap between the LinTO and Whisper texts: low on both.
+- The `new` rule, which reads derja from LinTO's text with `dalila.agent.lang.detect`, did worse than the old rule on every
+  set except MSA: derja routed 5/20 and 9/20, fr 14/20, de 11/20.
+
+**What does separate them: each engine's own confidence.** Whisper small knows MSA and not derja; LinTO knows derja and not MSA.
+
+| feature | MSA (20) | derja (40) |
+|---|---|---|
+| Whisper small `ar`, `lp`, GPU | −0.413 to −0.161 | −1.378 to −0.259; 6 clips ≥ −0.42 |
+| Whisper small `ar`, `lp`, CPU int8 | −0.400 to −0.167 | −1.387 to −0.264; 6 clips ≥ −0.42 |
+| LinTO `conf` | 0.662 to **0.926** | 0.276 to 1.0; 21 of 40 ≥ 0.95 |
+
+The derja clips Whisper reads confidently are mostly short (0.5 to 4 s), and LinTO is sure of most of them (`conf` 0.94 to 1.0).
+
+**Rule chosen** (`RoutedSTT._arabic`, used when the old rule's step 2 would have picked LinTO):
+1. LinTO first. If `conf` ≥ **0.95** (`LINTO_SURE`), it is derja and Whisper is not run.
+2. Otherwise Whisper small in `ar`. If `lp` ≥ **−0.42** (`MSA_LP`), it is MSA and Whisper's text is kept, with lang `ar`.
+3. Otherwise derja, with LinTO's text.
+
+Interface hint: `tn`, `dz` or `ly` still forces LinTO. `ar` no longer does: it goes through the three checks above. The front
+sends no hint today.
+
+Thresholds tried (GPU `lp`; routed correctly / WER %):
+
+| rule | MSA | derja CS | derja TO |
+|---|---|---|---|
+| old | 0/20, 73.6 | 19/20, 19.9 | 20/20, 20.9 |
+| `lp` ≥ −0.30 only | 12/20, 41.6 | 18/20, 23.0 | 20/20, 20.9 |
+| `lp` ≥ −0.42 only | 20/20, 25.4 | 15/20, 31.9 | 17/20, 22.9 |
+| **`conf` < 0.95 and `lp` ≥ −0.42** | **20/20, 25.4** | **18/20, 23.8** | **19/20, 21.3** |
+| `conf` < 0.93 and `lp` ≥ −0.42 | 20/20, 25.4 | 19/20, 19.9 | 19/20, 21.3 |
+| `conf` < 0.95 and `lp` ≥ −0.38 | 18/20, 30.4 | 19/20, 19.9 | 20/20, 20.9 |
+| `conf` < 0.95 and `lp` ≥ −0.45 | 20/20, 25.4 | 17/20, 27.1 | 19/20, 21.3 |
+
+**Before and after, routed correctly / WER %**
+
+| | MSA | derja CS | derja TO | fr | en | de |
+|---|---|---|---|---|---|---|
+| before | 0/20, 73.6 | 19/20, 19.9 | 20/20, 20.9 | 18/20, 31.2 | 16/20, 39.5 | 20/20, 31.0 |
+| after, GPU features | **20/20, 25.4** | 18/20, 23.8 | 19/20, 21.3 | unchanged | unchanged | unchanged |
+| after, CPU int8 features | **20/20, 25.4** | 18/20, 23.8 | 19/20, 21.3 | | | |
+
+French, English and German phone speech are untouched, because the change applies only to clips heard as Arabic.
+
+The cost is 2 derja clips lost out of 40, against 20 of 20 MSA clips gained. A 0.93 threshold would keep one more derja clip,
+but its margin to the surest MSA clip for LinTO (0.926) is 0.004. I took 0.95, a round value between 0.926 and the derja clips
+at 0.938 and 0.975.
+
+**Margins are thin. These thresholds are tuned on 40 clips.**
+- `lp`: the least sure MSA clip is at −0.413 on GPU and −0.400 on CPU, against a threshold of −0.42.
+- `conf`: the surest MSA clip for LinTO is at 0.926, against 0.95.
+- Between GPU float16 and CPU int8, `lp` moves by up to 0.03 on MSA and up to 0.17 on derja. Routing was identical on both.
+
+FLEURS is clean MSA read aloud. A visitor's phone MSA will probably score a lower `lp` and fall back to LinTO. LinTO's `conf` is
+measured on the test split of its own dataset.
+
+**CPU time** in seconds (int8, this laptop, models loaded; detection + LinTO + Whisper `ar` when it runs):
+
+| | audio median / max | before: median / p95 | after: median / p95 / max | Whisper `ar` runs on |
+|---|---|---|---|---|
+| MSA | 9.8 / 15.9 s | 3.5 / 4.4 | 6.3 / **7.6** / 8.0 | 20 of 20 |
+| derja CS | 2.1 / 13.6 s | 2.3 / 3.1 | 3.5 / **5.1** / 7.4 | 10 of 20 |
+| derja TO | 5.2 / 8.6 s | 2.7 / 3.1 | 3.6 / **5.4** / 5.7 | 10 of 20 |
+
+The fr/en/de times in `route_eval.txt` were taken with detection on the GPU and are not CPU figures.
+
+**The 4 s budget is missed** for MSA and for derja clips LinTO is not sure of. Whisper small costs about 2 s per pass on CPU
+even on a 2 s clip, because it encodes a fixed 30 s window, and the route makes two passes: detection, then `ar`.
+
+Upgrade path, not measured: detect and transcribe in one Whisper call. `transcribe(language=None)` returns the language
+probabilities and, when Arabic wins, the Arabic text. That saves about 2 s, but detection then runs on VAD-filtered audio, so
+`AR_MIN` and `MSA_LP` would have to be measured again.
+
+**`AR_MIN` and `SURE` on real phone speech**: no change.
+- `AR_MIN` (0.05): on the 60 MINDS clips, Arabic is at most 0.003 likely.
+- `SURE` (0.99): 4 en clips and 2 fr clips sit between 0.92 and 0.989 and go to LinTO when it writes Arabic letters. Lowering
+  `SURE` to 0.98 would fix most of them, but derja mixed with French reached 0.988 on the earlier 60 clips. Deciding needs
+  real mixed recordings.
+
 ## Limits and to do
 
 - The 0.99 and 0.05 thresholds come from 60 derja clips and 10 synthetic sentences: calibrate on real recordings (the team,
   phones, noisy rooms) before the demo. Record 20 phrases per person in derja, French and mixed, and rerun `bench_routed.py`.
 - LinTO writes derja the way its training data does; spelling varies (« قربة » vs « كوربة »).
-- MSA speech goes to LinTO (derja model). Not measured: an MSA test set (e.g. FLEURS ar) would tell whether MSA needs Whisper.
+- MSA: `LINTO_SURE` and `MSA_LP` come from 20 FLEURS and 40 LinTO clips, with thin margins (see above). Record MSA questions
+  dictated by the team and rerun `bench_conf.py` and `route_eval.py`. The MSA route is over the 4 s CPU budget.
+- `montachouig/whisper-large-v3-tunisian` was not evaluated: large-v3 is too slow on CPU for the budget.
 - Algerian and Libyan speech: not measured; they go to LinTO like derja.
 - The models: LinTO (541 MB zip, 1.4 GB unpacked) in `models/linto-asr-ar-tn` (gitignored), Whisper small downloaded on first use.
 

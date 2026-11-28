@@ -1,11 +1,14 @@
 """Speech to text, language first (the user's design): detect among Dalila's languages, then the engine that fits.
-Derja (and derja mixed with French or English) goes to LinTO; French, English, German, Turkish go to Whisper."""
+Derja (and derja mixed with French or English) goes to LinTO; Modern Standard Arabic to Whisper in Arabic; French, English,
+German, Turkish to Whisper. MSA and derja both sound Arabic to Whisper's detection: each engine's own confidence tells them
+apart (docs/evaluations/stt.md, « MSA or derja »)."""
 from dalila.voice import RoutedSTT
 
 
 class Fake:
-    def __init__(self, probs, linto="", whisper=""):
+    def __init__(self, probs, linto="", whisper="", linto_conf=1.0, ar="", ar_lp=-1.0):
         self.probs, self.linto_text, self.whisper_text, self.calls = probs, linto, whisper, []
+        self.linto_conf, self.ar_text, self.ar_lp = linto_conf, ar, ar_lp
 
     def detect(self, pcm):
         self.calls.append("detect")
@@ -13,25 +16,49 @@ class Fake:
 
     def linto(self, pcm):
         self.calls.append("linto")
-        return self.linto_text
+        return self.linto_text, self.linto_conf
 
     def whisper(self, pcm, lang):
         self.calls.append(f"whisper:{lang}")
         return self.whisper_text
 
+    def whisper_ar(self, pcm):
+        self.calls.append("whisper_ar")
+        return self.ar_text, self.ar_lp
+
 
 def stt(f):
-    return RoutedSTT(detect=f.detect, linto=f.linto, whisper=f.whisper, decode=lambda b: b)
+    return RoutedSTT(detect=f.detect, linto=f.linto, whisper=f.whisper, whisper_ar=f.whisper_ar, decode=lambda b: b)
 
 
-def test_arabic_or_derja_goes_to_linto_only():
-    f = Fake({"ar": 0.62, "fr": 0.3}, linto="نحب أرض في نابل")
+def test_derja_linto_is_sure_of_stays_with_linto_without_asking_whisper():
+    f = Fake({"ar": 0.62, "fr": 0.3}, linto="نحب أرض في نابل", linto_conf=0.99)
     t = stt(f).transcribe(b"x")
     assert t.texte == "نحب أرض في نابل" and t.lang == "tn" and "linto" in t.modele and f.calls == ["detect", "linto"]
 
 
-def test_even_a_small_chance_of_arabic_means_derja():
-    f = Fake({"ar": 0.06, "fr": 0.9}, linto="des situations مختلفين و شوفوا رواحكم")
+def test_standard_arabic_whisper_is_sure_of_goes_to_whisper():
+    f = Fake({"ar": 0.99}, linto="يا صاحب مصنع دخان", linto_conf=0.78, ar="يتصاعد من المصنع دخان أبيض", ar_lp=-0.19)
+    t = stt(f).transcribe(b"x")
+    assert t.texte == "يتصاعد من المصنع دخان أبيض" and t.lang == "ar" and "whisper" in t.modele
+    assert f.calls == ["detect", "linto", "whisper_ar"]
+
+
+def test_arabic_neither_engine_is_sure_of_is_derja():
+    f = Fake({"ar": 0.95}, linto="لبيت هذي ياسر صغيرة", linto_conf=0.88, ar="البيت هذه سر صغيرة", ar_lp=-0.5)
+    t = stt(f).transcribe(b"x")
+    assert t.texte == "لبيت هذي ياسر صغيرة" and t.lang == "tn"
+
+
+def test_the_thresholds_measured_on_fleurs_and_linto_clips():
+    # the least sure MSA clip (Whisper -0.413) and the surest MSA clip for LinTO (0.926) still go to Whisper
+    assert stt(Fake({"ar": 0.98}, linto_conf=0.926, ar="نص", ar_lp=-0.413)).transcribe(b"x").lang == "ar"
+    # LinTO this sure is derja even when Whisper reads the clip confidently (short derja clips)
+    assert stt(Fake({"ar": 0.98}, linto_conf=0.996, ar="نص", ar_lp=-0.26)).transcribe(b"x").lang == "tn"
+
+
+def test_a_small_chance_of_arabic_still_gets_the_arabic_check():
+    f = Fake({"ar": 0.06, "fr": 0.9}, linto="des situations مختلفين و شوفوا رواحكم", linto_conf=0.97)
     assert stt(f).transcribe(b"x").lang == "tn"
 
 
@@ -59,9 +86,15 @@ def test_a_language_outside_dalilas_is_most_likely_derja():
     assert stt(f).transcribe(b"x").lang == "tn"
 
 
-def test_the_visitors_interface_language_breaks_a_tie_toward_derja():
-    f = Fake({"ar": 0.02, "fr": 0.9}, linto="je voudrais", whisper="Je voudrais")
-    assert stt(f).transcribe(b"x", "tn").lang == "tn"  # a Tunisian interface: derja first
+def test_a_tunisian_interface_means_derja():
+    f = Fake({"ar": 0.02, "fr": 0.9}, linto="je voudrais", whisper="Je voudrais", linto_conf=0.5, ar_lp=-0.1)
+    assert stt(f).transcribe(b"x", "tn").lang == "tn" and "whisper_ar" not in f.calls
+
+
+def test_an_arabic_interface_does_not_force_linto():
+    f = Fake({"ar": 0.9}, linto="نص لينتو", linto_conf=0.75, ar="أريد أرضا في نابل", ar_lp=-0.2)
+    t = stt(f).transcribe(b"x", "ar")
+    assert t.lang == "ar" and t.texte == "أريد أرضا في نابل"
 
 
 def test_french_or_english_heard_with_certainty_goes_to_whisper_without_asking_linto():

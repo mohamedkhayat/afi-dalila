@@ -70,6 +70,48 @@ def new(r, m="small", ar_model="large-v3-turbo", latin_sure=0.5):
     return "whisper-ar", "ar", r[f"ar_{ar_model}"], t + t_l + r[f"t_ar_{ar_model}"]
 
 
+def msa(r, m="small", lp_min=-0.35):
+    """Old rule, but a clip it sends to LinTO for sounding Arabic is first transcribed by Whisper small in Arabic: when
+    Whisper is sure of its words (mean token log-probability ≥ lp_min, `bench_conf.py`) it is MSA and Whisper's text is kept;
+    otherwise derja, LinTO. Whisper small knows MSA well and derja badly, so its own confidence tells them apart."""
+    eng, lang, text, sec = old(r, m)
+    p = r[f"p_{m}"]
+    if eng == "linto" and (p.get("ar", 0) >= 0.05 or p[max(p, key=p.get)] < 0.1):
+        t_ar = r["t_lp_ar_small"]
+        if r["lp_ar_small"] >= lp_min:
+            return "whisper-ar", "ar", r["ar_small"], sec - r["t_linto"] + t_ar
+        return eng, lang, text, sec + t_ar
+    return eng, lang, text, sec
+
+
+def msa_sure_cpu(r, lp_min=-0.42, linto_sure=0.95):
+    """`msa_sure` on what the CPU (int8, the runtime setting) measured: Whisper's log-probability and every step's time
+    (bench_conf.py with AFI_BENCH_DEVICE=cpu, Arabic and derja clips only)."""
+    p = r["p_small"]
+    if not (p.get("ar", 0) >= 0.05 or p[max(p, key=p.get)] < 0.1):  # not heard as Arabic: the old rule (time not on CPU)
+        return old(r)
+    t = r["t_detect_small_cpu"] + r["t_linto_cpu"]
+    if r["conf_linto"] >= linto_sure:
+        return "linto", "tn", r["linto"], t
+    t += r["t_lp_ar_small_cpu"]
+    if r["lp_ar_small_cpu"] >= lp_min:
+        return "whisper-ar", "ar", r["ar_small"], t
+    return "linto", "tn", r["linto"], t
+
+
+def msa_sure(r, m="small", lp_min=-0.42, linto_sure=0.95):
+    """`msa` with LinTO asked first: when LinTO is sure of its words (mean Kaldi word confidence ≥ linto_sure) the clip is
+    derja and Whisper is not run; otherwise Whisper small in Arabic decides as in `msa`. Short derja clips that Whisper also
+    reads confidently stay with LinTO, and half the derja clips skip the Whisper pass."""
+    eng, lang, text, sec = old(r, m)
+    p = r[f"p_{m}"]
+    if eng == "linto" and (p.get("ar", 0) >= 0.05 or p[max(p, key=p.get)] < 0.1) and r["conf_linto"] < linto_sure:
+        sec += r["t_lp_ar_small"]
+        if r["lp_ar_small"] >= lp_min:
+            return "whisper-ar", "ar", r["ar_small"], sec
+    return eng, lang, text, sec
+
+
 RIGHT = {"ar": {"whisper-ar"}, "tn": {"linto"}, "fr": {"whisper"}, "en": {"whisper"}, "de": {"whisper"}, "tr": {"whisper"}}
 
 
@@ -95,8 +137,13 @@ if __name__ == "__main__":
         for r in cache.values():
             by[r["set"]].append(wer(r["ref"], r[eng]))
         print(f"{eng:22}", {k: round(100 * sum(v) / len(v), 1) for k, v in sorted(by.items())})
-    for name, rule, kw in [("old (small)", old, {}), ("new small/turbo-ar", new, {}), ("new turbo/turbo-ar", new, {"m": "large-v3-turbo"}),
-                           ("new small/small-ar", new, {"ar_model": "small"})]:
+    rules = [("old (small)", old, {}), ("new small/turbo-ar", new, {}), ("new turbo/turbo-ar", new, {"m": "large-v3-turbo"}),
+             ("new small/small-ar", new, {"ar_model": "small"})]
+    if all("lp_ar_small" in r for r in cache.values()):  # bench_conf.py has run
+        rules += [(f"msa lp>={x}", msa, {"lp_min": x}) for x in (-0.30, -0.35, -0.42, -0.50)]
+        rules += [(f"msa_sure lp>={x} linto<{y}", msa_sure, {"lp_min": x, "linto_sure": y}) for x, y in ((-0.42, 0.95), (-0.42, 0.93), (-0.42, 0.97), (-0.38, 0.95), (-0.45, 0.95))]
+    arabic = {k: r for k, r in cache.items() if "lp_ar_small_cpu" in r}
+    for name, rule, kw in rules + [("msa_sure on CPU (Arabic and derja clips)", msa_sure_cpu, {})]:
         print(f"\n{name}")
-        for k, v in score(cache, rule, **kw).items():
+        for k, v in score(arabic if rule is msa_sure_cpu else cache, rule, **kw).items():
             print(f"  {k:20} route {v['route']:7} WER {v['wer']:5}  p95 {v['t_p95']} s")
