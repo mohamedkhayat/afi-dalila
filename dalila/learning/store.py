@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS turns(log_id TEXT PRIMARY KEY, session TEXT, ts TEXT, lang TEXT, script TEXT, text TEXT, understood INT, rating INT);
+CREATE TABLE IF NOT EXISTS turns(log_id TEXT PRIMARY KEY, session TEXT, ts TEXT, lang TEXT, script TEXT, text TEXT, understood INT, rating INT, commentaire TEXT);
 CREATE TABLE IF NOT EXISTS additions(version INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, concept TEXT, label TEXT, lang TEXT, text TEXT,
-  why TEXT, support INT, source TEXT, ts TEXT, checks TEXT, engine TEXT, status TEXT DEFAULT 'active');
+  why TEXT, support INT, source TEXT, ts TEXT, checks TEXT, engine TEXT, status TEXT DEFAULT 'active', par TEXT);
 CREATE TABLE IF NOT EXISTS rejected(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, concept TEXT, label TEXT, lang TEXT, text TEXT,
   why TEXT, support INT, source TEXT, ts TEXT, failed_check TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS needs(besoin TEXT, lang TEXT, ts TEXT);
@@ -28,6 +28,9 @@ def db() -> sqlite3.Connection:
     con = sqlite3.connect(p)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    for table, col in (("turns", "commentaire"), ("additions", "par")):  # databases made before v2 lack these columns
+        if col not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
     return con
 
 
@@ -50,11 +53,13 @@ def run(sql: str, args=()):
 
 def log_turn(log_id: str, session: str, lang: str, script: str, text: str, understood: bool) -> None:
     from dalila.learning.anonymise import anonymise
-    run("INSERT OR REPLACE INTO turns VALUES(?,?,?,?,?,?,?,NULL)", (log_id, session or "", now(), lang, script, anonymise(text), int(understood)))
+    run("INSERT OR REPLACE INTO turns(log_id,session,ts,lang,script,text,understood) VALUES(?,?,?,?,?,?,?)", (log_id, session or "", now(), lang, script, anonymise(text), int(understood)))
 
 
-def rate(log_id: str, score: int) -> None:
-    run("UPDATE turns SET rating=? WHERE log_id=?", (score, log_id))
+def rate(log_id: str, utile: bool | int, commentaire: str | None = None) -> None:
+    """+1 or -1 on the logged turn and the anonymised comment. An int is read as its sign (the v1 route sent a score)."""
+    from dalila.learning.anonymise import anonymise
+    run("UPDATE turns SET rating=?, commentaire=? WHERE log_id=?", (1 if utile > 0 else -1, anonymise(commentaire) if commentaire else None, log_id))
 
 
 def record_need(besoin: str, lang: str = "") -> None:

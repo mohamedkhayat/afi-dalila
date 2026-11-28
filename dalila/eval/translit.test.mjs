@@ -54,3 +54,9 @@ test('every finished arabizi word of a typed or pasted segment is converted, the
   assert.equal(convertSegment('n7eb ar', 0, 7, {}).text, 'نحب ar')  // « ar » is still being typed
   assert.equal(convertSegment('AFI 3000 ', 0, 9, {}).text, 'AFI 3000 ')
 })
+
+test('same candidates as the Python port (dalila/agent/script.py): translit_pairs.json', async () => {
+  const { readFileSync } = await import('node:fs')
+  const pairs = JSON.parse(readFileSync(new URL('./translit_pairs.json', import.meta.url), 'utf8'))
+  for (const [word, expected] of Object.entries(pairs)) assert.deepEqual(candidates(word), expected, word)
+})
