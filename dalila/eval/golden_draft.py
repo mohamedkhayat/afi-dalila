@@ -77,8 +77,18 @@ SCRIPT_RULE = {
 }
 
 
-def fix_messages(fr: str, key: str, current: str, problems: list[str], instruction: str) -> list[dict]:
+def _passage(current: str, selection: dict | None) -> str | None:
+    """The words the reviewer selected in the line, or None for the whole line."""
+    if not selection:
+        return None
+    a, b = int(selection.get("start", 0)), int(selection.get("end", 0))
+    part = current[max(0, a):max(0, b)].strip()
+    return part or None
+
+
+def fix_messages(fr: str, key: str, current: str, problems: list[str], instruction: str, selection: dict | None = None) -> list[dict]:
     style = STYLES.get(key, (SCRIPT_RULE.get(key, ""), ""))[0]
+    part = _passage(current, selection)
     wrong = "\n".join(f"- {PROBLEMS[p]}" for p in problems if p in PROBLEMS) or "- (non précisé)"
     system = ("Tu corriges une ligne du jeu de test d'un chatbot de l'agence foncière industrielle tunisienne (AFI). Un relecteur humain te dit ce qui ne va pas; "
               "suis ses indications à la lettre. Garde les chiffres, unités, lieux et noms d'organismes (AFI, APII, ZDR, Korba…) tels quels. "
@@ -89,7 +99,26 @@ def fix_messages(fr: str, key: str, current: str, problems: list[str], instructi
             f"Version actuelle: {current or '(vide)'}\n"
             f"Ce qui ne va pas:\n{wrong}\n"
             f"Instructions du relecteur: {instruction.strip() or '(aucune)'}")
+    if part:
+        user += (f"\nLe relecteur a sélectionné ce passage: «{part}». Corrige ce passage seulement et ne change rien d'autre dans la ligne; "
+                 "réponds par la ligne entière.")
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def alternatives_messages(fr: str, key: str, current: str, instruction: str, selection: dict | None = None, n: int = 3) -> list[dict]:
+    """N other ways to write the line (or only the selected passage), one per line, for the reviewer to pick from."""
+    msgs = fix_messages(fr, key, current, [], instruction, selection)
+    msgs[0]["content"] = msgs[0]["content"].replace("Réponds par la seule phrase corrigée, sans commentaire.",
+                                                    f"Propose exactement {n} versions différentes, une par ligne, sans numéro ni commentaire.")
+    msgs[1]["content"] += f"\nDonne {n} versions différentes de la ligne entière, une par ligne."
+    return msgs
+
+
+def parse_alternatives(text: str, n: int = 3) -> list[str]:
+    import re
+
+    out = [re.sub(r"^\s*(?:\d+[.)]|[-*•])\s*", "", l).strip() for l in (text or "").splitlines()]
+    return list(dict.fromkeys(o for o in out if o))[:n]
 
 
 def translit_messages(text: str, to: str) -> list[dict]:
@@ -101,13 +130,14 @@ def translit_messages(text: str, to: str) -> list[dict]:
     return [{"role": "system", "content": task + " Ne traduis pas, ne change pas le sens, ne commente pas: réponds par la seule transcription."}, {"role": "user", "content": text}]
 
 
-def ask_model(client, messages, check_gpu=lambda: (True, "ok")) -> dict:
-    """One interactive call for the editor: {"text"} or {"error"}. Never waits: a person is looking at the screen."""
+def ask_model(client, messages, check_gpu=lambda: (True, "ok"), raw: bool = False) -> dict:
+    """One interactive call for the editor: {"text"} or {"error"}. Never waits: a person is looking at the screen.
+    `raw` keeps every line of the reply (a list of variants), instead of the single cleaned sentence."""
     ok, why = check_gpu()
     if not ok:
         return {"error": f"Gemma n'est pas disponible pour le moment ({why})"}
     r = client.chat(messages)
-    text = clean(r.content) if isinstance(r, Reply) else ""
+    text = ((r.content or "").strip() if raw else clean(r.content)) if isinstance(r, Reply) else ""
     return {"text": text} if text else {"error": "Gemma n'a pas répondu, réessaie dans un instant"}
 
 

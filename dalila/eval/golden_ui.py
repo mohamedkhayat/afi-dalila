@@ -19,6 +19,7 @@ from dalila.eval.seeds_fr import SEEDS
 ROOT = Path(__file__).resolve().parents[2] / "tests" / "golden"
 SEEDS_FILE, GOLDEN_FILE = ROOT / "seeds.json", ROOT / "golden.jsonl"
 HTML = Path(__file__).with_name("golden_ui.html")
+TRANSLIT = Path(__file__).with_name("translit.mjs")  # arabizi → Arabic letters while typing (served to the page)
 # variant key -> (lang, script, label, hint)
 VARIANTS = {
     "fr": ("fr", "latin", "Français", ""),
@@ -148,6 +149,47 @@ def add_seed(fr: str, intent: str, by: str) -> dict:
         return s
 
 
+_AZ = [("ch", "ش"), ("sh", "ش"), ("gh", "غ"), ("kh", "خ"), ("th", "ث"), ("dh", "ذ")]
+_AZ1 = {"2": "ء", "3": "ع", "5": "خ", "7": "ح", "8": "غ", "9": "ق", "b": "ب", "t": "ت", "j": "ج", "d": "د", "r": "ر", "z": "ز", "s": "س", "f": "ف",
+        "q": "ق", "k": "ك", "l": "ل", "m": "م", "n": "ن", "h": "ه", "g": "ڨ", "p": "ب", "v": "ف", "c": "ك", "w": "و"}
+_SAME = str.maketrans({"ض": "د", "ذ": "د", "ظ": "د", "ص": "س", "ث": "س", "ط": "ت", "ة": "ه", "أ": "", "إ": "", "آ": "", "ء": "", "ا": "", "و": "", "ي": "", "ى": ""})
+
+
+def _consonants_latin(w: str) -> set[str]:
+    for a, b in _AZ:  # digraphs first (ch, kh…), then one character at a time; vowels carry no consonant
+        w = w.replace(a, b)
+    return {_AZ1.get(c, c if "\u0600" <= c <= "\u06ff" else "").translate(_SAME) for c in w} - {""}
+
+
+def _consonants_arabic(w: str) -> set[str]:
+    return set(w.translate(_SAME)) - {""}
+
+
+def _same_word(lat: str, ar: str) -> bool:
+    """A spelling pair, not a translation: the consonants mostly agree (Jaccard above 0.5, d≈ض, s≈ص, t≈ط)."""
+    a, b = _consonants_latin(lat), _consonants_arabic(ar)
+    return bool(a and b) and len(a & b) / len(a | b) > 0.5
+
+
+def lexicon(data: dict) -> dict[str, list[str]]:
+    """Arabizi word → Arabic spellings, learned from lines a person checked on both sides (tn_lat and tn_ar of one question,
+    same number of words), most frequent first. Drafts teach nothing: they are the model's guesses."""
+    import re
+    from collections import Counter, defaultdict
+
+    seen: dict[str, Counter] = defaultdict(Counter)
+    for s in data["seeds"]:
+        lat, ar = s["variants"].get("tn_lat", {}), s["variants"].get("tn_ar", {})
+        if lat.get("status") != "checked" or ar.get("status") != "checked":
+            continue
+        a, b = re.findall(r"[\w']+", lat["text"].lower()), re.findall(r"[\w]+", ar["text"])
+        if len(a) == len(b):
+            for w, x in zip(a, b):
+                if re.search(r"[a-z]", w) and re.search(r"[\u0600-\u06ff]", x) and _same_word(w.replace("'", ""), x):
+                    seen[w.replace("'", "")][x] += 1
+    return {w: [x for x, _ in c.most_common()] for w, c in seen.items()}
+
+
 def stats(data: dict) -> dict:
     lines = [v for s in data["seeds"] for v in s["variants"].values()]
     return {"checked": sum(v["status"] == "checked" for v in lines), "draft": sum(v["status"] == "draft" for v in lines), "empty": sum(v["status"] == "empty" for v in lines)}
@@ -164,6 +206,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/translit.js":
+            return self._send(200, TRANSLIT.read_bytes(), "text/javascript; charset=utf-8")
+        if self.path == "/api/lexicon":
+            with LOCK:
+                data = load()
+            return self._send(200, json.dumps(lexicon(data), ensure_ascii=False).encode())
         if self.path == "/api/data":
             with LOCK:
                 data = load()
@@ -178,12 +226,22 @@ class Handler(BaseHTTPRequestHandler):
                 r = set_variant(body["seed"], body["key"], body.get("text", ""), body["status"], body.get("by", ""))
             elif self.path == "/api/expect":
                 r = set_expect(body["seed"], body.get("tool") or None, bool(body.get("refuse")), body.get("intent", ""))
+            elif self.path == "/api/alternatives":
+                gd = _gd()
+                with LOCK:
+                    seed = _seed(load(), body["seed"])
+                msgs = gd.alternatives_messages(seed["variants"]["fr"]["text"], body["key"], body.get("current", ""), body.get("instruction", ""), body.get("selection"))
+                r = gd.ask_model(model_client(), msgs, gpu_check, raw=True)
+                if "text" in r:
+                    r = {"options": gd.parse_alternatives(r["text"])}
+                return self._send(200 if "options" in r else 503, json.dumps(r, ensure_ascii=False).encode())
             elif self.path in ("/api/fix", "/api/translit"):
                 gd = _gd()
                 if self.path == "/api/fix":
                     with LOCK:
                         seed = _seed(load(), body["seed"])
-                    msgs = gd.fix_messages(seed["variants"]["fr"]["text"], body["key"], body.get("current", ""), body.get("problems", []), body.get("instruction", ""))
+                    msgs = gd.fix_messages(seed["variants"]["fr"]["text"], body["key"], body.get("current", ""), body.get("problems", []),
+                                           body.get("instruction", ""), body.get("selection"))
                 else:
                     msgs = gd.translit_messages(body["text"], body["to"])
                 r = gd.ask_model(model_client(), msgs, gpu_check)
