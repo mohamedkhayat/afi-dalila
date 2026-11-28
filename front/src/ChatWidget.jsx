@@ -40,7 +40,8 @@ function Inline({ text, ctx, live }) {
     if (p.type === 'lot') return <LotChip key={i} id={p.value} label={p.label} onLot={ctx.onLot} s={ctx.s} />
     if (p.type === 'choix') return <button key={i} className="chip choix" disabled={!live || ctx.busy} onClick={() => ctx.send(p.value)}>{p.value}</button>
     if (p.type === 'pdf') {
-      const href = safeUrl(p.value)
+      // a study PDF is served by this same service: open it here whatever public address the tool wrote
+      const href = /\/etudes\/[0-9a-f]{16}\.pdf$/.test(p.value) ? p.value.slice(p.value.indexOf('/etudes/')) : safeUrl(p.value)
       return href ? <a key={i} className="chip pdf" href={href} target="_blank" rel="noreferrer"><span aria-hidden>📄</span>{p.label || ctx.s.pdf}</a> : null
     }
     return null

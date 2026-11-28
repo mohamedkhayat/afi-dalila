@@ -1,22 +1,8 @@
 """Seam 3, story 108: an arabizi answer is spoken from its Arabic-letter version (the engine receives Arabic letters)."""
 import re
 
-import pytest
-
 from dalila.voice import FakeTTS
-from dalila.voice.arabizi import arabizi_to_arabic
-
-PAIRS = [("n7eb", "نحب"), ("bech", "باش"), ("barcha", "برشا"), ("3andi", "عندي"), ("9rib", "قريب"), ("ma3sra", "معصرة"), ("f", "في")]
-
-
-@pytest.mark.parametrize("latin,arabic", PAIRS)
-def test_the_same_word_pairs_as_the_editor(latin, arabic):
-    assert arabizi_to_arabic(latin) == arabic
-
-
-def test_other_words_are_left_as_they_are():
-    assert arabizi_to_arabic("AFI 3000 m² ZDR") == "AFI 3000 m² ZDR"
-    assert arabizi_to_arabic("n7eb, bech!") == "نحب، باش!".replace("،", ",")
+# The word pairs themselves are the Brain's shared file (dalila/eval/translit_pairs.json, tests/brain/test_script.py).
 
 
 class Spy(FakeTTS):

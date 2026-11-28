@@ -17,6 +17,10 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 | num2words | figures and units spelled out before speaking | LGPL-2.1 (used as a library, unmodified) | free |
 | fastembed + `intfloat/multilingual-e5-small` (optional) | source passages by meaning | Apache-2.0 / MIT | free |
 | SQLite FTS5 | source passages by keyword | public domain | free |
+| fastembed + `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | source passages by meaning (the model actually used) | Apache-2.0 | free |
+| fpdf2 | the project study PDF (story 100) | LGPL-3.0 (used as a library, unmodified) | free |
+| uharfbuzz (HarfBuzz) | Arabic shaping in that PDF | Apache-2.0 (HarfBuzz: MIT) | free |
+| DejaVu Sans | font of the study PDF (Latin and Arabic) | Bitstream Vera / public domain | free |
 | Leaflet | map | BSD-2-Clause | free |
 | OpenStreetMap tiles | map background | ODbL data, tiles under the OSM tile usage policy (attribution shown, no bulk download; demo zones prefetched once) | free for this use; AFI production would need its own tile server or a provider |
 | React, Vite | front | MIT | free |

@@ -19,6 +19,7 @@ export const rate = (log_id, utile, commentaire) => call('/carte/chatbot/avis', 
 export const getZones = () => call('/api/zones')
 export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
 export const getContact = () => call('/api/contact')
+export const getLangs = () => call('/api/langues')
 export const getLot = (id) => call(`/api/lots/${encodeURIComponent(id)}`)
 
 // No language hint: the engine detects it, so derja dictated under a French interface still gets the derja pass.
@@ -46,4 +47,13 @@ export const agent = {
   removeSource: (url) => call(`/agent/sources?url=${encodeURIComponent(url)}`, { method: 'DELETE', headers: h() }),
   reread: () => call('/agent/sources/relire', { method: 'POST', headers: h() }),
   sourcesJournal: () => call('/agent/sources/journal', { headers: h() }),
+  sourcesStatus: () => call('/agent-afi/sources/status', { headers: h() }),
+  knowledge: () => call('/agent-afi/connaissances', { headers: h() }),
+  addKnowledge: (body) => call('/agent-afi/connaissances', json('POST', body, h())),
+  setActive: (id, active) => call(`/agent-afi/connaissances/${id}/actif`, json('POST', { active }, h())),
+  restore: (version) => call(`/agent-afi/versions/${version}/restaurer`, { method: 'POST', headers: h() }),
+  analyses: (filters) => call('/agent-afi/analyses?' + new URLSearchParams(Object.entries(filters || {}).filter(([, v]) => v)), { headers: h() }),
+  runAnalyses: () => call('/agent-afi/analyses/lancer', { method: 'POST', headers: h() }),
+  settings: () => call('/agent-afi/reglages', { headers: h() }),
+  saveSettings: (body) => call('/agent-afi/reglages', json('POST', body, h())),
 }

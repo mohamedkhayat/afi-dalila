@@ -208,6 +208,22 @@ class PiperTTS:
             raise VoiceUnavailable(f"tts failed: {type(e).__name__}") from e
 
 
+_ENGINES: dict[str, object] = {}
+
+
+def engine(kind: str):
+    """The engine the settings name (`stt`: faster-whisper | fake | off, `tts`: piper | fake | off); built once, reused."""
+    from dalila import settings
+
+    name = settings.effective()[kind]
+    if name == "off":
+        return FailingEngine()
+    key = f"{kind}:{name}"
+    if key not in _ENGINES:
+        _ENGINES[key] = {"stt:fake": FakeSTT, "tts:fake": FakeTTS, "stt:faster-whisper": FasterWhisperSTT, "tts:piper": PiperTTS}[key]()
+    return _ENGINES[key]
+
+
 def default_engines() -> tuple[STT, TTS]:
     if os.environ.get("AFI_VOICE_FAKE") == "1":
         return FakeSTT(), FakeTTS()

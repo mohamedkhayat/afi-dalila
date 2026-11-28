@@ -4,7 +4,7 @@ import AgentPage from './AgentPage.jsx'
 import ChatWidget from './ChatWidget.jsx'
 import MapView from './MapView.jsx'
 import ZonePanel from './ZonePanel.jsx'
-import { getContact, getLot, getZone, getZones } from './api.js'
+import { getContact, getLangs, getLot, getZone, getZones } from './api.js'
 import { LANGS, RTL, t } from './i18n.js'
 
 const useHash = () => {
@@ -32,6 +32,8 @@ function MapPage({ lang, setLang }) {
   const [outbox, setOutbox] = useState(null)
   const [loadError, setLoadError] = useState(false)
   const [contact, setContact] = useState(null)
+  const [activeLangs, setActiveLangs] = useState(null)   // the administrator's choice (settings page); all until it loads
+  useEffect(() => { getLangs().then(setActiveLangs).catch(() => {}) }, [])
 
   useEffect(() => { getZones().then(setZones).catch(() => setLoadError(true)); getContact().then(setContact).catch(() => {}) }, [])
 
@@ -72,7 +74,7 @@ function MapPage({ lang, setLang }) {
       <header className="banner">
         <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
         <h1>{s.title}</h1>
-        <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).filter(([k]) => !activeLangs || activeLangs.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <a className="link" href="#/agent">{s.agentLink}</a>
       </header>
       <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={openZone} onLot={openLot} />

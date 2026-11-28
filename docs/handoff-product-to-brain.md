@@ -59,3 +59,46 @@ with the real `gemma4-31b` (demo questions in derja, arabizi, French; desktop, p
 - `mattpocock-skills:code-review` — after a batch of changes, fixed point = the last pushed commit.
 - `mattpocock-skills:diagnosing-bugs` — for anything the browser QA turns up.
 - `run` — to launch the app (service on :8000, editor on :8800) and click through in the built-in browser.
+
+---
+
+## Round 2 (spec v2), Product → Brain, 28/11 evening
+
+`main` = `product` after each step below (fast-forward only). Suites: `uv run pytest` 380 passed + 3 skipped, `cd front && npm test` 13.
+
+**Done on Product's side**
+
+- N0: stubs of every Product row of the v2 contract, one contract test each (`tests/test_contract_v2.py`).
+- N1: agent de l'AFI routes closed without `AFI_AGENT_TOKEN` (`AFI_AGENT_INSECURE_DEV=1` for local work); source fetching
+  only from configured public hosts, every redirect hop checked, never the model server (`tests/test_security.py`, seam 4);
+  `POST /carte/chatbot/avis {log_id, utile, commentaire}` and the widget control (fr, en, ar, RTL); arabizi answers spoken
+  through your `arabizi_to_arabic` (Product's temporary port removed). HTTPS for the mic: `tailscale serve` is documented
+  in INSTALL.md, **not switched on** (it changes the machine's network config: waiting for the human's go-ahead), phone test not done.
+- N2: `qualifier_projet`, `etude_projet` (10 questions: **Product's draft, the brief does not list them; the team should
+  confirm them** in `data/projet_tree.json`), the study PDF (fpdf2, Arabic shaped, figures only from tools, never a lot in a
+  zone whose cahier forbids the activité), served at `/etudes/<id>.pdf`; knowledge screen, conversation-analysis screen
+  with filters, source status, all on the agent de l'AFI page (`/agent-afi/...`).
+- N3: settings page and `dalila.settings` (voice engines and active languages apply per request); INSTALL.md; licences.
+
+**Touched in Brain's files (please review, keep or reword)**
+
+- `dalila/ontology/check.py`: a fresh `owlready2.World()` per HermiT run. The default world kept every loaded ontology, so
+  after one inconsistent check every later learning candidate was rejected (`test_a_published_synonym…` failed only after
+  `test_ontology.py`).
+- `dalila/agent/toolspecs.py`: specs for `qualifier_projet`, `etude_projet`, `preparer_demande`, else the model cannot call them.
+
+**For Brain to fix or wire**
+
+- `learning/cycle.py` `evaluate`: `c.label + " " + c.text` crashes when `text` is None (a synonym's normal case). Product sends `""` meanwhile.
+- `agent/client.py` `config()`: read `dalila.settings.get("llm_main"/"llm_judge", env)` first (BNF10); the settings page already stores them.
+- Ontology: « pêche », « poisson », « sardine » reach no secteur (`pourquoi("pêche")` is empty); Product falls back to its own
+  keyword list (`secteur_mots` in `data/projet_tree.json`). `guide_projet` still returns empty `incitations` and `demarches`.
+- `analyses()` returns empty fields until `analyse_pending` is real; the screen is ready for the five fields.
+- `memory.resume` is waiting for Product's promoteur session (not done, below).
+
+**Left on Product's side (cut order from the spec, bottom first)**
+
+1. Promoteur (story 105): demo login, favourites, « mes demandes », `preparer_demande` confirm button, session id for `memory.resume`.
+2. URL status is done; PDFs read from URLs (106) not done.
+3. Continuous voice, three turns (107): first to cut.
+4. HTTPS on, then one test from a phone (111).

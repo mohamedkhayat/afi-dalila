@@ -16,7 +16,6 @@ from fastapi.staticfiles import StaticFiles
 
 from . import api_support, db, fixtures, sources, tools
 from .routers import agent_afi, chatbot, map as map_routes, voice as voice_routes
-from .voice import default_engines
 
 FRONT_DIST = Path(__file__).resolve().parent.parent / "front" / "dist"
 REREAD_EVERY_S = 6 * 3600  # sources are re-read at least weekly (BF14); a few times a day is cheap
@@ -32,7 +31,6 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
             db.init_schema(conn)
     tools.set_connection(conn)
     sources.set_embedder(sources.default_embedder())
-    default_stt, default_tts = default_engines()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -58,11 +56,12 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     app = FastAPI(title="Dalila", version="0.1.0", lifespan=lifespan)
     app.state.respond = respond or api_support.resolve_respond()
     app.state.learning = learning or api_support.resolve_learning()
-    app.state.stt, app.state.tts = stt or default_stt, tts or default_tts
+    app.state.stt, app.state.tts = stt, tts  # injected engines (tests); otherwise the settings choose, per request
     app.state.trace = {}
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["*"], allow_headers=["*"])
     app.include_router(chatbot.router)
     app.include_router(map_routes.router)
+    app.include_router(map_routes.etudes)
     app.include_router(agent_afi.router)
     app.include_router(agent_afi.afi)
     app.include_router(voice_routes.router)

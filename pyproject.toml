@@ -12,6 +12,8 @@ dependencies = [
   "rdflib>=7.0",      # Brain: ontology
   "owlrl>=6.0",       # Brain: ontology
   "owlready2>=0.46",  # Brain: HermiT consistency check
+  "fpdf2>=2.8",        # Product: the project study PDF (LGPL-3.0)
+  "uharfbuzz>=0.40",   # Product: Arabic text shaping in that PDF (Apache-2.0)
 ]
 
 [project.optional-dependencies]
