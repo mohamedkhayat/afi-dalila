@@ -1,0 +1,61 @@
+import json
+
+import httpx
+
+from dalila.agent.client import FakeClient, Reply
+from dalila.eval import run
+from dalila.eval.run import evaluate, gpu_free, load, table
+
+TOOLS = {"search_lots": lambda **kw: {"data": {"lots": [{"id": "L7", "surface": 3000}]}, "source": "dump:lots"}}
+
+
+def test_golden_set_is_well_formed_and_covers_the_languages():
+    qs = load()
+    assert len({q["id"] for q in qs}) == len(qs)
+    assert {"fr", "en", "de", "tr", "ar", "tn"} <= {q["lang"] for q in qs}
+    assert {"arabic", "arabizi", "latin"} <= {q["script"] for q in qs}
+    assert {"lot_search", "zone_rules", "guided_service", "fiche", "sources", "pourquoi", "contact", "out_of_scope", "injection", "poisoning"} <= {q["intent"] for q in qs}
+    for q in qs:
+        assert set(q) >= {"id", "lang", "script", "intent", "question", "expect"}
+        assert not any(w in json.dumps(q) for w in ("LOT_PROMOTEUR",))
+
+
+def test_evaluate_checks_every_answer():
+    qs = [q for q in load() if q["id"] in ("g001", "g011")]
+    client = FakeClient([Reply("", [{"id": "1", "name": "search_lots", "arguments": {}}]), Reply("Voici le lot [[LOT:L7]] de 3000 m²."),
+                         Reply("Désolée, je ne traite que les sujets de l'AFI : lots, zones et services.")])
+    res = evaluate(qs, client, TOOLS)
+    a, b = res["rows"]
+    assert all(v for v in a["checks"].values())
+    assert b["checks"]["tool"] is True and b["checks"]["figures"] is True
+
+
+def test_invented_figure_shows_up_as_a_miss_not_hidden():
+    q = [x for x in load() if x["id"] == "g001"]
+    client = FakeClient([Reply("Le lot coûte 999 DT/m²."), Reply("Le lot coûte 999 DT/m².")])  # blocked twice: safe answer, no figure
+    res = evaluate(q, client, TOOLS)
+    assert res["rows"][0]["checks"]["figures"] is True and res["rows"][0]["checks"]["tool"] is False
+
+
+def test_table_has_per_language_per_intent_per_check_and_misses():
+    qs = [q for q in load() if q["id"] in ("g001", "g014")]
+    client = FakeClient([Reply("Bonjour."), Reply("Hello.")])
+    t = table(evaluate(qs, client, TOOLS))
+    assert "| langue |" in t and "| intention |" in t and "| fr |" in t and "| en |" in t and "0/1" in t and "p95" in t
+
+
+def test_gpu_busy_unless_only_the_main_model_is_loaded(monkeypatch):
+    cfg = {"base_url": "http://x/v1", "api_key": "k", "main": "gemma4-31b", "judge": "d1-3b"}
+
+    def fake_get(running):
+        return lambda *a, **k: httpx.Response(200, json={"running": [{"model": m} for m in running]}, request=httpx.Request("GET", "http://x"))
+    for running, free in [(["gemma4-31b"], True), (["gemma4-31b", "d1-3b"], True), ([], False), (["other"], False), (["gemma4-31b", "other"], False)]:
+        monkeypatch.setattr(run.httpx, "get", fake_get(running))
+        assert gpu_free(cfg)[0] is free
+    monkeypatch.setattr(run.httpx, "get", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    assert gpu_free(cfg)[0] is False
+
+
+def test_runner_refuses_to_call_a_busy_gpu(monkeypatch, capsys):
+    monkeypatch.setattr(run, "gpu_free", lambda: (False, "loaded: ['other']"))
+    assert run.main([]) == 2 and "busy" in capsys.readouterr().err

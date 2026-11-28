@@ -41,12 +41,13 @@ def _words(text):
 
 def detect(text: str) -> tuple[str, str]:
     """Return (lang, script) for one message."""
-    text = text or ""
+    text = re.sub(r"\[\[[^\]]*\]\]", " ", text or "")  # tags and ids are not language
     n_ar = len(ARABIC.findall(text))
     words = _words(text)
     latin_words = [w for w in words if not w.isdigit()]
     n_lat = sum(len(w) for w in latin_words)
-    arabizi = sum(1 for w in latin_words if ARABIZI_DIGIT.search(w) and not w.isdigit())
+    raw = LATIN_WORD.findall(text)
+    arabizi = sum(1 for w in raw if len(w) >= 3 and ARABIZI_DIGIT.search(w) and not re.fullmatch(r"[A-Z]+\d+", w))  # not ids like ZONE12
 
     if n_ar and n_lat >= 3 and n_lat >= 0.15 * (n_ar + n_lat):
         script = "mixed"
