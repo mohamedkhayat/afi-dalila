@@ -25,3 +25,6 @@ front/node_modules/
 front/dist/
 front/public/afi/
 front/public/tiles/
+*.db-journal
+*.db-wal
+*.db-shm

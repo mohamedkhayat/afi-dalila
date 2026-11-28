@@ -17,7 +17,7 @@ CREATE TABLE `zones` (
   PRIMARY KEY (`code_zone`)
 ) ENGINE=InnoDB;
 INSERT INTO `zones` (`code_zone`, `zone_libelle_arabe`, `zone_libelle_francais`, `gouv_id`, `zone_devReg`, `prixunitaire`, `zone_long`, `zone_lat`, `zone_show`) VALUES
-(880001,'منطقة','ZI d\'essai',21,0,100,'10.6','35.8',1),(880002,'منطقة 2','ZI ZDR',8,1,0,'8.8','34.4',0);
+(880001,'منطقة','ZI d\'essai',21,0,100,'10.6','35.8',1),(880002,'منطقة 2','ZI ZDR',8,1,0,'8.8','34.4',0),(880003,'x','ZI mal placée',20,0,0,'37.1','37.1',0);
 CREATE TABLE `lots` (
   `LOT_ID` int(11) NOT NULL,
   `ZONE_ID` varchar(10) DEFAULT NULL,
@@ -64,7 +64,7 @@ def test_holder_columns_are_dropped_while_parsing():
 
 def test_zones_with_gouvernorat_zdr_price_and_cahier(tmp_path):
     counts, c = seeded(tmp_path)
-    assert counts["zones"] == 2
+    assert counts["zones"] == 3
     z = c.execute("SELECT * FROM zones WHERE zone_id = '880001'").fetchone()
     assert (z["nom"], z["nom_ar"], z["gouvernorat"], z["zdr"], z["prix_m2"], z["lat"], z["lon"], z["affichee"]) == ("ZI d'essai", "منطقة", "Sousse", 0, 100, 35.8, 10.6, 1)
     assert z["cahier_url"] == "carte/documents/cahier_charges/880001__cc.pdf"
@@ -156,3 +156,8 @@ def test_lots_take_their_sous_zone_from_the_cahiers_table(tmp_path):
     c = db.connect(tmp_path / "t.db")
     got = {r[0]: r[1] for r in c.execute("SELECT numero, sous_zone FROM lots")}
     assert got == {"12": "UIb", "13": "UIa", "12-13": None}  # a merged lot gets a sous-zone only when all its parts share it
+
+
+def test_coordinates_outside_tunisia_are_dropped(tmp_path):
+    _, c = seeded(tmp_path)
+    assert tuple(c.execute("SELECT lat, lon FROM zones WHERE zone_id = '880003'").fetchone()) == (None, None)

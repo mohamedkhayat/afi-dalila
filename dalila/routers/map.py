@@ -17,7 +17,7 @@ def zones(request: Request) -> list[dict]:
     return [dict(r) for r in c.execute(
         "SELECT z.zone_id, z.nom, z.gouvernorat, z.lat, z.lon, z.zdr, z.tuiles_demo, "
         "(SELECT COUNT(*) FROM lots l WHERE l.zone_id = z.zone_id AND l.statut = 'disponible') AS lots_disponibles "
-        "FROM zones z WHERE z.lat IS NOT NULL AND z.lon IS NOT NULL ORDER BY z.nom")]
+        "FROM zones z WHERE z.lat BETWEEN 30 AND 37.6 AND z.lon BETWEEN 7.4 AND 11.7 ORDER BY z.nom")]  # Tunisia only
 
 
 @router.get("/zones/{zone_id}")

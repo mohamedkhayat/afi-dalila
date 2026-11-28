@@ -139,6 +139,7 @@ GOUVERNORATS = ["Tunis", "Ariana", "Ben Arous", "Manouba", "Béja", "Bizerte", "
                 "Kébili", "Le Kef", "Mahdia", "Médenine", "Monastir", "Nabeul", "Sidi Bouzid", "Siliana", "Sfax", "Sousse", "Tataouine",
                 "Tozeur", "Zaghouan"]
 COMMODITES = {1: "aeroport", 2: "port", 3: "gare", 4: "autoroute", 5: "route", 10: "gaz", 12: "otc"}
+TUNISIA = ((30.0, 37.6), (7.4, 11.7))  # lat, lon bounds: two zones of the dump carry 0,0 or their latitude twice
 LOT_LIBRE = 1  # LOT_ETAT 1 is « disponible » (it matches the old Dalila's counts); other codes are shown as « non disponible »
 
 
@@ -223,13 +224,19 @@ def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None
     for d in _rows(tables, "zone_documents"):
         docs.setdefault((str(d["zone_id"]), d["type"]), d["fichier"])
     zones = _rows(tables, "zones")
+    def in_tunisia(lat, lon):
+        return lat is not None and lon is not None and TUNISIA[0][0] <= lat <= TUNISIA[0][1] and TUNISIA[1][0] <= lon <= TUNISIA[1][1]
+
     for z in zones:
         zid, g = str(z["code_zone"]), z.get("gouv_id")
+        lat, lon = _num(z.get("zone_lat")), _num(z.get("zone_long"))
+        if not in_tunisia(lat, lon):
+            lat = lon = None  # a wrong position is worse than none: the zone stays searchable, off the map
         prix = _num(z.get("prixunitaire"))
         conn.execute(
             "INSERT OR REPLACE INTO zones(zone_id, nom, nom_ar, gouvernorat, lat, lon, zdr, prix_m2, cahier_url, plan_url, affichee) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (zid, (z.get("zone_libelle_francais") or zid).strip(), (z.get("zone_libelle_arabe") or "").strip() or None,
-             GOUVERNORATS[g - 1] if isinstance(g, int) and 1 <= g <= 24 else "", _num(z.get("zone_lat")), _num(z.get("zone_long")),
+             GOUVERNORATS[g - 1] if isinstance(g, int) and 1 <= g <= 24 else "", lat, lon,
              1 if z.get("zone_devReg") == 1 else 0, prix if prix else None, docs.get((zid, "cahier_charges")),
              docs.get((zid, "plan_lotissement")), 1 if z.get("zone_show") == 1 else 0),
         )

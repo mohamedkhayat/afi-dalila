@@ -8,14 +8,19 @@ const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const STATUS_COLOR = { disponible: 'var(--lot-disponible)', 'non disponible': 'var(--lot-attribue)', 'réservé': 'var(--lot-reserve)', 'aux enchères': 'var(--lot-enchere)', 'attribué': 'var(--lot-attribue)' }
 const hex = { disponible: '#008D36', 'non disponible': '#A4B3B9', 'réservé': '#CE651B', 'aux enchères': '#0A6FA9', 'attribué': '#A4B3B9' }  // charte AFI
 
-// Local tiles first (prefetched for the demo zones), OpenStreetMap otherwise; the service worker caches both.
+// Prefetched tiles (demo zones, listed in /tiles/index.json) are served locally; every other tile comes from
+// OpenStreetMap. The service worker caches both, so the demo map never goes blank without a network.
+const local = new Set()
+const ready = fetch('/tiles/index.json').then((r) => (r.ok ? r.json() : [])).then((keys) => keys.forEach((k) => local.add(k))).catch(() => {})
+const TileLayer = L.TileLayer.extend({
+  getTileUrl(c) {
+    const key = `${c.z}/${c.x}/${c.y}`
+    return local.has(key) ? `/tiles/${key}.png` : OSM.replace('{z}', c.z).replace('{x}', c.x).replace('{y}', c.y)
+  },
+})
 function tiles() {
-  const layer = L.tileLayer('/tiles/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' })
-  layer.on('tileerror', (e) => {
-    if (e.tile.dataset.fallback) return
-    e.tile.dataset.fallback = '1'
-    e.tile.src = OSM.replace('{z}', e.coords.z).replace('{x}', e.coords.x).replace('{y}', e.coords.y)
-  })
+  const layer = new TileLayer(OSM, { maxZoom: 18, attribution: '© OpenStreetMap' })
+  ready.then(() => layer.redraw())  // tiles drawn before the manifest arrived switch to the local copy
   return layer
 }
 

@@ -107,3 +107,9 @@ def test_the_front_page_is_never_served_stale(make_client):
         pytest.skip("front not built")
     r = make_client().get("/")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+
+
+def test_a_zone_with_coordinates_outside_tunisia_is_not_placed_on_the_map(make_client, conn):
+    conn.execute("INSERT INTO zones(zone_id, nom, gouvernorat, lat, lon) VALUES ('990099', 'Zone mal placée', 'Sfax', 0.0, 0.0)")
+    ids = [z["zone_id"] for z in make_client().get("/api/zones").json()]
+    assert "990099" not in ids and len(ids) == 5
