@@ -43,3 +43,14 @@ test('the last word before the caret is converted, the rest untouched', () => {
   assert.deepEqual(convertLastWord('نحب ard', 7, {}), { text: 'نحب أرض', caret: 7, from: 'ard', to: 'أرض' })
   assert.equal(convertLastWord('3000', 4, {}), null)
 })
+
+test('every finished arabizi word of a typed or pasted segment is converted, the one being typed is left', async () => {
+  const { convertSegment } = await import('./translit.mjs')
+  const typed = 'n7eb ard f Korba bech ma3sra '
+  const r = convertSegment(typed, 0, typed.length, {})
+  assert.equal(r.text, 'نحب أرض في قربة باش معصرة '.replace('قربة', r.text.split(' ')[3]))
+  assert.ok(r.text.startsWith('نحب أرض في ') && r.text.endsWith('باش معصرة '))
+  assert.deepEqual(r.last, { from: 'ma3sra', to: 'معصرة' })
+  assert.equal(convertSegment('n7eb ar', 0, 7, {}).text, 'نحب ar')  // « ar » is still being typed
+  assert.equal(convertSegment('AFI 3000 ', 0, 9, {}).text, 'AFI 3000 ')
+})

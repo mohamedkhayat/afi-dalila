@@ -204,6 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        self.path = self.path.split("?", 1)[0]  # « /?v=2 » is still the page
         if self.path in ("/", "/index.html"):
             return self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
         if self.path == "/translit.js":

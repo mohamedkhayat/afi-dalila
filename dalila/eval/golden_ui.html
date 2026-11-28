@@ -355,7 +355,8 @@ function caretXY(ta, pos) {   // pixel position of a character in a textarea, th
 }
 function place(el, ta, pos) {
   const {x, y} = caretXY(ta, pos), w = el.offsetWidth || 360;
-  el.style.left = Math.max(8, Math.min(x - 20, scrollX + innerWidth - w - 8)) + "px"; el.style.top = (y + 6) + "px";
+  const page = document.documentElement.clientWidth;   // without the scrollbar: the bubble never makes the page scroll sideways
+  el.style.left = Math.max(scrollX + 8, Math.min(x - 20, scrollX + page - w - 12)) + "px"; el.style.top = (y + 6) + "px";
 }
 
 // selection bubble
@@ -430,13 +431,31 @@ function showSugg(ta) {
 function useSugg(i) {
   const {ta, word, list} = sug, pos = ta.selectionStart, start = pos - word.length, to = list[i];
   ta.value = ta.value.slice(0, start) + to + ta.value.slice(pos); ta.selectionStart = ta.selectionEnd = start + to.length;
-  last = {ta, from:word, to, at:start + to.length}; hideSugg(); autosize(ta); const row = ta.closest(".row"); dirty.add(row.dataset.seed + row.dataset.key); save(row, "draft");
+  last = null; hideSugg(); autosize(ta); const row = ta.closest(".row"); dirty.add(row.dataset.seed + row.dataset.key); save(row, "draft");
 }
-document.addEventListener("input", e => { if (e.target.matches(".row textarea") && eligible(e.target)) showSugg(e.target); else if (sug) hideSugg(); }, true);
+document.addEventListener("beforeinput", e => { if (e.target.matches && e.target.matches(".row textarea")) e.target._from = e.target.selectionStart; }, true);
+document.addEventListener("input", e => {
+  const ta = e.target;
+  if (!ta.matches(".row textarea") || !eligible(ta)) { if (sug) hideSugg(); return; }
+  const key = ta.closest(".row").dataset.key, caret = ta.selectionStart;
+  if (AUTO.has(key) && e.inputType && e.inputType.startsWith("insert")) {
+    // from the text itself, not from key events: phone keyboards and input methods send no keydown for the space
+    let from = Math.min(ta._from ?? caret - 1, caret);
+    while (from > 0 && /[A-Za-z0-9']/.test(ta.value[from - 1])) from--;   // back to the start of the word being finished
+    const r = T.convertSegment(ta.value, from, caret, LEX);
+    if (r.text !== ta.value) {
+      ta.value = r.text; ta.selectionStart = ta.selectionEnd = r.caret;
+      if (r.last) last = {ta, from:r.last.from, to:r.last.to, at:r.caret, sep:r.text[r.caret - 1]};
+      autosize(ta); save(ta.closest(".row"), "draft");
+    }
+  }
+  showSugg(ta);
+}, true);
 document.addEventListener("keydown", e => {
   const ta = e.target; if (!ta.matches || !ta.matches(".row textarea")) return;
   if (e.key === "Backspace" && last && last.ta === ta && ta.selectionStart === last.at && ta.selectionEnd === last.at) {   // undo the last conversion
-    e.preventDefault(); const s = last.at - last.to.length; ta.value = ta.value.slice(0, s) + last.from + ta.value.slice(last.at);
+    e.preventDefault(); const s = last.at - last.sep.length - last.to.length;
+    ta.value = ta.value.slice(0, s) + last.from + ta.value.slice(last.at);
     ta.selectionStart = ta.selectionEnd = s + last.from.length; last = null; autosize(ta); save(ta.closest(".row"), "draft"); return;
   }
   if (!sug || sug.ta !== ta) { last = e.key.length === 1 ? null : last; return; }
@@ -445,7 +464,6 @@ document.addEventListener("keydown", e => {
     box.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === sug.i)); }
   else if (e.key === "Escape") hideSugg();
   else if (e.key === "Tab" || (e.key === "Enter" && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); useSugg(sug.i); }
-  else if (AUTO.has(k) && (e.key === " " || /^[.,;:!?؟،]$/.test(e.key))) { useSugg(sug.i); }   // the key itself is then typed after the Arabic word
 }, true);
 document.addEventListener("mousedown", e => { const b = e.target.closest("#sugg button"); if (b && sug) { e.preventDefault(); useSugg(+b.dataset.i); } }, true);
 $("#who").onclick = () => askName(true);

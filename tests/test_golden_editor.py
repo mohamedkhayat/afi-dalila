@@ -99,3 +99,10 @@ def test_a_pair_whose_consonants_do_not_match_is_not_learned(ed):
     lex = ed.lexicon(data)
     assert lex["nlawej"] == ["نلوج"] and lex["3la"] == ["على"] and lex["bech"] == ["باش"] and lex["ard"] == ["أرض"]
     assert "terrain" not in lex and "na3mel" not in lex  # a translation or another word, not a spelling
+
+
+def test_the_page_opens_with_a_query_string(ed, monkeypatch):
+    srv, base, _ = serve(monkeypatch)
+    body = urllib.request.urlopen(base + "/?v=2").read()
+    srv.shutdown()
+    assert b'id="pop"' in body and b'id="yamli"' in body

@@ -60,3 +60,19 @@ export function convertLastWord(text, caret, lexicon = {}) {
   const start = caret - m[1].length
   return { text: text.slice(0, start) + to + text.slice(caret), caret: start + to.length, from: m[1], to }
 }
+
+// Every arabizi word inside [start, end) that is already finished (followed by a space or punctuation) becomes Arabic.
+// Works from the text itself, so it does not depend on key events (phone keyboards and input methods send none).
+export function convertSegment(text, start, end, lexicon = {}) {
+  let out = text.slice(0, start), last = null
+  const seg = text.slice(start, end)
+  const re = /([A-Za-z0-9']+)(?=[\s.,;:!?؟،])/g
+  let i = 0, m
+  while ((m = re.exec(seg))) {
+    out += seg.slice(i, m.index)
+    if (isArabizi(m[1])) { const to = candidates(m[1], lexicon)[0]; out += to; last = { from: m[1], to } } else out += m[1]
+    i = m.index + m[1].length
+  }
+  out += seg.slice(i)
+  return { text: out + text.slice(end), caret: out.length, last }
+}
