@@ -68,7 +68,7 @@ def _recording(tools: dict, sink: list) -> dict:
 
 
 # asking the project's missing facts first (Product's qualifier_projet) is as good as explaining the path: the team accepted both for these lines
-ALSO_OK = {"pourquoi": {"qualifier_projet"}}
+ALSO_OK = {"pourquoi": {"qualifier_projet"}, "contact_afi": {"guide_service"}}  # guide_service asks which service, then ends on the contact
 
 
 def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bool | None]:
@@ -100,12 +100,15 @@ def map_context(q: dict) -> dict:
 def evaluate(questions: list[dict], client: Client | None = None, tools: dict | None = None, workers: int = 1) -> dict:
     """`workers` > 1 asks several questions at once; each latency then includes the queueing, so p95 is a worst case."""
     base_tools = default_tools() if tools is None else tools
+    progress: list[float] = []
 
     def one(q):
         sink: list = []
         t0 = time.monotonic()
         out = respond(q["question"], [], q["lang"], map_context(q), client=client, tools=_recording(base_tools, sink)) if client else respond(q["question"], [], q["lang"], map_context(q), tools=_recording(base_tools, sink))
         dt = time.monotonic() - t0
+        progress.append(dt)
+        print(f"{len(progress)}/{len(questions)}", file=sys.stderr, flush=True)
         return dt, {"q": q, "checks": check_one(q, out, sink, dt), "reply": out["message"]}
 
     with ThreadPoolExecutor(workers) as pool:
