@@ -56,6 +56,61 @@ def _remote(base: str):
     return get, put
 
 
+# ---- fix a line with human guidance, and convert between scripts (used by the editor) ---------------------------------------------------
+PROBLEMS = {
+    "langue": "Ce n'est pas la bonne langue ou le bon dialecte",
+    "ecriture": "Ce n'est pas la bonne écriture (lettres arabes / lettres latines / chiffres arabizi)",
+    "sens": "Le sens n'est pas celui de la question en français",
+    "naturel": "Ce n'est pas naturel, ce n'est pas comme on parle ou écrit vraiment",
+    "chiffres": "Un chiffre, un lieu ou un nom propre a été changé",
+    "formel": "Trop formel ou trop long: un investisseur écrirait plus court",
+    "autre": "Autre chose (voir mes instructions)",
+}
+SCRIPT_RULE = {
+    "fr": "français, lettres latines",
+    "tn_ar": "dialecte tunisien (derja), UNIQUEMENT des lettres arabes (aucune lettre latine, sauf sigles comme AFI, ZDR)",
+    "tn_lat": "arabizi tunisien: dialecte tunisien en lettres LATINES et chiffres (3=ع 7=ح 9=ق 5=خ 8=غ 2=ء), AUCUNE lettre arabe",
+    "tn_mix": "mélange de derja en lettres arabes et de mots français en lettres latines",
+    "ar": "arabe standard moderne, UNIQUEMENT des lettres arabes",
+    "en": "anglais, lettres latines", "de": "allemand, lettres latines", "tr": "turc, lettres latines",
+    "dz": "dialecte algérien, lettres arabes", "ly": "dialecte libyen, lettres arabes",
+}
+
+
+def fix_messages(fr: str, key: str, current: str, problems: list[str], instruction: str) -> list[dict]:
+    style = STYLES.get(key, (SCRIPT_RULE.get(key, ""), ""))[0]
+    wrong = "\n".join(f"- {PROBLEMS[p]}" for p in problems if p in PROBLEMS) or "- (non précisé)"
+    system = ("Tu corriges une ligne du jeu de test d'un chatbot de l'agence foncière industrielle tunisienne (AFI). Un relecteur humain te dit ce qui ne va pas; "
+              "suis ses indications à la lettre. Garde les chiffres, unités, lieux et noms d'organismes (AFI, APII, ZDR, Korba…) tels quels. "
+              "Réponds par la seule phrase corrigée, sans commentaire.")
+    user = (f"Question d'origine en français: {fr}\n"
+            f"Langue et écriture OBLIGATOIRES: {SCRIPT_RULE.get(key, style)}\n"
+            f"Style: {style}\n"
+            f"Version actuelle: {current or '(vide)'}\n"
+            f"Ce qui ne va pas:\n{wrong}\n"
+            f"Instructions du relecteur: {instruction.strip() or '(aucune)'}")
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def translit_messages(text: str, to: str) -> list[dict]:
+    """to: `arabic` (arabizi → lettres arabes) or `arabizi` (lettres arabes → arabizi)."""
+    if to == "arabic":
+        task = "Transcris cet arabizi tunisien en lettres arabes, mot à mot (3=ع 7=ح 9=ق 5=خ 8=غ 2=ء), en orthographe tunisienne usuelle. Garde les mots français en lettres latines."
+    else:
+        task = "Transcris ce tunisien écrit en lettres arabes en arabizi (lettres latines et chiffres 3 7 9 5 8 2), comme on l'écrit en SMS. Garde les mots français tels quels."
+    return [{"role": "system", "content": task + " Ne traduis pas, ne change pas le sens, ne commente pas: réponds par la seule transcription."}, {"role": "user", "content": text}]
+
+
+def ask_model(client, messages, check_gpu=lambda: (True, "ok")) -> dict:
+    """One interactive call for the editor: {"text"} or {"error"}. Never waits: a person is looking at the screen."""
+    ok, why = check_gpu()
+    if not ok:
+        return {"error": f"Gemma n'est pas disponible pour le moment ({why})"}
+    r = client.chat(messages)
+    text = clean(r.content) if isinstance(r, Reply) else ""
+    return {"text": text} if text else {"error": "Gemma n'a pas répondu, réessaie dans un instant"}
+
+
 def _wait_gpu(check_gpu, sleep, max_wait: float, log) -> tuple[bool, str]:
     """Wait for the GPU instead of dying: an unreachable link retries soon, another model loaded retries slowly (we are borrowing the card),
     both with a ceiling on the total wait. HANDOFF: the model is borrowed, never taken, so nothing here loads or evicts anything."""

@@ -88,3 +88,60 @@ def test_http_round_trip(ed):
         urllib.request.urlopen(bad)
     assert e.value.code == 400
     srv.shutdown()
+
+
+def _server(ed, monkeypatch, replies, gpu=(True, "ok")):
+    from dalila.agent.client import FakeClient, Reply
+    client = FakeClient([Reply(r) for r in replies])
+    monkeypatch.setattr(ui, "model_client", lambda: client)
+    monkeypatch.setattr(ui, "gpu_check", lambda: gpu)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), ui.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}", client
+
+
+def _post(base, path, body):
+    req = urllib.request.Request(base + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    try:
+        return 200, json.load(urllib.request.urlopen(req))
+    except urllib.error.HTTPError as e:
+        return e.code, json.load(e)
+
+
+def test_fix_sends_the_expected_language_script_the_problems_and_the_instruction(ed, monkeypatch):
+    srv, base, client = _server(ed, monkeypatch, ["n7eb 9otta f korba"])
+    sid = ed.load()["seeds"][0]["id"]
+    code, r = _post(base, "/api/fix", {"seed": sid, "key": "tn_lat", "current": "نحب أرض", "problems": ["ecriture", "naturel"], "instruction": "garde le mot lot"})
+    srv.shutdown()
+    prompt = client.calls[0][1]["content"]
+    assert code == 200 and r["text"] == "n7eb 9otta f korba"
+    assert "arabizi" in prompt and "AUCUNE lettre arabe" in prompt  # the script it must write in
+    assert "bonne écriture" in prompt and "pas naturel" in prompt and "garde le mot lot" in prompt and "نحب أرض" in prompt
+    assert ed.load()["seeds"][0]["variants"]["fr"]["text"] in prompt  # the French source
+
+
+def test_fix_does_not_save_anything_a_person_must_read_and_confirm_first(ed, monkeypatch):
+    srv, base, _ = _server(ed, monkeypatch, ["texte neuf"])
+    sid = ed.load()["seeds"][0]["id"]
+    _post(base, "/api/fix", {"seed": sid, "key": "en", "current": "", "problems": [], "instruction": ""})
+    srv.shutdown()
+    assert ed.load()["seeds"][0]["variants"]["en"]["status"] == "empty"
+
+
+def test_translit_both_ways_and_busy_gpu_is_a_clear_503(ed, monkeypatch):
+    srv, base, client = _server(ed, monkeypatch, ["نحب أرض"])
+    assert _post(base, "/api/translit", {"text": "n7eb ard", "to": "arabic"})[1]["text"] == "نحب أرض"
+    assert "lettres arabes" in client.calls[0][0]["content"]
+    srv.shutdown()
+    srv, base, _ = _server(ed, monkeypatch, ["x"], gpu=(False, "loaded: ['other']"))
+    code, r = _post(base, "/api/translit", {"text": "n7eb", "to": "arabizi"})
+    srv.shutdown()
+    assert code == 503 and "pas disponible" in r["error"]
+
+
+def test_data_endpoint_gives_the_editor_its_script_rules_and_problem_list(ed):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), ui.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    d = json.load(urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/data"))
+    srv.shutdown()
+    assert "LATINES" in d["scriptRules"]["tn_lat"] and "ecriture" in d["problems"]

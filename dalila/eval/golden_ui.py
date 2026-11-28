@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +35,24 @@ VARIANTS = {
 INTENTS = ["lot_search", "zone_rules", "voisinage", "guided_service", "fiche", "pourquoi", "sources", "contact", "out_of_scope", "injection", "poisoning"]
 TOOLS = ["search_lots", "get_zone", "zone_rules", "voisinage", "pourquoi", "guide_service", "fiche_service", "search_sources", "contact_afi"]
 LOCK = threading.Lock()
+
+
+def model_client():
+    """Real model client, replaced in tests. The editor only asks the model when a person clicks."""
+    from dalila.agent.client import HttpClient
+    os.environ.setdefault("AFI_LLM_TIMEOUT", "120")
+    return HttpClient()
+
+
+def _gd():
+    """golden_draft imports this module, so it is imported late."""
+    from dalila.eval import golden_draft
+    return golden_draft
+
+
+def gpu_check():
+    from dalila.eval.run import gpu_free
+    return gpu_free()
 
 
 def _key(lang: str, script: str) -> str:
@@ -149,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 data = load()
             return self._send(200, json.dumps({**data, "variants": {k: {"label": v[2], "hint": v[3], "lang": v[0], "script": v[1]} for k, v in VARIANTS.items()},
-                                               "intents": INTENTS, "tools": TOOLS, "stats": stats(data)}, ensure_ascii=False).encode())
+                                               "intents": INTENTS, "tools": TOOLS, "stats": stats(data), "scriptRules": _gd().SCRIPT_RULE, "problems": _gd().PROBLEMS}, ensure_ascii=False).encode())
         self._send(404, b"{}")
 
     def do_POST(self):
@@ -159,6 +178,16 @@ class Handler(BaseHTTPRequestHandler):
                 r = set_variant(body["seed"], body["key"], body.get("text", ""), body["status"], body.get("by", ""))
             elif self.path == "/api/expect":
                 r = set_expect(body["seed"], body.get("tool") or None, bool(body.get("refuse")), body.get("intent", ""))
+            elif self.path in ("/api/fix", "/api/translit"):
+                gd = _gd()
+                if self.path == "/api/fix":
+                    with LOCK:
+                        seed = _seed(load(), body["seed"])
+                    msgs = gd.fix_messages(seed["variants"]["fr"]["text"], body["key"], body.get("current", ""), body.get("problems", []), body.get("instruction", ""))
+                else:
+                    msgs = gd.translit_messages(body["text"], body["to"])
+                r = gd.ask_model(model_client(), msgs, gpu_check)
+                return self._send(200 if "text" in r else 503, json.dumps(r, ensure_ascii=False).encode())
             elif self.path == "/api/seed":
                 r = add_seed(body["fr"], body.get("intent", ""), body.get("by", ""))
             else:
