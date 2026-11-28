@@ -31,6 +31,7 @@ Two people, 24 hours. Every « Obligatoire » line of the brief and every line o
   3. BF13: continuous voice conversation, three turns without pressing the button.
   4. Promoteur features: favourites, « mes demandes », resuming a project.
   5. Enchères on the map and in answers. The dump has no enchère data, so this needs a source first.
+  6. A Tunisian voice for BF8: an XTTS-v2 derja fine-tune on the GPU, for the demo only, with its licence (CC-BY-NC) declared under BNF12. It cannot ship to AFI.
 
 ## Work split (agreed 28/11)
 
@@ -74,3 +75,20 @@ Rules:
 
 - **Tag guard.** The model may write `[[ZONE:…]]` or `[[LOT:…]]` only for ids a tool returned in the same turn. The service removes any other tag before replying.
 - **No net price.** In a ZDR, Dalila gives the land price from the dump and quotes the aid rule with its source. She never computes a price net of aid.
+
+## Voice (agreed 28/11)
+
+Everything runs on CPU, so it fits AFI's server without a GPU. Product owns it.
+
+- **Speech to text (BF7, BNF3 ≤ 4 s):** faster-whisper, two passes.
+  1. Multilingual Whisper `small` (int8) detects the language and transcribes fr, en, de and tr.
+  2. If it detects Arabic, the same audio is re-run through `TheBiggyBang/whisper-small-tunisian-derja-ct2`, which covers TN, MSA and code-switching with FR and EN.
+
+  The transcript is shown and editable before it is sent. Derja quality is measured on the test set and stated.
+- **Text to speech (BF8):** Piper, one voice each for fr, en, ar, de and tr. Before speaking, figures, dates and units are spelled out in the target language with `num2words`. TN, dz and ly are read with the Arabic voice and the notice « lu en arabe standard ». A Tunisian voice is Could item 6.
+- **Privacy (BNF8, BNF9):**
+  - consent once per session before the mic opens;
+  - audio is processed in memory and never written to disk or logs;
+  - the mic needs HTTPS, so the demo is served through `tailscale serve`;
+  - the browser's Web Speech API is not used: Chrome sends the audio to Google.
+- **Licences (BNF12):** every model and voice is listed with its licence in the README.
