@@ -46,4 +46,11 @@ export const agent = {
   removeSource: (url) => call(`/agent/sources?url=${encodeURIComponent(url)}`, { method: 'DELETE', headers: h() }),
   reread: () => call('/agent/sources/relire', { method: 'POST', headers: h() }),
   sourcesJournal: () => call('/agent/sources/journal', { headers: h() }),
+  sourcesStatus: () => call('/agent-afi/sources/status', { headers: h() }),
+  knowledge: () => call('/agent-afi/connaissances', { headers: h() }),
+  addKnowledge: (body) => call('/agent-afi/connaissances', json('POST', body, h())),
+  setActive: (id, active) => call(`/agent-afi/connaissances/${id}/actif`, json('POST', { active }, h())),
+  restore: (version) => call(`/agent-afi/versions/${version}/restaurer`, { method: 'POST', headers: h() }),
+  analyses: (filters) => call('/agent-afi/analyses?' + new URLSearchParams(Object.entries(filters || {}).filter(([, v]) => v)), { headers: h() }),
+  runAnalyses: () => call('/agent-afi/analyses/lancer', { method: 'POST', headers: h() }),
 }

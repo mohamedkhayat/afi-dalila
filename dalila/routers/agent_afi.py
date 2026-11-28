@@ -96,3 +96,53 @@ def sources_status():
 @afi.post("/sources/relire")
 async def sources_reread():
     return await run_in_threadpool(sources.refresh, tools.conn())
+
+
+# ---- knowledge screen (story 102) and needs screen (story 103), over the Brain's functions ---------------------------
+
+class Ajout(BaseModel):
+    kind: str  # synonym | concept | connaissance
+    concept: str
+    label: str
+    text: str | None = None
+    source: str
+    par: str  # who adds it: the journal says it
+
+
+class Actif(BaseModel):
+    active: bool
+
+
+@afi.get("/connaissances")
+def connaissances(request: Request):
+    return request.app.state.learning.knowledge()
+
+
+@afi.post("/connaissances")
+def ajouter(body: Ajout, request: Request):
+    if not body.par.strip() or not body.source.strip() or not body.label.strip():
+        raise HTTPException(422, "qui ajoute, la source et le libellé sont obligatoires")
+    # a synonym has no text: the Brain's checks concatenate it, so it goes as "" rather than None
+    return request.app.state.learning.add_manual(body.kind, body.concept, body.label, body.text or "", body.source, body.par.strip())
+
+
+@afi.post("/connaissances/{id}/actif")
+def activer(id: int, body: Actif, request: Request):
+    return request.app.state.learning.set_active(id, body.active)
+
+
+@afi.post("/versions/{version}/restaurer")
+def restaurer(version: int, request: Request):
+    return request.app.state.learning.restore(version)
+
+
+@afi.get("/analyses")
+def analyses(request: Request, intention: str | None = None, stade: str | None = None, sentiment: str | None = None, profil: str | None = None):
+    want = {k: v for k, v in (("intention", intention), ("stade", stade), ("sentiment", sentiment), ("profil", profil)) if v}
+    return [a for a in request.app.state.learning.analyses() if all((a.get(k) or "") == v for k, v in want.items())]
+
+
+@afi.post("/analyses/lancer")
+async def lancer_analyses(request: Request):
+    """Fill the analyses with the model, one conversation at a time; the Brain's function applies the GPU rules."""
+    return await run_in_threadpool(request.app.state.learning.analyse_pending)

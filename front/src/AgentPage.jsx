@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
 
-const TABS = [['journal', 'Journal'], ['rejetes', 'Candidats rejetés'], ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources']]
+const TABS = [['journal', 'Journal'], ['connaissances', 'Connaissances'], ['analyses', 'Conversations analysées'], ['rejetes', 'Candidats rejetés'],
+  ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources']]
+const KINDS = [['synonym', 'Synonyme'], ['concept', 'Concept'], ['connaissance', 'Connaissance']]
+const FILTERS = [['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['profil', 'Profil']]
 const Empty = () => <p className="empty">Rien à signaler.</p>
 
 function Table({ rows, cols, action }) {
@@ -28,6 +31,9 @@ export default function AgentPage() {
   const [url, setUrl] = useState('')
   const [nom, setNom] = useState('')
   const [info, setInfo] = useState('')
+  const [form, setForm] = useState({ kind: 'synonym', concept: '', label: '', text: '', source: '', par: '' })
+  const [filters, setFilters] = useState({})
+  const [allAnalyses, setAllAnalyses] = useState([])
 
   const load = useCallback(async () => {
     setErr(''); setData(null)
@@ -36,11 +42,13 @@ export default function AgentPage() {
       else if (tab === 'rejetes') setData(await agent.candidates())
       else if (tab === 'besoins') setData(await agent.needs())
       else if (tab === 'mal') setData(await agent.misunderstood())
-      else setData({ sources: await agent.sources(), journal: await agent.sourcesJournal() })
+      else if (tab === 'connaissances') setData(await agent.knowledge())
+      else if (tab === 'analyses') { const all = await agent.analyses({}); setAllAnalyses(all); setData(await agent.analyses(filters)) }
+      else setData({ sources: await agent.sources(), status: await agent.sourcesStatus(), journal: await agent.sourcesJournal() })
     } catch (e) {
       setErr(e instanceof ApiError && e.status === 401 ? 'Jeton requis : saisissez le jeton de l’agent de l’AFI.' : 'Impossible de charger cette liste pour le moment.')
     }
-  }, [tab])
+  }, [tab, filters])
   useEffect(() => { load() }, [load])
 
   const act = async (fn, ok) => { try { await fn(); setInfo(ok); await load() } catch (e) { setInfo(e.status === 422 ? 'Adresse refusée (http ou https attendu).' : 'Action impossible pour le moment.') } }
@@ -62,6 +70,44 @@ export default function AgentPage() {
           <Table rows={data} cols={[['version', 'Version'], ['what', 'Ajout'], ['kind', 'Type'], ['why', 'Pourquoi'], ['support', 'Sessions'], ['source', 'Source'], ['date', 'Date'], ['checks', 'Contrôles réussis'], ['status', 'Statut']]}
             action={(r) => r.status === 'publiée' && r.version != null ? <button className="ghost" onClick={() => act(() => agent.undo(r.version), `Version ${r.version} annulée.`)}>Annuler</button> : null} />
         )}
+        {data && tab === 'connaissances' && (
+          <>
+            <form className="addsource" onSubmit={(e) => { e.preventDefault(); act(async () => {
+              const r = await agent.addKnowledge({ ...form, text: form.text || null })
+              setInfo(r.status === 'publiée' ? `Publiée (version ${r.version}).` : `Refusée : ${r.failed || r.failed_check || 'contrôle échoué'}.`)
+            }, '') }}>
+              <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} aria-label="Type">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <input required placeholder="Concept (ex : projet_huilerie)" value={form.concept} onChange={(e) => setForm({ ...form, concept: e.target.value })} aria-label="Concept" />
+              <input required dir="auto" placeholder="Libellé (ex : maasra zit)" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} aria-label="Libellé" />
+              <input dir="auto" placeholder="Texte (connaissance)" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} aria-label="Texte" />
+              <input required placeholder="Source (URL ou ontologie)" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} aria-label="Source" />
+              <input required placeholder="Votre nom" value={form.par} onChange={(e) => setForm({ ...form, par: e.target.value })} aria-label="Votre nom" />
+              <button className="primary" type="submit">Ajouter</button>
+            </form>
+            <p className="muted">Un ajout manuel passe les contrôles automatiques (pas de chiffre, une source, ontologie cohérente) ; il est journalisé à votre nom.</p>
+            <Table rows={data} cols={[['version', 'Version'], ['kind', 'Type'], ['concept', 'Concept'], ['label', 'Libellé'], ['text', 'Texte'], ['source', 'Source'], ['by', 'Par'], ['date', 'Date'], ['active', 'Actif']]}
+              action={(r) => (
+                <span className="row-actions">
+                  <button className="ghost" onClick={() => act(() => agent.setActive(r.id, !r.active), r.active ? 'Désactivée : la prochaine réponse ne l’utilise plus.' : 'Réactivée.')}>{r.active ? 'Désactiver' : 'Activer'}</button>
+                  <button className="ghost" onClick={() => confirm(`Revenir à la version ${r.version} ? Tout ce qui a été publié après sera désactivé.`) && act(() => agent.restore(r.version), `Retour à la version ${r.version}.`)}>Restaurer</button>
+                </span>)} />
+          </>
+        )}
+        {data && tab === 'analyses' && (
+          <>
+            <div className="addsource">
+              {FILTERS.map(([k, l]) => (
+                <select key={k} value={filters[k] || ''} onChange={(e) => setFilters({ ...filters, [k]: e.target.value })} aria-label={l}>
+                  <option value="">{l} : tous</option>
+                  {[...new Set(allAnalyses.map((a) => a[k]).filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
+                </select>
+              ))}
+              <button className="ghost" onClick={() => act(agent.runAnalyses, 'Analyse lancée : les résultats apparaissent au fil de l’eau.')}>Analyser les nouvelles conversations</button>
+            </div>
+            <Table rows={data.map((a) => ({ ...a, questions_sans_reponse: (a.questions_sans_reponse || []).join(' · ') || '—' }))}
+              cols={[['session', 'Conversation'], ['profil', 'Profil'], ['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['besoin', 'Besoin'], ['questions_sans_reponse', 'Questions sans réponse']]} />
+          </>
+        )}
         {data && tab === 'rejetes' && <Table rows={data} cols={[['what', 'Candidat'], ['kind', 'Type'], ['support', 'Sessions'], ['failed_check', 'Contrôle échoué'], ['detail', 'Détail'], ['date', 'Date']]} />}
         {data && tab === 'besoins' && <Table rows={data} cols={[['besoin', 'Demande sans service ni donnée'], ['count', 'Fois'], ['last_seen', 'Dernière']]} />}
         {data && tab === 'mal' && <Table rows={data} cols={[['question', 'Question'], ['lang', 'Langue'], ['script', 'Écriture'], ['count', 'Fois']]} />}
@@ -73,7 +119,8 @@ export default function AgentPage() {
               <button className="primary" type="submit">Ajouter</button>
               <button type="button" className="ghost" onClick={() => act(agent.reread, 'Sources relues.')}>Relire maintenant</button>
             </form>
-            <Table rows={data.sources} cols={[['nom', 'Nom'], ['url', 'Adresse'], ['lu_le', 'Dernière lecture']]}
+            <Table rows={data.status.map((st) => ({ ...st, etat: st.etat === 'échec' ? `échec : ${st.erreur || ''}` : st.etat, texte_garde: st.texte_garde ? 'oui' : 'non' }))}
+              cols={[['nom', 'Nom'], ['url', 'Adresse'], ['etat', 'État'], ['derniere_lecture', 'Dernière bonne lecture'], ['derniere_tentative', 'Dernière tentative'], ['texte_garde', 'Texte gardé']]}
               action={(r) => <button className="ghost" onClick={() => act(() => agent.removeSource(r.url), 'Source retirée.')}>Retirer</button>} />
             <h3>Journal des sources</h3>
             <Table rows={data.journal} cols={[['quand', 'Quand'], ['action', 'Action'], ['url', 'Source'], ['detail', 'Détail']]} />
