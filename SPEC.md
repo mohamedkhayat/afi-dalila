@@ -53,3 +53,24 @@ Two people, each driving a coding agent. Each person owns a vertical slice and w
 - **If the brain slice slips**, it hands over to the product slice, in this order:
   1. the URL reading;
   2. the learning-journal UI (already product's).
+
+## Tools: the contract between the slices (agreed 28/11)
+
+Every tool returns `{data, source}`. `source` is a dump table, a cahier des charges article with its page, or a URL. The model writes words; the tools supply every figure (BNF1). Stubs that return canned data with these exact shapes exist by H1.
+
+| Tool | Returns | Owner |
+|---|---|---|
+| `search_lots(gouvernorat?, zone?, surface_min?, surface_max?, secteur?, near?, prix_max_m2?, sort)` | available lots: surface, price per m² and total, sous-zone, ZDR flag. Never the holder. | product |
+| `get_zone(zone_id)` | gouvernorat, coordinates, commodités with distances, services, ZDR, cahier des charges link | product |
+| `zone_rules(zone_id, activite)` | `autorisée` \| `sous_conditions` \| `interdite` \| `inconnu`, with article, page and verbatim text. `inconnu` leads to the AFI contact, never to a guess. | brain (data), product (function) |
+| `voisinage(lot_id)` | the secteurs of the neighbouring lots (from `lots_kml`), secteur only | product |
+| `pourquoi(secteur, zone_id?)` | the SPARQL path secteur → organisme and needed commodités (BF20) | brain |
+| `guide_service(reponses)` | the next choice question (`[[CHOIX:…]]`) or the matching service (BF22) | product |
+| `fiche_service(service)` | conditions, pièces, frais, lieu de dépôt and link, quoted from the fiche (BF23) | product |
+| `search_sources(query)` | passages from the configured URLs, each with its link; AFI data wins on zones, lots and prices (BF14) | product |
+| `contact_afi()` | the AFI contact, and records the need for the needs analysis (BF6, BF24) | product |
+
+Rules:
+
+- **Tag guard.** The model may write `[[ZONE:…]]` or `[[LOT:…]]` only for ids a tool returned in the same turn. The service removes any other tag before replying.
+- **No net price.** In a ZDR, Dalila gives the land price from the dump and quotes the aid rule with its source. She never computes a price net of aid.
