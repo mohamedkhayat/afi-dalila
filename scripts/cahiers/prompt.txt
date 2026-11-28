@@ -1,0 +1,9 @@
+Cette image est une page du cahier des charges d'une zone industrielle de l'Agence Foncière Industrielle (Tunisie). La page peut être en français ou en arabe.
+
+Réponds uniquement par un objet JSON, sans texte autour :
+{"numero_imprime": "<numéro de page imprimé, ou null>",
+ "titre_courant": "<titre ou chapitre visible en haut de page, ou null>",
+ "zone": "<code ou nom de la sous-zone dont parle la page (ex. UIa, UIb, zone d'activités industrielles), ou null>",
+ "extraits": [{"article": "<numéro et intitulé exacts de l'article>", "type": "caractere|interdites|autorisees|sous_conditions|vocation|autre_activite", "texte": "<texte recopié mot pour mot>"}]}
+
+Ne recopie que les passages qui disent quelles activités, industries, établissements ou usages sont autorisés, interdits, autorisés sous conditions, ou qui décrivent le caractère ou la vocation d'une zone ou de ses lots. Si la page n'en contient aucun, "extraits" est une liste vide. Recopie le texte exactement, dans sa langue d'origine, sans résumer, traduire ni inventer.

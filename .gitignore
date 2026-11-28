@@ -18,3 +18,5 @@ checkpoints/
 *.gguf
 *.safetensors
 .env
+# derived from AFI files (cahier text, LOT_PROJET): same rule as the files themselves
+data/afi/

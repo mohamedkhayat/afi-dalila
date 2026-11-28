@@ -105,7 +105,19 @@ A thin map with Dalila at its centre, which has to look and feel good: the jury 
 - **Widget:** docked on desktop and full screen on mobile, RTL for Arabic, with the mic button and an editable transcript.
 - **Not built:** the map's own search and filters. Dalila is the search.
 - **Quality bar:**
-  - AFI's identity (colours, logo, typography), so it reads as AFI's next map, not a hackathon demo.
+  - AFI's identity from `Charte Graphique AFI.pdf`, `LOGO AFI.pdf` and the Dalila mascot (all in `Chatbot Dalila/Dalila use case 1/`), so it reads as AFI's next map, not a hackathon demo.
   - A design pass (DESIGN.md with the `impeccable` skill) before the first screen is coded. Motion on the map flights and in the chat. Every state is designed: loading, streaming, empty, error, « agent indisponible ».
   - Checked at 400 px and on desktop, in fr and ar.
 - **Offline demo:** the tiles for the demo zones are cached, so the pitch doesn't depend on the venue's network. OSM tiles carry no personal data (BNF9).
+
+## Zone rules data (28/11)
+
+The 23 cahiers des charges are scans. `gemma4-31b-no-think` read every page (818) and copied, word for word, the passages about activities.
+
+- **Scripts (committed):** `scripts/cahiers/extract.py` (resumable; key from `AFI_LLM_API_KEY`), `prompt.txt` and `consolidate.py`, with a test of the sous-zone parsing.
+- **Outputs (gitignored, `data/afi/`):** they quote AFI files, so they follow the same rule as the files. The teammate gets them by hand, like the dump.
+  - `cahiers_extraits.jsonl`: the raw page reads.
+  - `zone_rules.json`: 410 rows `{zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie}`. `zone_id` is the PDF's prefix, the same id as in `lots_kml`. 251 rows have a sous-zone (UIa, UIb, UVa, Ucv, NAs, or « zone A–D » in older cahiers).
+  - `zone_rules_review.md`: the same rows per PDF, for a person to check.
+- **Not verified.** Every row starts at `verifie: false`. The model sometimes puts a passage under the wrong sous-zone (Utique p. 26 is labelled UIa inside the UIb chapter). `zone_rules` quotes a row as verbatim only once it is checked; the demo zones are checked first.
+- **Secteurs:** `scripts/secteurs.py` holds the 26 secteurs and their keywords over `lots.LOT_PROJET` (514 of 519 projects classified). `scripts/lots_projet.py` writes `data/afi/projets.tsv`, gitignored because LOT_PROJET can hold a person's name.
