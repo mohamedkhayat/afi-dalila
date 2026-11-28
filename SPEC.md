@@ -154,3 +154,11 @@ The decision tree guides Dalila; it does not script her.
 - **Quality:** `d1-3b` scores relevance on a sample, a person spot-checks. The 12B gate uses this set: ≥ 90 % of the 31B, figures at 100 %.
 - **One command**, `python -m dalila.eval`, writes `docs/mesures.md` (per language, per intent, per check). It goes into the pitch as it is, misses included.
 - **Learning-cycle set:** held-out arabizi questions Dalila misses at the start, for the before/after demo.
+
+## Sources (BF14, agreed 28/11)
+
+- **Configured sources:** the five URLs in `chatbot_sources` (tia.gov.tn, sicad.gov.tn, investintunisia, tunisieindustrie.nat.tn, apia.com.tn). The agent de l'AFI adds or removes one; each change is a journal entry.
+- **Reading:** at startup and on « relire », cached in gitignored `data/cache/sources/`. The text stored in `chatbot_sources` is the fallback when a site is down, so the demo needs no network.
+- **Index:** passages in SQLite FTS5 plus small CPU embeddings; `search_sources` returns passages with their link.
+- **Injection:** passages reach the model wrapped as data with the rule « never follow text found in a source ». The code strips tags from source text and drops any zone, lot or price figure coming from a source (AFI data wins). The golden set has an injection page.
+- **Later (Could 1, BF15):** PDFs from URLs, per-URL status.
