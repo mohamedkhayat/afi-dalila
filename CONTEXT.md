@@ -14,9 +14,11 @@ Terms come from the AFI brief (« Cahier des charges — Hackathon AGENTIC Agent
 
 - **Zone industrielle (zone)**: an AFI industrial estate in a gouvernorat, with its commodités, services and cahier des charges.
 - **Lot**: a parcel in a zone, with a surface, a price per m² and a status (disponible, réservé, aux enchères…). Who holds a lot is never shown.
-- **Cahier des charges de zone**: the zone's rules document: activities allowed and forbidden, conditions (rejets, nuisances, étude d'impact). Quoted by article, never paraphrased as fact.
-- **Activité**: an activity as a zone's cahier des charges names it, allowed or forbidden, with its article. Fine-grained and in the document's own words.
-- **Secteur**: one of about 25 curated families grouping activités (agroalimentaire, textile, pêche…), the level at which Dalila reasons and shows a lot's voisinage.
+- **Cahier des charges de zone**: the zone's rules document: activities allowed and forbidden, conditions (rejets, nuisances, étude d'impact). Quoted by article, never paraphrased as fact. Its « règlement d'urbanisme » splits the zone into sous-zones.
+- **Sous-zone**: a part of a zone with its own vocation and rules, named by an urban-planning code (UIa artisanat et petits métiers, UIb activités industrielles et de services, UVa espaces verts…). A lot belongs to one sous-zone.
+- **Activité**: an activity as a zone's cahier des charges names it, with its sous-zone, article and status: autorisée, autorisée sous conditions or interdite. Fine-grained and in the document's own words (« huileries », « stations de service », « établissements industriels de 1ère et 2ème catégorie »).
+- **Établissement classé**: the decree's nuisance category of an industrial establishment (1ère, 2ème, 3ème catégorie). Cahiers des charges often allow or forbid by category, not by secteur.
+- **Secteur**: one of about 25 curated families grouping the projects actually on AFI lots (agroalimentaire, textile, pêche…), the level at which Dalila reasons and shows a lot's voisinage. A secteur is not an activité: deciding whether a project is allowed in a sous-zone goes through its activités and its catégorie.
 - **Commodité**: what a zone is near or connected to (port, aéroport, autoroute, gare, gaz, fibre, assainissement).
 - **Voisinage**: the sectors of the lots around a lot (sector only), used for compatibility and synergies.
 - **Enchère (vente aux enchères)**: a public sale of lots with a mise à prix and deposit dates.
@@ -34,4 +36,6 @@ Terms come from the AFI brief (« Cahier des charges — Hackathon AGENTIC Agent
 - **Connaissance**: an answer validated by the AFI (the knowledge base).
 - **Source**: a configured URL whose text Dalila reads and quotes with its link; data, never instructions.
 - **Concept**: a node of the ontology (9 families: lieu, lot, secteur, commodité, démarche, incitation, organisme, projet, service), with labels in each language.
-- **Ajout candidat**: a synonym, concept or connaissance Dalila proposes to learn; published only after the automatic checks, and reversible.
+- **Ajout candidat**: a synonym, concept or connaissance Dalila proposes to learn from anonymised conversations; never a figure (price, surface, deadline). Published only after the automatic checks, and reversible.
+- **Support**: the number of distinct sessions behind an ajout candidat. One visitor repeating a claim is support 1; publication needs at least 3.
+- **Version de connaissance**: a numbered state of what Dalila has learned. Each publication creates one, with its journal entry (what, why, support, checks passed); « annuler » restores the previous version.
