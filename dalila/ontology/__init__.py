@@ -79,3 +79,15 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
         path.append({"from": sid, "rel": "a besoin de", "to": commodites[-1]["id"]})
     return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path},
             "source": "ontologie:dalila"}
+
+
+def guide_projet(secteur: str, gouvernorat: str | None = None) -> dict:
+    """What a project in this secteur needs: organismes, commodités, incitations, démarches and the path (stories 86, 87).
+
+    Stub until N2: the organismes and the path come from `pourquoi`; incitations and démarches are empty until the links exist.
+    Each item is `{label, source}`; never a price or a net amount.
+    """
+    p = pourquoi(secteur)
+    d = p.get("data") or {}
+    src = lambda items: [{"label": x["label"], "source": p["source"]} for x in items]
+    return {"organismes": src(d.get("organismes", [])), "commodites": src(d.get("commodites", [])), "incitations": [], "demarches": [], "path": d.get("path", [])}

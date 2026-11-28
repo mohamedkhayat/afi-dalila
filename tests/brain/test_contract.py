@@ -46,3 +46,61 @@ def test_learning_shapes():
     assert {"what", "status", "failed_check"} <= set(learning.candidates()[0])
     assert {"besoin", "count"} <= set(learning.needs()[0]) and {"question", "lang", "count"} <= set(learning.misunderstood()[0])
     assert {"undone", "active_version"} <= set(learning.undo(1))
+
+
+# ---- v2 contract additions (SPEC: v2 contract additions) -------------------------------------------------------------------------------
+
+def test_guide_projet_shape():
+    from dalila.ontology import guide_projet
+    g = guide_projet("huilerie", "Nabeul")
+    assert set(g) == {"organismes", "commodites", "incitations", "demarches", "path"}
+    assert all(set(i) == {"label", "source"} for k in ("organismes", "commodites", "incitations", "demarches") for i in g[k])
+
+
+def test_rate_stores_sign_and_anonymised_comment():
+    from dalila.learning import rate, store
+    store.log_turn("t1", "s1", "fr", "latin", "bonjour", True)
+    rate("t1", False, "réponse fausse, appelez-moi au 98 123 456")
+    row = store.rows("SELECT rating, commentaire FROM turns WHERE log_id='t1'")[0]
+    assert row["rating"] == -1 and "98 123 456" not in row["commentaire"]
+    rate("t1", True)
+    assert store.rows("SELECT rating FROM turns WHERE log_id='t1'")[0]["rating"] == 1
+
+
+def test_spot_reads_only_bad_ratings():
+    from dalila.learning import rate, store
+    from dalila.learning.cycle import spot_terms
+    for i in range(2):
+        store.log_turn(f"g{i}", f"s{i}", "tn", "arabizi", "n7eb 9otta", True)
+    assert spot_terms() == []
+    for i in range(2):
+        rate(f"g{i}", False)
+    assert [w for w, _ in spot_terms()] == ["9otta"]
+
+
+def test_knowledge_manual_addition_set_active_restore():
+    from dalila import learning
+    r = learning.add_manual("synonym", "lot_generique", "9otta", "", "ontologie:lot_generique", "agent1")
+    assert r["status"] == "publiée"
+    k = learning.knowledge()[0]
+    assert set(k) == {"id", "kind", "concept", "label", "text", "source", "active", "version", "by", "date"} and k["by"] == "agent1" and k["active"]
+    assert learning.set_active(k["id"], False) == {"active_version": 0}
+    assert not learning.knowledge()[0]["active"]
+    learning.set_active(k["id"], True)
+    assert learning.restore(0) == {"active_version": 0}
+
+
+def test_manual_addition_still_fails_a_figure():
+    from dalila import learning
+    r = learning.add_manual("connaissance", "lot_generique", "prix", "10 dt le m²", "https://afi.tn/x", "agent1", sources=("https://afi.tn/x",))
+    assert r["status"] == "rejetée" and r["failed"] == "no_figure"
+
+
+def test_analyses_and_memory_stubs():
+    from dalila import learning
+    from dalila.agent.memory import resume
+    learning.store.log_turn("a1", "s1", "fr", "latin", "bonjour", True)
+    a = learning.analyses()
+    assert a and set(a[0]) == {"session", "profil", "intention", "stade", "sentiment", "questions_sans_reponse", "besoin"}
+    assert learning.analyse_pending() == {"analysed": 0}
+    assert resume("p1") == ""

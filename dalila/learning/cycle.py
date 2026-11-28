@@ -44,7 +44,7 @@ def support(c: Candidate) -> int:
     return len(_sessions_with(c.label))
 
 
-def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | None = None) -> dict:
+def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | None = None, manual: bool = False) -> dict:
     """Run the automatic checks in order. {'ok', 'passed': [...], 'failed': name|None, 'detail', 'support', 'engine'}"""
     regression = regression or (lambda extra: golden.score(extra)["all"])
     n = support(c)
@@ -55,7 +55,7 @@ def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | Non
         res.update(failed=name, detail=detail)
         return res
 
-    if n < MIN_SUPPORT:
+    if n < MIN_SUPPORT and not manual:  # a person's addition needs no support, every other check stays
         return fail("support", f"{n} session(s) distincte(s), {MIN_SUPPORT} requises")
     passed.append("support")
 
@@ -96,13 +96,16 @@ def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | Non
     return res
 
 
-def submit(c: Candidate, sources=(), regression=None) -> dict:
-    """Check a candidate and journal it: published as a new version, or rejected with the check that failed."""
-    r = evaluate(c, sources, regression)
+def submit(c: Candidate, sources=(), regression=None, by: str | None = None) -> dict:
+    """Check a candidate and journal it: published as a new version, or rejected with the check that failed.
+
+    `by` names the person for a manual addition: it skips the three-session support rule only.
+    """
+    r = evaluate(c, sources, regression, manual=by is not None)
     base = (c.kind, c.concept, c.label, c.lang, c.text, c.why, r["support"], c.source, store.now())
     if r["ok"]:
-        cur = store.run("INSERT INTO additions(kind,concept,label,lang,text,why,support,source,ts,checks,engine) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                        base + (json.dumps(r["passed"]), r["engine"]))
+        cur = store.run("INSERT INTO additions(kind,concept,label,lang,text,why,support,source,ts,checks,engine,par) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        base + (json.dumps(r["passed"]), r["engine"], by))
         return {"status": "publiée", "version": cur.lastrowid, **r}
     store.run("INSERT INTO rejected(kind,concept,label,lang,text,why,support,source,ts,failed_check,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
               base + (r["failed"], r["detail"]))
@@ -116,7 +119,7 @@ def spot_terms(min_turns: int = 2) -> list[tuple[str, list[dict]]]:
     _, idx = graph(store.extra_labels())
     known_words = {w for label in idx for w in label.split()}
     by_term: dict[str, list[dict]] = defaultdict(list)
-    for t in store.rows("SELECT * FROM turns WHERE understood=0 OR (rating IS NOT NULL AND rating<=2)"):
+    for t in store.rows("SELECT * FROM turns WHERE understood=0 OR (rating<0)"):
         for w in dict.fromkeys(norm(t["text"]).split()):
             if len(w) >= 3 and not w.isdigit() and w not in KNOWN and w not in known_words and not w.startswith("["):
                 by_term[w].append(t)
@@ -158,7 +161,23 @@ def run_cycle(propose: Callable[[str, list[dict]], Candidate | None], sources=()
     return out
 
 
+def active_version() -> int:
+    act = store.active()
+    return act[-1]["version"] if act else 0
+
+
 def undo(version: int) -> dict:
     store.run("UPDATE additions SET status='undone' WHERE version=?", (version,))
-    act = store.active()
-    return {"undone": version, "active_version": act[-1]["version"] if act else 0}
+    return {"undone": version, "active_version": active_version()}
+
+
+def set_active(version: int, active: bool) -> dict:
+    """Switch one addition on or off without deleting it."""
+    store.run("UPDATE additions SET status=? WHERE version=?", ("active" if active else "undone", version))
+    return {"active_version": active_version()}
+
+
+def restore(version: int) -> dict:
+    """Switch off everything published after `version`."""
+    store.run("UPDATE additions SET status='undone' WHERE version>? AND status='active'", (version,))
+    return {"active_version": active_version()}
