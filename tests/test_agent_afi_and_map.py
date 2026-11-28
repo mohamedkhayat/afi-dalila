@@ -38,7 +38,7 @@ def test_needs_page_reads_what_contact_afi_recorded(make_client, conn):
 def test_agent_routes_need_the_token_when_one_is_configured(make_client, monkeypatch):
     monkeypatch.setenv("AFI_AGENT_TOKEN", "s3cret")
     c = make_client()
-    assert c.get("/agent/journal").status_code == 401
+    assert c.get("/agent/journal", headers={"X-Agent-Token": ""}).status_code == 401
     assert c.get("/agent/journal", headers={"X-Agent-Token": "nope"}).status_code == 401
     assert c.get("/agent/journal", headers={"X-Agent-Token": "s3cret"}).status_code == 200
 
@@ -56,7 +56,7 @@ def test_manage_sources_from_the_page(make_client):
 def test_reread_route_uses_the_cache_when_offline(make_client, monkeypatch):
     from dalila import sources
 
-    def down(url):
+    def down(url, *a):
         raise OSError
 
     monkeypatch.setattr(sources, "http_fetch", down)

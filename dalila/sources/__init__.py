@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -82,16 +83,90 @@ def _journal(conn: sqlite3.Connection, action: str, url: str, detail: str | None
     conn.execute("INSERT INTO sources_journal(quand, action, url, detail) VALUES (?,?,?,?)", (_now(), action, url, detail))
 
 
-def http_fetch(url: str) -> str:
+class Refused(ValueError):
+    """A URL Dalila must not fetch: unlisted host, internal address, odd scheme, the model server, a bad redirect."""
+
+
+MAX_REDIRECTS = 5
+
+
+def _model_host() -> str:
+    from urllib.parse import urlparse
+
+    return (urlparse(os.environ.get("AFI_LLM_BASE_URL", "http://100.80.43.34:8080/v1")).hostname or "").lower()
+
+
+def _public(ip: str) -> bool:
+    import ipaddress
+
+    a = ipaddress.ip_address(ip.split("%")[0])
+    return a.is_global and not (a.is_multicast or a.is_reserved or a.is_unspecified or a.is_loopback or a.is_link_local or a.is_private)
+
+
+def check_url(url: str, allowed: set[str] | None = None) -> str:
+    """The host if `url` may be fetched: http(s), a configured host (when a list is given), never the model server, and every
+    address the name resolves to is public. Raises `Refused` otherwise."""
+    import ipaddress
+    import socket
+    from urllib.parse import urlparse
+
+    u = urlparse(url)
+    host = (u.hostname or "").lower()
+    if u.scheme not in ("http", "https") or not host:
+        raise Refused(f"schéma ou hôte refusé: {url[:80]}")
+    if host == _model_host():
+        raise Refused("le serveur du modèle n'est jamais une source")
+    if allowed is not None and host not in {h.lower() for h in allowed}:
+        raise Refused(f"hôte non configuré: {host}")
+    try:
+        ips = [ipaddress.ip_address(host).compressed]
+    except ValueError:
+        try:
+            ips = sorted({i[4][0] for i in socket.getaddrinfo(host, u.port or (443 if u.scheme == "https" else 80), proto=socket.IPPROTO_TCP)})
+        except OSError as e:
+            raise Refused(f"nom introuvable: {host}") from e
+    bad = [ip for ip in ips if not _public(ip)]
+    if not ips or bad:
+        raise Refused(f"adresse interne refusée pour {host}: {', '.join(bad) or 'aucune'}")
+    return host
+
+
+def _raw_get(url: str) -> tuple[int, dict, str]:
+    """One GET, no redirect followed: (status, lower-cased headers, text)."""
     import httpx
 
-    r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=True, headers={"User-Agent": "dalila-sources/0.1"})
-    r.raise_for_status()
-    return r.text
+    r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=False, headers={"User-Agent": "dalila-sources/0.1"})
+    return r.status_code, {k.lower(): v for k, v in r.headers.items()}, r.text
 
 
-def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] = http_fetch, only_stale: bool = False) -> dict[str, str]:
+def http_fetch(url: str, allowed: set[str] | None = None) -> str:
+    """Fetch a configured source safely (story 110): every hop checked again, redirects followed by hand."""
+    from urllib.parse import urljoin
+
+    for _ in range(MAX_REDIRECTS + 1):
+        check_url(url, allowed)
+        status, headers, text = _raw_get(url)
+        if status in (301, 302, 303, 307, 308) and headers.get("location"):
+            url = urljoin(url, headers["location"])
+            continue
+        if status >= 400:
+            raise OSError(f"HTTP {status}")
+        return text
+    raise Refused("trop de redirections")
+
+
+def allowed_hosts(conn: sqlite3.Connection) -> set[str]:
+    """The configured list: the hosts of the active sources."""
+    from urllib.parse import urlparse
+
+    return {(urlparse(r["url"]).hostname or "").lower() for r in conn.execute("SELECT url FROM chatbot_sources WHERE actif = 1")} - {""}
+
+
+def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] | None = None, only_stale: bool = False) -> dict[str, str]:
     """Re-read the active sources. A failed read keeps the last good text and is journaled. Returns `{url: "ok"|"echec"|"ignoree"}`."""
+    if fetch is None:
+        hosts = allowed_hosts(conn)
+        fetch = lambda u: http_fetch(u, hosts)  # noqa: E731 - only the configured hosts, every hop checked
     result: dict[str, str] = {}
     for s in conn.execute("SELECT * FROM chatbot_sources WHERE actif = 1").fetchall():
         if only_stale and s["lu_le"] and datetime.fromisoformat(s["lu_le"]) > datetime.now(timezone.utc) - MAX_AGE:
@@ -114,6 +189,11 @@ def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] = http_fetch, 
 def add_source(conn: sqlite3.Connection, url: str, nom: str | None = None) -> dict:
     if not re.match(r"^https?://[^\s]+$", url or ""):
         raise ValueError("url must start with http:// or https://")
+    try:
+        check_url(url)  # no internal address, never the model server; DNS failures are allowed here (checked again at each read)
+    except Refused as e:
+        if not str(e).startswith("nom introuvable"):
+            raise ValueError(str(e)) from e
     conn.execute("INSERT INTO chatbot_sources(url, nom, actif) VALUES (?,?,1) ON CONFLICT(url) DO UPDATE SET actif = 1, nom = COALESCE(?, nom)", (url, nom, nom))
     _journal(conn, "ajout", url, nom)
     conn.commit()
@@ -131,6 +211,18 @@ def remove_source(conn: sqlite3.Connection, url: str) -> bool:
 def list_sources(conn: sqlite3.Connection) -> list[dict]:
     return [dict(id=r["id"], url=r["url"], nom=r["nom"], lu_le=r["lu_le"], a_du_texte=bool(r["texte"]))
             for r in conn.execute("SELECT id, url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id")]
+
+
+def status(conn: sqlite3.Connection) -> list[dict]:
+    """Each active source: last good read, the outcome of the last attempt (ok, échec with its reason, or jamais lu), text kept."""
+    out = []
+    for s in conn.execute("SELECT url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id").fetchall():
+        last = conn.execute("SELECT quand, action, detail FROM sources_journal WHERE url = ? AND action IN ('lecture', 'lecture_echec') ORDER BY id DESC LIMIT 1",
+                            (s["url"],)).fetchone()
+        etat = "jamais lu" if last is None else ("ok" if last["action"] == "lecture" else "échec")
+        out.append({"url": s["url"], "nom": s["nom"], "derniere_lecture": s["lu_le"], "etat": etat, "derniere_tentative": last["quand"] if last else None,
+                    "erreur": last["detail"] if last and last["action"] == "lecture_echec" else None, "texte_garde": bool(s["texte"])})
+    return out
 
 
 def journal(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:

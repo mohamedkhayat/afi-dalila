@@ -19,6 +19,22 @@ STT_BUDGET_S = 4.0
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 
 
+def _script(text: str) -> str:
+    """The Brain's script detection: latin, arabic, arabizi or mixed (tags ignored)."""
+    from dalila.agent.lang import detect
+
+    return detect(text)[1]
+
+
+def _to_arabic(text: str) -> str:
+    """The Brain's `arabizi_to_arabic` when it is on main (contract v2), Product's port of the editor's rules meanwhile."""
+    try:
+        from dalila.agent.script import arabizi_to_arabic
+    except ImportError:
+        from ..voice.arabizi import arabizi_to_arabic
+    return arabizi_to_arabic(text)
+
+
 class SpeakIn(BaseModel):
     texte: str = Field(min_length=1, max_length=4000)
     lang: str = "auto"      # "auto": from the text's script (the answer's language, not the interface's)
@@ -52,10 +68,14 @@ async def stt(request: Request, audio: UploadFile = File(...), lang: str | None 
 
 @router.post("/tts")
 async def tts(body: SpeakIn, request: Request):
-    lang = text_lang(body.texte, body.ui_lang) if body.lang == "auto" else body.lang
+    texte = body.texte
+    if body.lang in ("auto", "tn", "dz", "ly") and _script(texte) == "arabizi":
+        texte, lang = _to_arabic(texte), "tn"  # story 108: derja in Latin letters is read from its Arabic-letter version
+    else:
+        lang = text_lang(texte, body.ui_lang) if body.lang == "auto" else body.lang
     vlang, notice = voice_lang(lang, body.ui_lang)
     names = {r["zone_id"]: r["nom"] for r in tools.conn().execute("SELECT zone_id, nom FROM zones")}
-    spoken = speakable(body.texte, lang, names)
+    spoken = speakable(texte, lang, names)
     if not spoken:
         return _down("nothing to read")
     try:

@@ -49,7 +49,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
         only_stale = False  # every source at startup (SPEC « Read at startup »), then only the ones older than a week
         while True:
             try:
-                await asyncio.to_thread(sources.refresh, tools.conn(), sources.http_fetch, only_stale)
+                await asyncio.to_thread(sources.refresh, tools.conn(), None, only_stale)
             except Exception:
                 pass  # journaled per source; never stops the service
             only_stale = True
@@ -64,6 +64,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     app.include_router(chatbot.router)
     app.include_router(map_routes.router)
     app.include_router(agent_afi.router)
+    app.include_router(agent_afi.afi)
     app.include_router(voice_routes.router)
 
     @app.get("/api/health")

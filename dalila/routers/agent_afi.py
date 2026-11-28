@@ -1,5 +1,6 @@
 """Routes of the agent de l'AFI page: learning journal and undo, rejected candidates, needs analysis, badly understood
-questions, and the list of sources Dalila reads. If `AFI_AGENT_TOKEN` is set, every route needs it in `X-Agent-Token`."""
+questions, and the list of sources Dalila reads. Every route needs `AFI_AGENT_TOKEN` in `X-Agent-Token`; with no token
+configured the routes are closed, unless `AFI_AGENT_INSECURE_DEV=1` (local work only). Supervision is never open by accident."""
 from __future__ import annotations
 
 import os
@@ -14,11 +15,16 @@ from .. import sources, tools
 
 def guard(x_agent_token: str | None = Header(default=None)) -> None:
     expected = os.environ.get("AFI_AGENT_TOKEN")
-    if expected and not secrets.compare_digest(x_agent_token or "", expected):
+    if not expected:
+        if os.environ.get("AFI_AGENT_INSECURE_DEV") == "1":
+            return
+        raise HTTPException(401, "accès fermé : aucun jeton de l'agent de l'AFI n'est configuré")
+    if not secrets.compare_digest(x_agent_token or "", expected):
         raise HTTPException(401, "jeton de l'agent de l'AFI requis")
 
 
 router = APIRouter(prefix="/agent", dependencies=[Depends(guard)])
+afi = APIRouter(prefix="/agent-afi", dependencies=[Depends(guard)])  # SPEC v2 contract paths
 
 
 class SourceIn(BaseModel):
@@ -73,9 +79,20 @@ def remove_source(url: str):
 
 @router.post("/sources/relire")
 async def reread():
-    return await run_in_threadpool(sources.refresh, tools.conn(), sources.http_fetch)
+    return await run_in_threadpool(sources.refresh, tools.conn())
 
 
 @router.get("/sources/journal")
 def sources_journal():
     return sources.journal(tools.conn())
+
+
+@afi.get("/sources/status")
+def sources_status():
+    """Per configured URL: last read, ok or failure (with the reason), whether text is kept as the fallback (BF15)."""
+    return sources.status(tools.conn())
+
+
+@afi.post("/sources/relire")
+async def sources_reread():
+    return await run_in_threadpool(sources.refresh, tools.conn())

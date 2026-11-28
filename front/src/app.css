@@ -89,7 +89,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .chip { display: inline-flex; align-items: center; gap: 6px; margin: 2px 3px; padding: 5px 12px; min-height: 32px; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--afi-accent); background: var(--afi-accent-50); color: var(--text); }
 .chip:hover:not(:disabled) { background: var(--afi-accent); color: #fff; }
 .chip.choix { background: transparent; }
-.rate { display: flex; gap: 2px; margin-top: 6px; }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; }
+.rate-comment { display: flex; gap: 6px; flex: 1 1 100%; margin-top: 4px; }
+.rate-comment input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface); }
+.rate-comment .ghost { min-height: 34px; padding: 4px 10px; }
+.rate .thanks { font-size: 12px; margin-inline-start: 6px; }
 .rate button { border: 0; background: transparent; font-size: 15px; width: 32px; height: 32px; border-radius: 8px; opacity: .55; }
 .rate button:hover, .rate button.on { opacity: 1; background: var(--afi-brand-50); }
 .softcard { background: var(--afi-accent-50); border: 1px solid var(--afi-accent); border-radius: 12px; padding: 10px 12px; }
