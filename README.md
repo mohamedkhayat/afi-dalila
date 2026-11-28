@@ -28,4 +28,4 @@ cd front && npm install && npm run build                       # the service the
 uv run pytest && (cd front && npm test)
 ```
 
-`AFI_VOICE_FAKE=1` swaps speech for fakes. Voices: put Piper voices in `voices/<lang>.onnx` (`AFI_PIPER_VOICES_DIR`). Offline map tiles: `cd front && npm run tiles` once, online. If `AFI_AGENT_TOKEN` is set, the agent de l'AFI page asks for it.
+`AFI_VOICE_FAKE=1` swaps speech for fakes. Voices: Piper voices in `voices/<lang>.onnx` (`AFI_PIPER_VOICES_DIR`; the list and licences are in `docs/licences-product.md`); Whisper models download on first use. `AFI_VOICE_REAL=1 uv run pytest tests/test_voice_real.py` checks the real round trip. AFI's logo and Dalila: `python3 -I front/scripts/afi_assets.py "Chatbot Dalila/Dalila use case 1"` (copied into the gitignored `front/public/afi/`). Offline map tiles: `cd front && npm run tiles` once, online. If `AFI_AGENT_TOKEN` is set, the agent de l'AFI page asks for it.

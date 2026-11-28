@@ -13,7 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Speech runs on CPU (SPEC « Voice »). Not needed by the tests, which use fake engines.
-voice = ["faster-whisper>=1.0", "piper-tts>=1.2"]
+voice = ["faster-whisper>=1.0", "piper-tts>=1.5", "av>=13,<14"]  # av 15+ dropped an argument faster-whisper 1.2 passes; 13 ships wheels
 search = ["fastembed>=0.4"]  # source embeddings on CPU; keyword search works without it
 
 [dependency-groups]

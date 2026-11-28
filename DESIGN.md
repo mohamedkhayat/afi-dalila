@@ -1,6 +1,6 @@
 # DESIGN: Dalila on AFI's next map
 
-The design pass SPEC asks for before the first screen. **Open item:** the charte graphique, logo and mascot are in `Chatbot Dalila/` (confidential, not on the machine that wrote this). Everything below is built on tokens in `front/src/tokens.css`; when the charte is at hand, change that one file and swap `front/public/mascot.svg` and `front/public/logo.svg` (placeholders today).
+The design pass SPEC asks for before the first screen. The tokens below come from AFI's charte graphique; they live in `front/src/tokens.css`.
 
 ## Feel
 
@@ -13,20 +13,20 @@ Institutional and calm, like a land registry that has been redesigned by someone
 - **Phone (< 600 px):** the map, a floating Dalila button bottom-right; the widget opens full screen with a close button; the zone panel is a bottom sheet at 45 % height. Checked at 400 px.
 - **Arabic:** `dir="rtl"` on the app, the dock moves to the left, the zone panel to the right, icons that point (arrows, send) mirror. Messages use `dir="auto"` so a French figure inside Arabic text stays readable.
 
-## Tokens (placeholders until the charte)
+## Tokens (from AFI's « Charte Graphique AFI »)
 
-| Role | Token | Value |
+| Role | Token | Value (charte) |
 |---|---|---|
-| Brand | `--afi-brand` | deep teal `#0f5c63` |
-| Brand, light surface | `--afi-brand-50` | `#e8f2f3` |
-| Action accent (tags, choices) | `--afi-accent` | amber `#d9822b` |
-| Lot disponible / réservé / aux enchères / attribué | `--lot-*` | green `#2e9d5b`, amber `#e0a82e`, violet `#7a5cc7`, grey `#8b95a1` |
-| ZDR marker | `--zdr` | a double ring in the accent colour |
-| Text, muted, line, surface | `--text`, `--muted`, `--line`, `--surface` | neutral greys; dark mode swaps them |
-| Type | `--font` | system UI stack, Arabic falls to `Noto Naskh Arabic`/system; figures `font-variant-numeric: tabular-nums` |
-| Radius, shadow | `--r`, `--shadow` | 14 px, one soft layered shadow |
+| Brand, titles, Dalila's header | `--afi-brand` | bleu `#17598B` (C093 M062 J023 N005) |
+| Brand light surface | `--afi-brand-50` | gris d'accompagnement `#E6E8F0` |
+| Highlight line, Dalila button ring | `--afi-cyan` | `#04B4E3` |
+| Action accent (tags, choices) | `--afi-accent` | orange `#E94E1B` |
+| Lot disponible / non disponible | `--lot-*` | vert `#008D36` / gris `#A4B3B9`; réservé ocre `#CE651B`, enchères bleu `#0A6FA9` if the codes become known |
+| Lines | `--line` | `#D4DFE4` |
+| Titles | `--font-title` | Arial (« AFI », titles); Monotype Koufi Bold for Arabic titles when installed, Noto Kufi Arabic otherwise |
+| Body | `--font` | system UI stack, Noto Naskh Arabic for Arabic |
 
-Contrast: text on surface ≥ 7:1, accent used only on dark text or as an outline, never as text on white. Lot status is never colour alone: the panel list adds a text label.
+The logo stays on white, unchanged and uncropped (charte « Les interdits »): on the banner it sits in a white box, also in dark mode. AFI's logo and the Dalila illustration come from the confidential folder through `front/scripts/afi_assets.py` and are never committed; placeholders show without them.
 
 ## Motion
 

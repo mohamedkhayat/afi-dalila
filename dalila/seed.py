@@ -198,7 +198,22 @@ def _contact(reponse: str) -> dict:
             "telephone": tel.group(0) if tel else None, "source": "connaissance#26"}
 
 
-def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None = None) -> dict[str, int]:
+def apply_lots_sous_zones(conn: sqlite3.Connection, mapping: dict) -> int:
+    """Sous-zone of each lot, from the cahier's own tables (« Les lots visés par les dispositions applicables dans la zone UIb
+    sont : … »). A merged lot (« 9-10 ») gets a sous-zone only when all its parts share it."""
+    n = 0
+    for zid, entry in mapping.items():
+        where = {str(num).strip(): sz for sz, nums in entry["lots"].items() for num in nums}
+        for lot_id, numero in conn.execute("SELECT lot_id, numero FROM lots WHERE zone_id = ?", (str(zid),)).fetchall():
+            parts = {where.get(p.strip()) for p in re.split(r"[-/,]", numero or "") if p.strip()}
+            if len(parts) == 1 and None not in parts:
+                conn.execute("UPDATE lots SET sous_zone = ? WHERE lot_id = ?", (parts.pop(), lot_id))
+                n += 1
+    return n
+
+
+def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None = None, demo_zones_path: Path | None = None,
+                  lots_sous_zones_path: Path | None = None) -> dict[str, int]:
     """Fill the normalised tables from the parsed AFI dump. Returns the row counts."""
     secteurs = load_secteurs()
     conn.executemany("INSERT OR REPLACE INTO secteurs VALUES (?,?,?)", [(s[0], s[1], s[2]) for s in secteurs])
@@ -259,6 +274,13 @@ def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None
     path = zone_rules_path or ROOT / "data" / "afi" / "zone_rules.json"
     if path.exists():
         counts["zone_rules"] = import_zone_rules(conn, json.loads(path.read_text(encoding="utf-8")))
+    lsz = lots_sous_zones_path or ROOT / "data" / "afi" / "lots_sous_zones.json"
+    if lsz.exists():
+        counts["lots_avec_sous_zone"] = apply_lots_sous_zones(conn, json.loads(lsz.read_text(encoding="utf-8")))
+    demo = demo_zones_path or ROOT / "data" / "demo_zones.json"
+    if demo.exists():
+        ids = json.loads(demo.read_text(encoding="utf-8"))["zones"]
+        conn.executemany("UPDATE zones SET tuiles_demo = 1 WHERE zone_id = ?", [(str(z),) for z in ids])
     fiches = ROOT / "data" / "afi" / "fiches.json"
     if fiches.exists():
         counts["fiches"] = import_fiches(conn, json.loads(fiches.read_text(encoding="utf-8")))
@@ -291,7 +313,8 @@ def import_zone_rules(conn: sqlite3.Connection, rules: list[dict]) -> int:
     return len(rules)
 
 
-def seed_dump(sql_path: str | Path, db_file: str | Path | None = None, zone_rules_path: Path | None = None) -> dict[str, int]:
+def seed_dump(sql_path: str | Path, db_file: str | Path | None = None, zone_rules_path: Path | None = None, demo_zones_path: Path | None = None,
+              lots_sous_zones_path: Path | None = None) -> dict[str, int]:
     sql = Path(sql_path).read_text(encoding="utf-8", errors="replace")
     tables = parse_dump(sql)
     path = Path(db_file) if db_file else db.db_path()
@@ -299,7 +322,7 @@ def seed_dump(sql_path: str | Path, db_file: str | Path | None = None, zone_rule
         path.unlink()
     conn = db.connect(path)
     db.init_schema(conn)
-    counts = import_tables(conn, tables, zone_rules_path)
+    counts = import_tables(conn, tables, zone_rules_path, demo_zones_path, lots_sous_zones_path)
     conn.close()
     return counts
 

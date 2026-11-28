@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import AfiImg from './AfiImg.jsx'
 import AgentPage from './AgentPage.jsx'
 import ChatWidget from './ChatWidget.jsx'
 import MapView from './MapView.jsx'
@@ -69,7 +70,7 @@ function MapPage({ lang, setLang }) {
   return (
     <div className="app">
       <header className="banner">
-        <img src="/logo.svg" alt="AFI" width="32" height="32" />
+        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
         <h1>{s.title}</h1>
         <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <a className="link" href="#/agent">{s.agentLink}</a>
@@ -77,7 +78,7 @@ function MapPage({ lang, setLang }) {
       <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={openZone} onLot={openLot} />
       {loadError && <p className="softcard floating" role="alert">{s.network}</p>}
       {zone && <ZonePanel zone={zone} lotId={lotId} lang={lang} contact={contact} onClose={() => { setZone(null); setLotId(null) }} onLot={openLot} onAsk={ask} />}
-      <button className={`fab ${open ? 'hidden' : ''}`} onClick={() => setOpen(true)} aria-label={s.open}><img src="/mascot.svg" alt="" width="40" height="40" /></button>
+      <button className={`fab ${open ? 'hidden' : ''}`} onClick={() => setOpen(true)} aria-label={s.open}><AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="56" height="56" className="avatar" /></button>
       <ChatWidget lang={lang} zones={zones} contexte={contexte} onZone={openZone} onLot={openLot} onAction={onAction} outbox={outbox} open={open} onClose={() => setOpen(false)} contact={contact} />
     </div>
   )

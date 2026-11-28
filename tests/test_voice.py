@@ -100,3 +100,8 @@ def test_a_latin_answer_in_auto_mode_uses_the_interface_language(make_client):
 def test_dictation_without_a_language_lets_the_engine_detect_it(make_client):
     r = post_audio(make_client(stt=FakeSTT(lang="tn")), "n7eb terrain".encode())
     assert r.json()["lang"] == "tn"
+
+
+def test_a_unit_without_a_number_is_spelled_out_too():
+    assert speakable("35 DT le m²", "fr") == "trente-cinq dinars le mètre carré"
+    assert speakable("prix par m²", "en") == "prix par square metre"

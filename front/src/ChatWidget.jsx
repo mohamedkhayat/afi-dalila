@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AfiImg from './AfiImg.jsx'
 import { ApiError, ask, stt, tts } from './api.js'
 import { t } from './i18n.js'
 import { parseBlocks, parseInline, parseTags, safeUrl } from './tags.js'
@@ -150,7 +151,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
   return (
     <section className={`dock ${open ? 'open' : ''}`} aria-label="Dalila" aria-hidden={!open}>
       <header className="dock-head">
-        <img src="/mascot.svg" alt="" width="36" height="36" />
+        <AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="40" height="40" className="avatar" />
         <div><b>Dalila</b><span className="muted">AFI</span></div>
         <button className={`icon toggle ${speak ? 'on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} title={speak ? s.speakOn : s.speakOff} aria-label={s.speak}>{speak ? '🔊' : '🔈'}</button>
         <button className="icon" onClick={onClose} aria-label={s.close}>×</button>
@@ -159,7 +160,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       <div className="log" ref={log} role="log" aria-live="polite">
         {messages.length === 0 && (
           <div className="empty-chat">
-            <img src="/mascot.svg" alt="" width="72" height="72" />
+            <AfiImg src="dalila.png" fallback="/mascot.svg" alt="Dalila" height="150" className="mascot" />
             <p>{s.welcome}</p>
             <div className="suggest">{s.ask.map((q) => <button key={q} className="chip choix" onClick={() => send(q)}>{q}</button>)}</div>
           </div>

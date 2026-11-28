@@ -56,6 +56,11 @@ def split(text: str) -> dict[str, str | None]:
     return out
 
 
+def not_verbatim(fiche: dict, text: str) -> list[str]:
+    """Fields that are not an exact substring of the connaissance text: they must be empty before anyone ticks `verifie`."""
+    return [k for k in HEADINGS if fiche.get(k) and fiche[k] not in text]
+
+
 def main(db_path: str, out_json: str, out_md: str) -> None:
     c = sqlite3.connect(db_path)
     rows = {r[0]: r[1] for r in c.execute("SELECT id, reponse FROM connaissances")}
@@ -66,9 +71,15 @@ def main(db_path: str, out_json: str, out_md: str) -> None:
             print(f"missing connaissance(s) {ids} for {service} {variante}", file=sys.stderr)
             continue
         f = {"service": service, "variante": variante, **split(text), "source": f"connaissance#{ids[0]}", "verifie": False}
+        bad = not_verbatim(f, text)
+        if bad:
+            raise SystemExit(f"{service} {variante}: not verbatim: {bad}")
         fiches.append(f)
         md.append(f"\n## {service} {variante or ''} (connaissance#{', #'.join(map(str, ids))})\n")
-        md += [f"- **{k}**: {f[k] or '— NOT FOUND, read the connaissance'}" for k in HEADINGS]
+        md.append("Champs découpés (copiés mot pour mot, contrôle automatique passé) :\n")
+        md += [f"- **{k}**: {f[k] or '— absent du texte AFI'}" for k in HEADINGS]
+        md.append("\n<details><summary>Texte complet de la connaissance</summary>\n\n" + text + "\n\n</details>\n")
+        md.append(f"- [ ] Relu : le découpage correspond au texte (puis `python scripts/split_fiches.py --verifie {service} {variante or '-'}`)\n")
     with open(out_json, "w", encoding="utf-8") as fh:
         json.dump(fiches, fh, ensure_ascii=False, indent=1)
     with open(out_md, "w", encoding="utf-8") as fh:
@@ -76,5 +87,19 @@ def main(db_path: str, out_json: str, out_md: str) -> None:
     print(len(fiches), "fiches written")
 
 
+def mark_verified(fiches_json: str, service: str, variante: str) -> None:
+    """A person ticks one fiche after reading it against the connaissance."""
+    fiches = json.load(open(fiches_json, encoding="utf-8"))
+    hit = [f for f in fiches if f["service"] == service and f["variante"] == ("" if variante == "-" else variante)]
+    if not hit:
+        raise SystemExit(f"no fiche {service} {variante}")
+    hit[0]["verifie"] = True
+    json.dump(fiches, open(fiches_json, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"{service} {variante}: verifie")
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    if sys.argv[1] == "--verifie":
+        mark_verified("data/afi/fiches.json", sys.argv[2], sys.argv[3])
+    else:
+        main(*sys.argv[1:4])

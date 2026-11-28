@@ -39,6 +39,8 @@ _UNITS = {
     "de": {"m²": "Quadratmeter", "m2": "Quadratmeter", "km": "Kilometer", "dt": "Dinar", "tnd": "Dinar", "dinars": "Dinar", "%": "Prozent", "ha": "Hektar"},
     "tr": {"m²": "metrekare", "m2": "metrekare", "km": "kilometre", "dt": "dinar", "tnd": "dinar", "dinars": "dinar", "%": "yüzde", "ha": "hektar"},
 }
+_UNIT_ALONE = {"fr": "mètre carré", "en": "square metre", "ar": "متر مربع", "de": "Quadratmeter", "tr": "metrekare"}
+_M2_ALONE = re.compile(r"(?<![\w²])m[²2](?![\w])")
 _NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d+))?\s*(m²|m2|km|dt|tnd|dinars|%|ha)?(?![\w])", re.I)
 _TAG = re.compile(r"\[\[(?P<kind>[A-Z]+):(?P<val>[^\]]*)\]\]")
 
@@ -67,6 +69,7 @@ def speakable(text: str, lang: str, zone_names: dict[str, str] | None = None) ->
 
     out = _TAG.sub(tag, text)
     out = _NUM.sub(num, out)
+    out = _M2_ALONE.sub(_UNIT_ALONE[vlang], out)  # « le m² » after the figure has been spelled out
     return re.sub(r"[*_#`>|]+", " ", re.sub(r"\s+", " ", out)).strip()
 
 

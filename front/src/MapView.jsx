@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css'
 
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const STATUS_COLOR = { disponible: 'var(--lot-disponible)', 'non disponible': 'var(--lot-attribue)', 'réservé': 'var(--lot-reserve)', 'aux enchères': 'var(--lot-enchere)', 'attribué': 'var(--lot-attribue)' }
-const hex = { disponible: '#2e9d5b', 'non disponible': '#8b95a1', 'réservé': '#e0a82e', 'aux enchères': '#7a5cc7', 'attribué': '#8b95a1' }
+const hex = { disponible: '#008D36', 'non disponible': '#A4B3B9', 'réservé': '#CE651B', 'aux enchères': '#0A6FA9', 'attribué': '#A4B3B9' }  // charte AFI
 
 // Local tiles first (prefetched for the demo zones), OpenStreetMap otherwise; the service worker caches both.
 function tiles() {
@@ -66,7 +66,7 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
     for (const l of zone.lots || []) {
       if (!l.polygon) continue
       const sel = l.lot_id === lotId
-      const poly = L.polygon(l.polygon, { color: sel ? '#16232b' : hex[l.statut] || '#8b95a1', weight: sel ? 3 : 1.5, fillColor: hex[l.statut] || '#8b95a1', fillOpacity: sel ? 0.75 : 0.5 })
+      const poly = L.polygon(l.polygon, { color: sel ? '#16232b' : hex[l.statut] || '#A4B3B9', weight: sel ? 3 : 1.5, fillColor: hex[l.statut] || '#A4B3B9', fillOpacity: sel ? 0.75 : 0.5 })
       poly.bindTooltip(`${l.numero ? 'Lot ' + l.numero : l.lot_id} · ${l.statut}`, { sticky: true })
       poly.on('click', () => cb.current.onLot(l.lot_id))
       poly.addTo(g)

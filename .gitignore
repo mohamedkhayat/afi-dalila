@@ -23,3 +23,5 @@ data/afi/
 voices/
 front/node_modules/
 front/dist/
+front/public/afi/
+front/public/tiles/

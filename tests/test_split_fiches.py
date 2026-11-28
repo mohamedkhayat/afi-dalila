@@ -47,3 +47,10 @@ def test_inline_headings_after_a_dash_and_documents_requis():
 def test_conditions_title_line_keeps_the_numbered_list():
     f = sf.split("Vente des lots — conditions :\n1) Dépôt d'une demande.\n2) Approbation.\n\n(Source : x — www.example.test/a/)")
     assert f["conditions"] == "1) Dépôt d'une demande.\n2) Approbation."
+
+
+def test_every_field_of_a_split_is_a_verbatim_substring_of_the_connaissance():
+    f = sf.split(AFI_SHAPE)
+    assert sf.not_verbatim(f, AFI_SHAPE) == []
+    f["frais"] = "45 DT."  # a reworded or invented field is caught
+    assert sf.not_verbatim(f, AFI_SHAPE) == ["frais"]

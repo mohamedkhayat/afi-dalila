@@ -7,8 +7,13 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 | faster-whisper (SYSTRAN) | speech to text, runtime | MIT | free |
 | Whisper `small` (OpenAI), CTranslate2 int8 | language detection and transcription fr, en, de, tr | MIT | free |
 | `TheBiggyBang/whisper-small-tunisian-derja-ct2` | second pass for Arabic and Tunisian | **to confirm on its model card before the pitch** | free |
-| Piper (rhasspy / OHF) | text to speech, runtime | MIT (piper-tts) | free |
-| Piper voices fr, en, ar, de, tr | one voice per language | per voice, from each voice's MODEL_CARD; pick CC0, CC-BY or MIT voices only | free |
+| PyAV 13 | audio decoding for faster-whisper (pinned < 14: later versions break faster-whisper 1.2) | BSD-3-Clause | free |
+| Piper (rhasspy / OHF), piper-tts 1.8 | text to speech, runtime | GPL-3.0 since 1.3 (run as a separate library, unmodified) | free |
+| Piper voice fr: `fr_FR-siwis-medium` | French | dataset CC-BY 4.0 | free |
+| Piper voice en: `en_US-ljspeech-medium` | English | dataset public domain | free |
+| Piper voice ar: `ar_JO-clartts-medium` | Arabic, and Tunisian / Algerian / Libyan with a notice | dataset CC-BY 4.0 (ClArTTS); classical reading style | free |
+| Piper voice de: `de_DE-thorsten-medium` | German | dataset CC0 | free |
+| Piper voice tr: `tr_TR-dfki-medium` | Turkish | **CC-BY-NC-SA 4.0: demo only, never shipped to AFI** (the only Turkish Piper voice); without it Turkish answers stay text | free |
 | num2words | figures and units spelled out before speaking | LGPL-2.1 (used as a library, unmodified) | free |
 | fastembed + `intfloat/multilingual-e5-small` (optional) | source passages by meaning | Apache-2.0 / MIT | free |
 | SQLite FTS5 | source passages by keyword | public domain | free |

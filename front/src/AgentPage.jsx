@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
 
 const TABS = [['journal', 'Journal'], ['rejetes', 'Candidats rejetés'], ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources']]
@@ -47,7 +48,7 @@ export default function AgentPage() {
   return (
     <main className="agentpage">
       <header className="banner">
-        <img src="/logo.svg" alt="AFI" width="32" height="32" />
+        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
         <h1>Agent de l’AFI</h1>
         <a className="link" href="#/">← Carte</a>
         <label className="token"><span>Jeton</span><input type="password" value={token} onChange={(e) => { setTok(e.target.value); setToken(e.target.value) }} onBlur={load} autoComplete="off" /></label>

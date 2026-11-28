@@ -135,3 +135,24 @@ def test_26_secteurs_are_loaded(tmp_path):
 def test_escapes_and_quotes_in_values():
     t = seed.parse_dump("CREATE TABLE `t` (\n  `a` int,\n  `b` text\n);\nINSERT INTO `t` VALUES (1,'it''s \\'ok\\' \\n x'),(2,NULL);")
     assert t["t"][1] == [[1, "it's 'ok' \n x"], [2, None]]
+
+
+def test_demo_zones_are_flagged_for_offline_tiles(tmp_path):
+    f = tmp_path / "afi.sql"
+    f.write_text(DUMP, encoding="utf-8")
+    demo = tmp_path / "demo.json"
+    demo.write_text('{"zones": ["880002"]}', encoding="utf-8")
+    seed.seed_dump(f, tmp_path / "t.db", zone_rules_path=tmp_path / "none.json", demo_zones_path=demo)
+    c = db.connect(tmp_path / "t.db")
+    assert [r[0] for r in c.execute("SELECT zone_id FROM zones WHERE tuiles_demo = 1")] == ["880002"]
+
+
+def test_lots_take_their_sous_zone_from_the_cahiers_table(tmp_path):
+    f = tmp_path / "afi.sql"
+    f.write_text(DUMP.replace("(3, '880002', '7'", "(3, '880001', '12-13'"), encoding="utf-8")
+    sz = tmp_path / "sz.json"
+    sz.write_text('{"880001": {"lots": {"UIb": ["12"], "UIa": ["13"]}, "source": "cahier p.24"}}', encoding="utf-8")
+    seed.seed_dump(f, tmp_path / "t.db", zone_rules_path=tmp_path / "none.json", lots_sous_zones_path=sz)
+    c = db.connect(tmp_path / "t.db")
+    got = {r[0]: r[1] for r in c.execute("SELECT numero, sous_zone FROM lots")}
+    assert got == {"12": "UIb", "13": "UIa", "12-13": None}  # a merged lot gets a sous-zone only when all its parts share it
