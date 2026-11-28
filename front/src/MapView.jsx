@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
 
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const STATUS_COLOR = { disponible: 'var(--lot-disponible)', 'non disponible': 'var(--lot-attribue)', 'réservé': 'var(--lot-reserve)', 'aux enchères': 'var(--lot-enchere)', 'attribué': 'var(--lot-attribue)' }
@@ -28,6 +30,7 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
   const map = useRef(null)
   const markers = useRef(new Map())
   const lotLayer = useRef(null)
+  const cluster = useRef(null)
   const cb = useRef({ onZone, onLot })
   cb.current = { onZone, onLot }
 
@@ -36,6 +39,7 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
     tiles().addTo(m)
     L.control.zoom({ position: 'bottomleft' }).addTo(m)
     lotLayer.current = L.layerGroup().addTo(m)
+    cluster.current = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45, iconCreateFunction: (c) => L.divIcon({ className: '', html: `<span class="cluster">${c.getChildCount()}</span>`, iconSize: [40, 40] }) }).addTo(m)
     map.current = m
     const ro = new ResizeObserver(() => m.invalidateSize())
     ro.observe(el.current)
@@ -44,10 +48,11 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
 
   useEffect(() => {
     const m = map.current
-    markers.current.forEach((mk) => mk.remove())
+    cluster.current.clearLayers()
     markers.current.clear()
     for (const z of zones) {
-      const mk = L.marker([z.lat, z.lon], { icon: pin(z, false), title: z.nom, keyboard: true }).addTo(m)
+      const mk = L.marker([z.lat, z.lon], { icon: pin(z, false), title: z.nom, keyboard: true })
+      cluster.current.addLayer(mk)
       mk.on('click', () => cb.current.onZone(z.zone_id))
       markers.current.set(z.zone_id, mk)
     }

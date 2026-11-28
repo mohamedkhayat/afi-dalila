@@ -66,6 +66,13 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     def health():
         return {"ok": True, "zones": tools.conn().execute("SELECT COUNT(*) FROM zones").fetchone()[0]}
 
+    @app.middleware("http")
+    async def fresh_front_page(request, call_next):
+        response = await call_next(request)
+        if request.url.path in ("/", "/index.html"):
+            response.headers["Cache-Control"] = "no-cache"  # a new build's bundle names reach the visitor at once
+        return response
+
     if FRONT_DIST.exists():
         app.mount("/", StaticFiles(directory=FRONT_DIST, html=True), name="front")
     return app

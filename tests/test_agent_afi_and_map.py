@@ -96,3 +96,14 @@ def test_one_lot_for_the_ask_dalila_about_it_button(make_client):
 
 def test_contact_route_serves_the_configured_contact(make_client):
     assert make_client().get("/api/contact").json()["email"] == "contact@afi.example"
+
+
+def test_the_front_page_is_never_served_stale(make_client):
+    from dalila import api
+
+    if not api.FRONT_DIST.exists():
+        import pytest
+
+        pytest.skip("front not built")
+    r = make_client().get("/")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
