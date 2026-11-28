@@ -105,8 +105,8 @@ def test_analyses_and_memory_stubs():
     learning.store.log_turn("a1", "s1", "fr", "latin", "bonjour", True)
     a = learning.analyses()
     assert a and set(a[0]) == {"session", "profil", "intention", "stade", "sentiment", "questions_sans_reponse", "besoin"}
-    assert learning.analyse_pending() == {"analysed": 0}
-    assert resume("p1") == ""
+    assert set(learning.analyse_pending()) <= {"analysed", "busy"}
+    assert resume("p1") == "" and isinstance(resume(None), str)
 
 
 def test_etude_analyse_is_figure_guarded_and_silent_when_unavailable():

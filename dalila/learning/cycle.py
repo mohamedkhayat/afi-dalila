@@ -171,13 +171,17 @@ def undo(version: int) -> dict:
     return {"undone": version, "active_version": active_version()}
 
 
-def set_active(version: int, active: bool) -> dict:
-    """Switch one addition on or off without deleting it."""
+def set_active(version: int, active: bool, par: str | None = None, why: str | None = None) -> dict:
+    """Switch one addition on or off without deleting it; the journal says who and why."""
     store.run("UPDATE additions SET status=? WHERE version=?", ("active" if active else "undone", version))
+    store.note("set_active", version, active, par, why)
     return {"active_version": active_version()}
 
 
-def restore(version: int) -> dict:
-    """Switch off everything published after `version`."""
+def restore(version: int, par: str | None = None, why: str | None = None) -> dict:
+    """Switch off everything published after `version`; the journal says who and why."""
     store.run("UPDATE additions SET status='undone' WHERE version>? AND status='active'", (version,))
+    store.note("restore", version, None, par, why)
     return {"active_version": active_version()}
+
+

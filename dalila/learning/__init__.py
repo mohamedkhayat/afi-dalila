@@ -3,6 +3,7 @@
 `journal`, `undo`, `candidates`, `needs`, `misunderstood` keep the shapes of the H1 stubs.
 """
 from dalila.learning import store
+from dalila.learning.analyses import analyse_pending, analyses, by_need  # noqa: F401  (the pages call them from here)
 from dalila.learning.cycle import Candidate, restore as _restore, run_cycle, set_active as _set_active, submit, undo as _undo
 from dalila.learning.store import log_turn, rate, record_need
 
@@ -11,6 +12,10 @@ def journal() -> list[dict]:
     """Every published, undone and rejected addition, newest first: what, why, support, source, date, checks."""
     rows = [store.entry(r, "publiée" if r["status"] == "active" else "annulée") for r in store.rows("SELECT * FROM additions")]
     rows += [store.entry(r, "rejetée") for r in store.rows("SELECT * FROM rejected")]
+    rows += [{"version": n["version"], "what": ("retour à la version " if n["kind"] == "restore" else "bascule de la version ") + str(n["version"]),
+              "kind": "journal", "concept": None, "why": n["why"], "support": None, "source": None, "date": n["ts"],
+              "status": "restaurée" if n["kind"] == "restore" else ("activée" if n["active"] else "désactivée"), "checks": [], "engine": None,
+              "failed_check": None, "detail": n["par"]} for n in store.rows("SELECT * FROM notes")]
     return sorted(rows, key=lambda e: e["date"], reverse=True)
 
 
@@ -31,25 +36,18 @@ def add_manual(kind: str, concept: str, label: str, text: str, source: str, by: 
     return submit(Candidate(kind=kind, concept=concept, label=label, text=text, source=source, why=f"ajout manuel par {by}"), sources, by=by)
 
 
-def set_active(id: int, active: bool) -> dict:
-    return _set_active(id, active)
+def set_active(id: int, active: bool, par: str | None = None, why: str | None = None) -> dict:
+    return _set_active(id, active, par, why)
 
 
-def restore(version: int) -> dict:
-    return _restore(version)
+def restore(version: int, par: str | None = None, why: str | None = None) -> dict:
+    return _restore(version, par, why)
 
 
-ANALYSIS_KEYS = ("profil", "intention", "stade", "sentiment", "questions_sans_reponse", "besoin")
-
-
-def analyses() -> list[dict]:
-    """Per conversation: what the model made of it. Empty fields until `analyse_pending` has run (N2 fills them)."""
-    return [{"session": r["session"], **dict.fromkeys(ANALYSIS_KEYS)} for r in store.rows("SELECT DISTINCT session FROM turns WHERE session != ''")]
-
-
-def analyse_pending() -> dict:
-    """Fill the analyses with the model, one conversation at a time, when the GPU rules allow. Stub: does nothing yet."""
-    return {"analysed": 0}
+def last_restore() -> dict | None:
+    """The last version restored, by whom and why, for the note on the knowledge screen (story 90)."""
+    rows = store.rows("SELECT version, par, why, ts FROM notes WHERE kind='restore' ORDER BY id DESC LIMIT 1")
+    return {"version": rows[0]["version"], "par": rows[0]["par"], "why": rows[0]["why"], "date": rows[0]["ts"]} if rows else None
 
 
 def candidates() -> list[dict]:
@@ -59,7 +57,10 @@ def candidates() -> list[dict]:
 
 def needs() -> list[dict]:
     """Requests with no matching service or no data (BF24)."""
-    return store.rows("SELECT besoin, COUNT(*) AS count, MAX(ts) AS last_seen FROM needs GROUP BY besoin ORDER BY count DESC")
+    extra = by_need()
+    blank = dict.fromkeys(("profil", "intention", "stade", "sentiment"))
+    return [{**r, **blank, "questions_sans_reponse": [], **extra.get(r["besoin"].lower(), {})}
+            for r in store.rows("SELECT besoin, COUNT(*) AS count, MAX(ts) AS last_seen FROM needs GROUP BY besoin ORDER BY count DESC")]
 
 
 def misunderstood() -> list[dict]:
@@ -68,4 +69,4 @@ def misunderstood() -> list[dict]:
                       "GROUP BY text, lang, script ORDER BY count DESC")
 
 
-__all__ = ["journal", "undo", "knowledge", "add_manual", "set_active", "restore", "analyses", "analyse_pending", "candidates", "needs", "misunderstood", "log_turn", "rate", "record_need", "Candidate", "submit", "run_cycle"]
+__all__ = ["journal", "undo", "knowledge", "add_manual", "set_active", "restore", "last_restore", "analyses", "analyse_pending", "candidates", "needs", "misunderstood", "log_turn", "rate", "record_need", "Candidate", "submit", "run_cycle"]
