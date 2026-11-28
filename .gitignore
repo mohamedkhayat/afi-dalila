@@ -20,3 +20,5 @@ checkpoints/
 .env
 # derived from AFI files (cahier text, LOT_PROJET): same rule as the files themselves
 data/afi/
+# jury maquette: embeds AFI data, cahier quotes, logo and mascot
+prototypes/maquette/
