@@ -31,3 +31,25 @@ Two people, 24 hours. Every « Obligatoire » line of the brief and every line o
   3. BF13: continuous voice conversation, three turns without pressing the button.
   4. Promoteur features: favourites, « mes demandes », resuming a project.
   5. Enchères on the map and in answers. The dump has no enchère data, so this needs a source first.
+
+## Work split (agreed 28/11)
+
+Two people, each driving a coding agent. Each person owns a vertical slice and writes only their own files. The contract between the two slices is the agent's **tools**, stubbed with canned data by H1. Merges happen at H4, H8, H14 and H18 (the same checkpoints as Project 2). The product owner is the merge owner, because the brain owner also supervises Project 2 and runs the shared fine-tune.
+
+- **Brain** (the Project 1 lead):
+  - the model client and the agent loop: prompts, tool calling, language and script detection, keeping the tags;
+  - the ontology: build script, 9 families, multilingual labels, SPARQL, HermiT check;
+  - the learning cycle: candidates, anonymisation, checks, versions, undo;
+  - the zone rules from the cahiers des charges;
+  - the test sets and their measurement;
+  - the distillation: data, traces, LoRA, gate.
+- **Product** (the teammate):
+  - the FastAPI service and `POST /carte/chatbot`;
+  - the tools as pure functions over the dump, so every figure comes from code (BNF1);
+  - reading the configured URLs (BF14);
+  - the React front: map, zone panel, Dalila widget with the tags, RTL, mobile;
+  - voice: STT, TTS, mic toggle, consent;
+  - the agent de l'AFI page: learning journal with undo, needs analysis.
+- **If the brain slice slips**, it hands over to the product slice, in this order:
+  1. the URL reading;
+  2. the learning-journal UI (already product's).
