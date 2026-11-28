@@ -1,0 +1,65 @@
+"""Zone rules matcher, on an invented fixture (the real cahiers stay out of git)."""
+import pytest
+
+from dalila.ontology import zone_rules as zr
+
+
+def row(zone, sz, statut, texte, verifie=False, page=7):
+    return {"zone_id": zone, "pdf": f"{zone}__cc.pdf", "page": page, "page_imprimee": page - 1, "sous_zone": sz, "article": "Article 1", "statut": statut, "texte": texte, "verifie": verifie}
+
+
+ROWS = [
+    row("Z1", "UIb", "interdite", "Les huileries, les tanneries et les centrales à béton.", verifie=True),
+    row("Z1", "UIa", "autorisée", "Les petits métiers et l'artisanat."),
+    row("Z2", "UIb", "interdite", "Toutes les activités industrielles."),
+    row("Z3", "UIb", "autorisée", "Les huileries sont autorisées."),
+    row("Z3", "UIa", "interdite", "Les huileries."),
+    row("Z4", "UIb", "vocation", "Zone d'activités industrielles et de services, huilerie comprise."),
+    row("Z5", "UIb", "sous_conditions", "Les stations de service sous réserve d'une étude d'impact."),
+]
+
+
+def test_olive_oil_mill_is_forbidden_in_uib_with_article_and_page():
+    r = zr.lookup("Z1", "huilerie", ROWS)
+    assert r["data"]["statut"] == "interdite" and r["data"]["matches"][0]["sous_zone"] == "UIb"
+    m = r["data"]["matches"][0]
+    assert m["article"] == "Article 1" and m["page"] == 7 and m["texte_verbatim"].startswith("Les huileries")
+    assert "Z1__cc.pdf p.7" in r["source"]
+
+
+@pytest.mark.parametrize("wording", ["huilerie", "huileries", "معصرة زيت", "ma3sra", "moulin à huile", "olive oil mill"])
+def test_every_wording_reaches_the_same_passage(wording):
+    assert zr.lookup("Z1", wording, ROWS)["data"]["statut"] == "interdite"
+
+
+def test_unverified_passage_is_never_offered_as_verbatim():
+    m = zr.lookup("Z3", "huilerie", ROWS)["data"]
+    assert all(x["texte_verbatim"] is None for x in m["matches"] if not x["verifie"]) and m["note"]
+
+
+def test_all_industrial_activities_forbidden_covers_an_industrial_project():
+    r = zr.lookup("Z2", "huilerie", ROWS)["data"]
+    assert r["statut"] == "interdite" and r["matches"][0]["via"] == "catégorie"
+
+
+def test_mixed_sous_zones_say_which_one():
+    r = zr.lookup("Z3", "huilerie", ROWS)["data"]
+    assert r["statut"] == "sous_conditions" and {m["sous_zone"]: m["statut"] for m in r["matches"]} == {"UIb": "autorisée", "UIa": "interdite"}
+
+
+def test_not_mentioned_is_inconnu_never_a_guess():
+    r = zr.lookup("Z1", "sardine", ROWS)
+    assert r["data"]["statut"] == "inconnu" and r["data"]["matches"] == []
+
+
+def test_unknown_zone_is_inconnu():
+    assert zr.lookup("NOPE", "huilerie", ROWS)["data"]["statut"] == "inconnu"
+
+
+def test_vocation_match_counts_as_allowed():
+    assert zr.lookup("Z4", "huilerie", ROWS)["data"]["matches"][0]["via"] == "vocation"
+
+
+def test_zones_allowing_proposes_a_way_forward():
+    assert zr.zones_allowing("huilerie", ROWS) == ["Z4"]  # Z1 forbids, Z2 forbids, Z3 mixed with a ban
+    assert zr.zones_allowing("station de service", ROWS) == ["Z5"]
