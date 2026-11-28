@@ -27,6 +27,13 @@ def test_anonymise_removes_personal_data():
         assert leaked not in t
 
 
+def test_anonymise_arabic_names_long_numbers_and_long_names():
+    t = anonymise("أنا محمد بن علي الخياري عندي مشروع، carte 4111 1111 1111 1111, my name is Jean Pierre Marie Dupont")
+    for leaked in ("محمد", "الخياري", "4111", "Dupont", "Marie"):
+        assert leaked not in t
+    assert "مشروع" in t
+
+
 def test_three_sessions_publish_a_new_version_the_next_answer_understands():
     sessions(f"n7eb {WORD} f korba", 3)
     assert find_concepts(f"n7eb {WORD}") == []
