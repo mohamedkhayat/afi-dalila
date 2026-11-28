@@ -142,18 +142,18 @@
     },
     "tn_mix": {
      "text": "شنوة الـ lots disponibles في Sfax أقل من 100 dinars m²؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "ar": {
      "text": "ما هي القطع المتوفرة في صفاقس بأقل من 100 دينار للمتر المربع؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "en": {
      "text": "Which lots are available in Sfax for less than 100 dinars per m²?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Welche Grundstücke sind in Sfax für weniger als 100 Dinars pro m² verfügbar?",
@@ -250,8 +250,8 @@
     },
     "tn_ar": {
      "text": "نحب قطعة أرض صغيرة متاع 1000 m² قريب من المطار",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_lat": {
      "text": "N7eb lot sghir mta3 1000 m² 9rib l'aéroport",
