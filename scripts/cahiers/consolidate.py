@@ -38,13 +38,13 @@ def consolidate(pages):
 
 if __name__ == "__main__":
     pages = {}
-    for l in open(sys.argv[1]):
+    for l in open(sys.argv[1], encoding="utf-8"):
         r = json.loads(l); pages[(r["pdf"], r["page"])] = r  # later runs win
     rows = consolidate(pages)
-    json.dump(rows, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
+    with open(sys.argv[2], "w", encoding="utf-8") as out: json.dump(rows, out, ensure_ascii=False, indent=1)
     by = defaultdict(list)
     for r in rows: by[r["pdf"]].append(r)
-    with open(sys.argv[3], "w") as f:
+    with open(sys.argv[3], "w", encoding="utf-8") as f:
         f.write("# Zone rules from the cahiers des charges\n\nRead by gemma4-31b from the scans. Not checked yet: tick `verifie` in zone_rules.json once a passage matches its page.\n")
         for pdf, rs in by.items():
             f.write(f"\n## {pdf} (zone {rs[0]['zone_id']})\n\n")

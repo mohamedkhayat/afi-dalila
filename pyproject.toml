@@ -1,0 +1,21 @@
+[project]
+name = "dalila"
+version = "0.1.0"
+description = "Dalila, the AFI investor agent"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "rdflib>=7.0",
+    "owlrl>=6.0",
+    "owlready2>=0.46",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests", "scripts"]
