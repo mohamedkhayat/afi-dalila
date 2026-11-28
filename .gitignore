@@ -1,0 +1,20 @@
+# AFI material is confidential (lot owners, promoters, logs). Download from the organisers' Drive, never commit.
+Chatbot Dalila/
+Hackathon Agentic/
+*.sql
+*.xlsx
+*.ods
+*.pptx
+*.mp4
+*.pdf
+*.docx
+# generated / local
+.venv/
+__pycache__/
+*.db
+data/cache/
+runs/
+checkpoints/
+*.gguf
+*.safetensors
+.env
