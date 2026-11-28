@@ -1,0 +1,72 @@
+"""POST /carte/chatbot: the brief's contract, kept exactly (ADR 0001).
+
+In: `message` (≤ 500 characters), `history` (≤ 20 messages), `lang`, `contexte`. Out: `message` with its tags, `log_id`,
+`source`, `action`. A slow, failing or missing model never reaches the visitor as an error: the answer is the designed
+« agent indisponible » message with the AFI contact, and `source` says so.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import os
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+from .. import tools
+
+router = APIRouter()
+MAX_MESSAGE, MAX_HISTORY = 500, 20
+UNAVAILABLE = {
+    "fr": "Dalila est momentanément indisponible. Vous pouvez contacter l'AFI",
+    "en": "Dalila is temporarily unavailable. You can contact the AFI",
+    "ar": "دليلة غير متاحة حاليا. يمكنك الاتصال بالوكالة العقارية الصناعية",
+}
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE)
+    history: list[dict[str, Any]] = Field(default_factory=list, max_length=MAX_HISTORY)
+    lang: str = "fr"
+    contexte: dict[str, Any] | None = None
+
+
+class ChatResponse(BaseModel):
+    message: str
+    log_id: str
+    source: str | None = None
+    action: dict[str, Any] | None = None
+
+
+def unavailable(lang: str) -> dict:
+    contact = tools.contact_afi()["data"]["contact"]
+    how = " : ".join(x for x in (contact.get("telephone"), contact.get("email")) if x)
+    base = UNAVAILABLE.get("ar" if lang in ("tn", "dz", "ly") else lang, UNAVAILABLE["fr"])
+    return {"message": f"{base}{' : ' + how if how else '.'}", "source": "agent_indisponible", "action": None, "log_id": uuid.uuid4().hex[:12]}
+
+
+async def _call(respond, req: ChatRequest) -> dict:
+    args = (req.message, req.history, req.lang, req.contexte)
+    if inspect.iscoroutinefunction(respond):
+        return await respond(*args)
+    return await run_in_threadpool(respond, *args)
+
+
+@router.post("/carte/chatbot", response_model=ChatResponse)
+async def chatbot(req: ChatRequest, request: Request) -> ChatResponse:
+    state = request.app.state
+    timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
+    try:
+        out = await asyncio.wait_for(_call(state.respond, req), timeout=timeout)
+        if not isinstance(out, dict) or not str(out.get("message") or "").strip():
+            raise ValueError("empty answer")
+    except Exception:  # timeout, model down, bad shape: the visitor sees the designed state, never a trace
+        out = unavailable(req.lang)
+    log_id = str(out.get("log_id") or uuid.uuid4().hex[:12])
+    state.trace[log_id] = {k: out.get(k) for k in ("tool_calls", "lang_detected", "script", "source")} | {"lang": req.lang}
+    if len(state.trace) > 500:
+        state.trace.pop(next(iter(state.trace)))
+    return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"))

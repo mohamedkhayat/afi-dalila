@@ -1,0 +1,81 @@
+"""Routes of the agent de l'AFI page: learning journal and undo, rejected candidates, needs analysis, badly understood
+questions, and the list of sources Dalila reads. If `AFI_AGENT_TOKEN` is set, every route needs it in `X-Agent-Token`."""
+from __future__ import annotations
+
+import os
+import secrets
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from .. import sources, tools
+
+
+def guard(x_agent_token: str | None = Header(default=None)) -> None:
+    expected = os.environ.get("AFI_AGENT_TOKEN")
+    if expected and not secrets.compare_digest(x_agent_token or "", expected):
+        raise HTTPException(401, "jeton de l'agent de l'AFI requis")
+
+
+router = APIRouter(prefix="/agent", dependencies=[Depends(guard)])
+
+
+class SourceIn(BaseModel):
+    url: str
+    nom: str | None = None
+
+
+@router.get("/journal")
+def journal(request: Request):
+    return request.app.state.learning.journal()
+
+
+@router.post("/undo/{version}")
+def undo(version: int, request: Request):
+    return request.app.state.learning.undo(version)
+
+
+@router.get("/candidates")
+def candidates(request: Request):
+    return request.app.state.learning.candidates()
+
+
+@router.get("/needs")
+def needs(request: Request):
+    return request.app.state.learning.needs()
+
+
+@router.get("/misunderstood")
+def misunderstood(request: Request):
+    return request.app.state.learning.misunderstood()
+
+
+@router.get("/sources")
+def list_sources():
+    return sources.list_sources(tools.conn())
+
+
+@router.post("/sources", status_code=201)
+def add_source(body: SourceIn):
+    try:
+        return sources.add_source(tools.conn(), body.url.strip(), body.nom)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@router.delete("/sources")
+def remove_source(url: str):
+    if not sources.remove_source(tools.conn(), url):
+        raise HTTPException(404, "source inconnue")
+    return {"retiree": url}
+
+
+@router.post("/sources/relire")
+async def reread():
+    return await run_in_threadpool(sources.refresh, tools.conn(), sources.http_fetch)
+
+
+@router.get("/sources/journal")
+def sources_journal():
+    return sources.journal(tools.conn())

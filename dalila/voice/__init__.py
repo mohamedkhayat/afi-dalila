@@ -1,0 +1,199 @@
+"""Voice (BF7–BF9, BNF3, BNF8, BNF9), all on CPU, audio never written to disk and never sent to a cloud service.
+
+- Speech to text: faster-whisper, two passes. The multilingual `small` model detects the language and transcribes
+  fr, en, de, tr; when it hears Arabic, the audio is run again through the Tunisian derja model.
+- Text to speech: Piper, one voice per language (fr, en, ar, de, tr). Tunisian, Algerian and Libyan are read with the
+  Arabic voice and the answer carries a notice. Figures and units are spelled out with `num2words` first, so « 3 000 m² » is
+  said « trois mille mètres carrés ».
+- Engines are injected: the tests and `AFI_VOICE_FAKE=1` use the fakes; a missing engine raises `VoiceUnavailable`, which the
+  routes turn into a text-only answer (BNF4).
+"""
+from __future__ import annotations
+
+import io
+import os
+import re
+import struct
+import wave
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+ARABIC_FAMILY = {"ar", "tn", "dz", "ly"}
+VOICE_LANGS = ("fr", "en", "ar", "de", "tr")
+ARABIC_NOTICE = {"fr": "lu en arabe standard", "en": "read in Modern Standard Arabic", "ar": "قراءة بالعربية الفصحى"}
+
+
+class VoiceUnavailable(RuntimeError):
+    """The engine is missing or failed: answer in text, never with a raw error."""
+
+
+# ------------------------------------------------------------------------------------------- spoken text
+
+_UNITS = {
+    "fr": {"m²": "mètres carrés", "m2": "mètres carrés", "km": "kilomètres", "dt": "dinars", "tnd": "dinars", "dinars": "dinars", "%": "pour cent", "ha": "hectares"},
+    "en": {"m²": "square metres", "m2": "square metres", "km": "kilometres", "dt": "dinars", "tnd": "dinars", "dinars": "dinars", "%": "percent", "ha": "hectares"},
+    "ar": {"m²": "متر مربع", "m2": "متر مربع", "km": "كيلومتر", "dt": "دينار", "tnd": "دينار", "dinars": "دينار", "%": "بالمائة", "ha": "هكتار"},
+    "de": {"m²": "Quadratmeter", "m2": "Quadratmeter", "km": "Kilometer", "dt": "Dinar", "tnd": "Dinar", "dinars": "Dinar", "%": "Prozent", "ha": "Hektar"},
+    "tr": {"m²": "metrekare", "m2": "metrekare", "km": "kilometre", "dt": "dinar", "tnd": "dinar", "dinars": "dinar", "%": "yüzde", "ha": "hektar"},
+}
+_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d+))?\s*(m²|m2|km|dt|tnd|dinars|%|ha)?(?![\w])", re.I)
+_TAG = re.compile(r"\[\[(?P<kind>[A-Z]+):(?P<val>[^\]]*)\]\]")
+
+
+def speakable(text: str, lang: str, zone_names: dict[str, str] | None = None) -> str:
+    """Text a voice can read: tags removed (a zone tag becomes the zone's name), numbers and units spelled out in the voice's language."""
+    from num2words import num2words
+
+    vlang = "ar" if lang in ARABIC_FAMILY else lang if lang in VOICE_LANGS else "fr"
+    names = zone_names or {}
+
+    def tag(m: re.Match) -> str:
+        return names.get(m.group("val"), "") if m.group("kind") == "ZONE" else ""
+
+    def num(m: re.Match) -> str:
+        whole = int(re.sub(r"\D", "", m.group(1)))
+        unit = _UNITS[vlang].get((m.group(3) or "").lower())
+        try:
+            if m.group(2):
+                words = f"{num2words(whole, lang=vlang)} {'virgule' if vlang == 'fr' else 'point' if vlang == 'en' else ','} {' '.join(num2words(int(d), lang=vlang) for d in m.group(2))}"
+            else:
+                words = num2words(whole, lang=vlang)
+        except NotImplementedError:
+            words = m.group(0)
+        return f"{words} {unit}" if unit else words
+
+    out = _TAG.sub(tag, text)
+    out = _NUM.sub(num, out)
+    return re.sub(r"[*_#`>|]+", " ", re.sub(r"\s+", " ", out)).strip()
+
+
+def voice_lang(lang: str) -> tuple[str, str | None]:
+    """The voice used for a detected language, and the notice to show when it is not the visitor's own."""
+    if lang in ("tn", "dz", "ly"):
+        return "ar", ARABIC_NOTICE["fr"]
+    return (lang if lang in VOICE_LANGS else "fr"), None
+
+
+# ------------------------------------------------------------------------------------------------ engines
+
+
+@dataclass
+class Transcript:
+    texte: str
+    lang: str
+    modele: str
+    duree_audio_s: float | None = None
+
+
+class STT(Protocol):
+    def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript: ...
+
+
+class TTS(Protocol):
+    def synthesize(self, text: str, lang: str) -> bytes: ...
+
+
+def silent_wav(seconds: float, rate: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(struct.pack("<h", 0) * int(rate * seconds))
+    return buf.getvalue()
+
+
+class FakeSTT:
+    """Tests and offline development: the « audio » is the UTF-8 transcript itself, or a canned line when it is real audio."""
+
+    def __init__(self, canned: str = "نحب أرض باش نحل معصرة زيت قريب من نابل", lang: str = "tn") -> None:
+        self.canned, self.lang = canned, lang
+
+    def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript:
+        try:
+            text = audio.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            text = ""
+        return Transcript(text or self.canned, lang_hint or self.lang, "fake")
+
+
+class FakeTTS:
+    def synthesize(self, text: str, lang: str) -> bytes:
+        return silent_wav(min(30.0, 0.06 * max(1, len(text))))
+
+
+class FailingEngine:
+    def transcribe(self, audio: bytes, lang_hint: str | None = None):
+        raise VoiceUnavailable("stt down")
+
+    def synthesize(self, text: str, lang: str):
+        raise VoiceUnavailable("tts down")
+
+
+class FasterWhisperSTT:
+    """Two passes (SPEC « Voice »). Models load on first use and stay in memory; the audio is read from memory, never saved."""
+
+    def __init__(self, multilingual: str | None = None, derja: str | None = None) -> None:
+        self.multilingual = multilingual or os.environ.get("AFI_STT_MODEL", "small")
+        self.derja = derja or os.environ.get("AFI_STT_DERJA_MODEL", "TheBiggyBang/whisper-small-tunisian-derja-ct2")
+        self._models: dict[str, object] = {}
+
+    def _model(self, name: str):
+        if name not in self._models:
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as e:  # the `voice` extra is not installed
+                raise VoiceUnavailable("faster-whisper is not installed (uv sync --extra voice)") from e
+            self._models[name] = WhisperModel(name, device="cpu", compute_type="int8")
+        return self._models[name]
+
+    def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript:
+        try:
+            hint = None if lang_hint in (None, "", "tn", "dz", "ly") else lang_hint
+            segments, info = self._model(self.multilingual).transcribe(io.BytesIO(audio), language=hint, vad_filter=True, beam_size=1)
+            text, lang = " ".join(s.text.strip() for s in segments).strip(), info.language
+            model = self.multilingual
+            if lang == "ar" or lang_hint in ("ar", "tn"):
+                segments, _ = self._model(self.derja).transcribe(io.BytesIO(audio), language="ar", vad_filter=True, beam_size=1)
+                text, lang, model = " ".join(s.text.strip() for s in segments).strip(), "ar", self.derja
+            return Transcript(text, lang, model, getattr(info, "duration", None))
+        except VoiceUnavailable:
+            raise
+        except Exception as e:
+            raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
+
+
+class PiperTTS:
+    """One Piper voice per language, from `AFI_PIPER_VOICES_DIR/<lang>.onnx`."""
+
+    def __init__(self, voices_dir: str | None = None) -> None:
+        self.dir = Path(voices_dir or os.environ.get("AFI_PIPER_VOICES_DIR", "voices"))
+        self._voices: dict[str, object] = {}
+
+    def synthesize(self, text: str, lang: str) -> bytes:
+        vl, _ = voice_lang(lang)
+        try:
+            if vl not in self._voices:
+                from piper import PiperVoice
+
+                path = self.dir / f"{vl}.onnx"
+                if not path.exists():
+                    raise VoiceUnavailable(f"no Piper voice at {path}")
+                self._voices[vl] = PiperVoice.load(str(path))
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as w:
+                self._voices[vl].synthesize_wav(text, w)  # type: ignore[attr-defined]
+            return buf.getvalue()
+        except VoiceUnavailable:
+            raise
+        except ImportError as e:
+            raise VoiceUnavailable("piper-tts is not installed (uv sync --extra voice)") from e
+        except Exception as e:
+            raise VoiceUnavailable(f"tts failed: {type(e).__name__}") from e
+
+
+def default_engines() -> tuple[STT, TTS]:
+    if os.environ.get("AFI_VOICE_FAKE") == "1":
+        return FakeSTT(), FakeTTS()
+    return FasterWhisperSTT(), PiperTTS()
