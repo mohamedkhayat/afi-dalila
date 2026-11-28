@@ -13,6 +13,7 @@ def isolated_brain(tmp_path, monkeypatch):
     monkeypatch.delenv("AFI_LLM_FAKE", raising=False)
     monkeypatch.setenv("AFI_EMBED_MODEL", "off")
     monkeypatch.setenv("AFI_AGENT_TOKEN", "test-token")  # the agent de l'AFI routes are closed without one
+    monkeypatch.setenv("AFI_PROMOTEUR_DB", str(tmp_path / "promoteurs.db"))
     monkeypatch.setenv("AFI_SETTINGS_DB", str(tmp_path / "settings.db"))  # never the real settings  # the embedding model is tested with a fake; never downloaded by a test
 
 

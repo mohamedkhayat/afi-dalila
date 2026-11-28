@@ -136,3 +136,16 @@ def test_a_model_that_tries_to_submit_gets_an_unknown_tool_and_nothing_happens()
     assert sent == [] and r["message"].startswith("Je ne peux que préparer")
     tool_msg = next(m for m in client.calls[1] if m["role"] == "tool")
     assert "outil inconnu" in tool_msg["content"]
+
+
+def test_a_prepared_demande_comes_back_as_an_action_for_the_confirm_button():
+    form = {"lot_id": "1", "activite": "huilerie"}
+    tools = {"preparer_demande": lambda **kw: {"data": {"formulaire": form, "submitted": False, "manque": ["societe"]}, "source": "afi"}}
+    client = FakeClient([Reply("", [{"id": "1", "name": "preparer_demande", "arguments": {"faits": form}}]), Reply("Voici votre demande à vérifier.")])
+    r = respond("préparez ma demande pour le lot 1", [], "fr", {}, client=client, tools=tools)
+    assert r["action"] == {"type": "demande", "formulaire": form, "manque": ["societe"], "submitted": False}
+
+
+def test_no_demande_no_action():
+    client = FakeClient([Reply("Bonjour.")])
+    assert respond("bonjour", [], "fr", {}, client=client, tools={})["action"] is None

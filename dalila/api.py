@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import api_support, db, fixtures, sources, tools
-from .routers import agent_afi, chatbot, map as map_routes, voice as voice_routes
+from .routers import agent_afi, chatbot, map as map_routes, promoteur, voice as voice_routes
 
 FRONT_DIST = Path(__file__).resolve().parent.parent / "front" / "dist"
 REREAD_EVERY_S = 6 * 3600  # sources are re-read at least weekly (BF14); a few times a day is cheap
@@ -78,6 +78,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     app.include_router(agent_afi.router)
     app.include_router(agent_afi.afi)
     app.include_router(voice_routes.router)
+    app.include_router(promoteur.router)
 
     @app.get("/api/health")
     def health():

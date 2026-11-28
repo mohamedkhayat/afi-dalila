@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
+from . import promoteur
 from ..tools._text import DIALECTS
 
 router = APIRouter()
@@ -90,8 +91,10 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
         session = uuid.uuid4().hex
     response.set_cookie(SESSION_COOKIE, session, httponly=True, samesite="lax", max_age=60 * 60 * 24)
     # session_id and promoteur_id belong to the server: the browser's copy is dropped. The promoteur id (memory across conversations) is set here
-    # from the signed-in session when the promoteur login exists, never from the request body.
+    # from the signed promoteur cookie (routers/promoteur.py), never from the request body.
     contexte = {**{k: v for k, v in (req.contexte or {}).items() if k not in SERVER_KEYS}, "session_id": session}
+    if pid := promoteur.current(request):
+        contexte["promoteur_id"] = pid
     try:
         out = await asyncio.wait_for(_call(state.respond, req, contexte), timeout=timeout)
         if not isinstance(out, dict) or not str(out.get("message") or "").strip():

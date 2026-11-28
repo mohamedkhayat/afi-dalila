@@ -22,6 +22,18 @@ export const getContact = () => call('/api/contact')
 export const getLangs = () => call('/api/langues')
 export const getLot = (id) => call(`/api/lots/${encodeURIComponent(id)}`)
 
+// Promoteur space (story 105). The signed cookie is the session: nothing is kept in the browser's storage.
+export const promoteur = {
+  login: (identifiant) => call('/carte/promoteur/login', json('POST', { identifiant })),
+  logout: () => call('/carte/promoteur/logout', { method: 'POST' }),
+  me: () => call('/carte/promoteur/me'),
+  favoris: () => call('/carte/promoteur/favoris'),
+  addFavori: (f) => call('/carte/promoteur/favoris', json('POST', f)),
+  delFavori: (f) => call('/carte/promoteur/favoris', json('DELETE', f)),
+  demandes: () => call('/carte/promoteur/demandes'),
+  confirmer: (formulaire) => call('/carte/promoteur/demandes', json('POST', { formulaire })),
+}
+
 // No language hint: the engine detects it, so derja dictated under a French interface still gets the derja pass.
 export function stt(blob) {
   const fd = new FormData()

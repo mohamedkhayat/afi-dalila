@@ -98,6 +98,7 @@ def _run(message, history, lang, contexte, client, tools):
 
     results: list[dict] = []
     used: list[dict] = []
+    action = None  # a prepared demande goes to the front, where only the promoteur's button confirms it (story 93, 105)
     retried = False
     reply = None
     for _ in range(MAX_STEPS):
@@ -113,6 +114,8 @@ def _run(message, history, lang, contexte, client, tools):
                 if tc["name"] not in UNTRUSTED:  # a partner page never supplies a figure, an id or a link the guards accept
                     results.append(res)
                 used.append({"name": tc["name"], "arguments": tc["arguments"], "source": res.get("source", "")})
+                if tc["name"] == "preparer_demande" and isinstance(res.get("data"), dict) and "formulaire" in res["data"]:
+                    action = {"type": "demande", "formulaire": res["data"]["formulaire"], "manque": res["data"].get("manque", []), "submitted": False}
                 msgs.append({"role": "tool", "tool_call_id": tc["id"], "content": _wrap(tc["name"], res)})
             continue
         bad = guards.bad_figures(r.content, results, visitor)
@@ -124,8 +127,8 @@ def _run(message, history, lang, contexte, client, tools):
         break
     if reply is None:  # ran out of steps
         reply = _safe_answer(lang_d, tools, script)
-    return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script)
+    return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script, action)
 
 
-def _out(message, source, log_id, used, lang, script):
-    return {"message": message, "source": source, "action": None, "log_id": log_id, "tool_calls": used, "lang_detected": lang, "script": script}
+def _out(message, source, log_id, used, lang, script, action=None):
+    return {"message": message, "source": source, "action": action, "log_id": log_id, "tool_calls": used, "lang_detected": lang, "script": script}

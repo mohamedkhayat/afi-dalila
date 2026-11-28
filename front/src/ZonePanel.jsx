@@ -4,7 +4,14 @@ import { safeUrl } from './tags.js'
 
 const nf = new Intl.NumberFormat('fr-FR')
 
-export default function ZonePanel({ zone, lotId, lang, onClose, onLot, onAsk, contact }) {
+// favoris is null when no promoteur is signed in: then no star is shown
+function Star({ favoris, f, onFavori }) {
+  if (!favoris) return null
+  const on = favoris.some((x) => x.type === f.type && x.id === f.id)
+  return <button className="icon" aria-pressed={on} aria-label={on ? '★' : '☆'} title={on ? '★' : '☆'} onClick={() => onFavori(f)}>{on ? '★' : '☆'}</button>
+}
+
+export default function ZonePanel({ zone, lotId, lang, onClose, onLot, onAsk, contact, favoris = null, onFavori }) {
   const s = t(lang)
   const free = zone.lots.filter((l) => l.statut === 'disponible')
   const lot = zone.lots.find((l) => l.lot_id === lotId)
@@ -15,6 +22,7 @@ export default function ZonePanel({ zone, lotId, lang, onClose, onLot, onAsk, co
           <h2>{zone.nom}</h2>
           <p className="muted">{zone.gouvernorat}{zone.zdr ? <span className="badge zdr"> · {s.zdr}</span> : null}</p>
         </div>
+        <Star favoris={favoris} f={{ type: 'zone', id: zone.zone_id, label: zone.nom }} onFavori={onFavori} />
         <button className="icon" onClick={onClose} aria-label={s.close}>×</button>
       </header>
 
@@ -25,7 +33,7 @@ export default function ZonePanel({ zone, lotId, lang, onClose, onLot, onAsk, co
 
       {lot && (
         <section className="lotcard" aria-live="polite">
-          <h3>{s.lot} {lot.numero}</h3>
+          <h3>{s.lot} {lot.numero} <Star favoris={favoris} f={{ type: 'lot', id: lot.lot_id, label: `${lot.numero} · ${zone.nom}` }} onFavori={onFavori} /></h3>
           <dl>
             <dt>{s.surface}</dt><dd>{nf.format(lot.surface_m2)} m²</dd>
             <dt>{s.price}</dt><dd>{nf.format(lot.prix_m2)} DT</dd>
