@@ -143,15 +143,16 @@ def guide(f: dict, limit: int = 5) -> dict:
     try:  # the Brain's richer guide (incitations, démarches) when it is on main
         from dalila.ontology import guide_projet  # type: ignore[attr-defined]
 
-        g = guide_projet(f.get("secteur"), f.get("region"))["data"]
+        res = guide_projet(f.get("secteur"), f.get("region")) if f.get("secteur") else {}
+        g = res.get("data", res)  # the contract row is the plain dict; accept a {data, source} wrapper too
     except Exception:
         g = {}
     p = pourquoi(f["secteur"])["data"] if f.get("secteur") else {}
     near = next((c["id"] for c in p.get("commodites", []) if c["id"] in ("port", "aeroport", "autoroute", "gare")), None)
     lots = _lots({**f, "proximite": f.get("proximite") or near}, limit)
     return {"secteur": {"id": p.get("secteur"), "label": p.get("label")}, "organismes": g.get("organismes") or p.get("organismes", []),
-            "commodites": g.get("commodites") or p.get("commodites", []), "incitations": g.get("incitations", []), "demarches": g.get("demarches", []),
-            "lots": lots}
+            "commodites": p.get("commodites") or [{"id": c["label"], **c} for c in g.get("commodites", [])],
+            "incitations": g.get("incitations", []), "demarches": g.get("demarches", []), "lots": lots}
 
 
 def qualifier_projet(faits: dict | None = None) -> dict:

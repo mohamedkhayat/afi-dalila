@@ -104,3 +104,13 @@ def test_the_study_never_proposes_a_lot_where_the_cahier_forbids_the_activity(co
     zones = {l["zone_id"] for l in d["resume"]["lots"]}
     assert KORBA not in zones and SOLIMAN in zones
     assert {"zone_id": KORBA, "statut": "interdite"} in d["resume"]["ecartees"]
+
+
+def test_the_guide_carries_the_brains_incitations_and_demarches(conn, monkeypatch):
+    import dalila.ontology as onto
+
+    monkeypatch.setattr(onto, "guide_projet", lambda s, g=None: {"organismes": [{"label": "APIA", "source": "ontologie"}], "commodites": [],
+                                                                  "incitations": [{"label": "Prime de développement régional", "source": "APII"}],
+                                                                  "demarches": [{"label": "Déclaration APII", "source": "APII"}], "path": []})
+    g = q({"secteur": "pêche", "region": "Sfax", "emplois": "20", "investissement": "2 millions", "superficie": "3000"})["guide"]
+    assert g["incitations"][0]["label"] == "Prime de développement régional" and g["demarches"][0]["label"] == "Déclaration APII"

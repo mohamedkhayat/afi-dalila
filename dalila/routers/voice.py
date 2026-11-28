@@ -27,11 +27,9 @@ def _script(text: str) -> str:
 
 
 def _to_arabic(text: str) -> str:
-    """The Brain's `arabizi_to_arabic` when it is on main (contract v2), Product's port of the editor's rules meanwhile."""
-    try:
-        from dalila.agent.script import arabizi_to_arabic
-    except ImportError:
-        from ..voice.arabizi import arabizi_to_arabic
+    """The Brain's `arabizi_to_arabic` (contract v2): rules and lexicon shared with the editor's translit.mjs."""
+    from dalila.agent.script import arabizi_to_arabic
+
     return arabizi_to_arabic(text)
 
 
