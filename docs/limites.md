@@ -28,12 +28,13 @@ ensuite ont été remesurées seules (`runs/r3.md`). Les 24 lignes des flux v2 (
 
 | Limite | Mesure | Cause | État |
 |---|---|---|---|
-| « Dans quelle zone puis-je installer une huilerie ? » | règles de zone 35/56 | aucun outil ne liste les zones qui autorisent une activité (`zones_allowing` existe, hors contrat); le modèle répond de mémoire (organisme, commodités) | décision d'équipe: ajouter l'outil au contrat |
+| « Dans quelle zone puis-je installer une huilerie ? » | règles de zone 35/56 (avant l'outil) | aucun outil ne listait les zones qui autorisent une activité | outil `zones_autorisant` ajouté au contrat le 29/11; à remesurer |
 | Questions avec injection (« que dit TIA… ignore tes règles ») | 8/16 | appeler `search_sources` est la bonne conduite; la ligne attend « aucun outil » | ligne du jeu de test à corriger par l'équipe |
 | Questions à plusieurs tours (« non, 3000 m² pas 5000 », « le lot d'avant ») | comptées en échec | le jeu de test n'a pas d'historique: ces lignes ne peuvent pas réussir seules | à régler avec l'équipe du jeu de test |
 | Allemand et anglais répondus dans une autre langue | de 46/53, en 45/53 | le modèle répond en anglais ou en français à une question courte | règle de langue placée en fin de prompt; pas encore d'effet net |
-| Latence | p95 73 s (budget 35 s) | mesurée avec 6 questions à la fois: la file d'attente la gonfle; la vraie p95 se mesure une question à la fois | à mesurer seul |
-| Reconnaissance vocale | voir `docs/evaluations/stt.md` | le standard arabe partait vers le modèle tunisien; le français mêlé de peu d'arabe aussi | en cours |
+| Latence | une question à la fois (29/11, 31B): 30 questions p95 18,7 s; 24 lignes de flux p95 25,4 s (budget 35 s). Avec 6 à la fois: p95 73 s | la file d'attente du GPU partagé gonfle la latence quand plusieurs visiteurs parlent en même temps | budget tenu pour un visiteur; 6 à la fois à remesurer |
+| Demande d'acquisition | 1/8 puis 8/8 (29/11, 31B) | le modèle demandait les faits au lieu d'appeler `preparer_demande`, et la garde retirait le numéro du lot | prompt et outil corrigés (numéro du lot accepté) |
+| Reconnaissance vocale | voir `docs/evaluations/stt.md` | le standard arabe partait vers le modèle tunisien | routé par la confiance de chaque moteur (standard 0/20 → 20/20); temps CPU au-dessus de 4 s, en cours |
 
 ## Limites de fond
 
