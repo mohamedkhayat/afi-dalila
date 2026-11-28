@@ -255,7 +255,15 @@ class RoutedSTT:
 
     def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript:
         try:
-            pcm = self.decode(audio)
+            return self.transcribe_pcm(self.decode(audio), lang_hint)
+        except VoiceUnavailable:
+            raise
+        except Exception as e:
+            raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
+
+    def transcribe_pcm(self, pcm: bytes, lang_hint: str | None = None) -> Transcript:
+        """The routing itself, on 16 kHz mono PCM (the evaluation scripts call it directly)."""
+        try:
             p = self.detect(pcm)
             best = max(p, key=p.get)
             if lang_hint in ARABIC_FAMILY and not (best in ("de", "tr") and p[best] >= 0.5):
