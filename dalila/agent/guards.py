@@ -1,0 +1,104 @@
+"""Tag guard and figure guard: enforced in code, not left to the prompt."""
+from __future__ import annotations
+
+import json
+import re
+from decimal import Decimal, InvalidOperation
+
+TAG = re.compile(r"\[\[(ZONE|LOT|CHOIX|PDF):([^\]]*)\]\]")
+ANY_TAG = re.compile(r"\[\[[^\]]*\]\]")
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_SEP = r"[   .,]"
+NUMBER = re.compile(rf"\d{{1,3}}(?:{_SEP}\d{{3}})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?")
+LIST_MARKER = re.compile(r"(?m)^\s*(?:[-*•]\s*)?\d{1,2}[.)]\s")
+
+
+def strip_tags(text: str) -> str:
+    """Remove every [[...]] from untrusted text (tool strings, source pages)."""
+    return ANY_TAG.sub("", text)
+
+
+def _canon(s: str) -> Decimal | None:
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        return None
+    return d.normalize() if d != d.to_integral() else Decimal(int(d))
+
+
+def numbers(text: str) -> list[set[Decimal]]:
+    """Each number token in `text` as the set of its plausible values (1.234 may be 1.234 or 1234)."""
+    out = []
+    for m in NUMBER.finditer(text.translate(_ARABIC_DIGITS)):
+        tok = m.group(0)
+        alts = set()
+        grouped = re.sub(r"[   .,](?=\d{3}(?:\D|$))", "", tok)  # read separators as thousands
+        for cand in (grouped, tok.replace(",", ".")):
+            if re.fullmatch(r"\d+(?:\.\d+)?", cand) and (d := _canon(cand)) is not None:
+                alts.add(d)
+        if " " in tok or " " in tok or " " in tok:  # a space is never a decimal point
+            alts = {a for a in alts if a == _canon(grouped)}
+        if alts:
+            out.append(alts)
+    return out
+
+
+def _leaves(obj):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            yield from _leaves(v)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            yield from _leaves(v)
+    elif obj is not None:
+        yield obj
+
+
+def clean_result(obj):
+    """Tool result with tags stripped from every string (a source page cannot plant a tag)."""
+    if isinstance(obj, dict):
+        return {k: clean_result(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [clean_result(v) for v in obj]
+    return strip_tags(obj) if isinstance(obj, str) else obj
+
+
+def allowed_numbers(results: list, extra_texts: list[str] = ()) -> set[Decimal]:
+    """Every value a tool returned this turn, plus numbers the visitor themself gave."""
+    ok: set[Decimal] = set()
+    texts = [str(v) for r in results for v in _leaves(r)] + list(extra_texts)
+    for t in texts:
+        for alts in numbers(t):
+            ok |= alts
+    return ok
+
+
+def bad_figures(reply: str, results: list, extra_texts: list[str] = ()) -> list[str]:
+    """Numbers in the reply that no tool returned this turn (and the visitor did not say)."""
+    body = LIST_MARKER.sub("", ANY_TAG.sub("", reply))
+    ok = allowed_numbers(results, extra_texts)
+    return [m.group(0) for m, alts in zip(NUMBER.finditer(body.translate(_ARABIC_DIGITS)), numbers(body)) if not (alts & ok)]
+
+
+def returned_ids(results: list) -> set[str]:
+    return {str(v) for r in results for v in _leaves(r) if isinstance(v, (str, int))}
+
+
+def guard_tags(reply: str, results: list) -> str:
+    """Drop ZONE/LOT tags whose id no tool returned, and PDF tags whose link no tool returned."""
+    ids = returned_ids(results)
+
+    def keep(m):
+        kind, arg = m.group(1), m.group(2)
+        if kind in ("ZONE", "LOT"):
+            return m.group(0) if arg.strip() in ids else ""
+        if kind == "PDF":
+            url = arg.split("|")[0].strip()
+            return m.group(0) if url.startswith("https://") and url in ids else ""
+        return m.group(0)
+
+    return TAG.sub(keep, reply)
+
+
+def dumps(result) -> str:
+    return json.dumps(result, ensure_ascii=False, default=str)

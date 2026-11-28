@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu de test Dalila</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mute:#6b7685; --line:#e2e6ec; --brand:#0b6b57; --brand-ink:#fff;
+          --draft:#b26a00; --draft-bg:#fff3dc; --ok:#0b6b57; --ok-bg:#dff3ec; --empty:#8a93a0; --empty-bg:#eef0f3; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12161c; --card:#1b212a; --ink:#e8ecf1; --mute:#93a0b1; --line:#2b3340; --brand:#3fbf9f; --brand-ink:#06251d;
+          --draft:#f0b45a; --draft-bg:#3a2d13; --ok:#6fd8b8; --ok-bg:#12332b; --empty:#93a0b1; --empty-bg:#232a35; --err:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; }
+  .top { display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:980px; margin:0 auto; }
+  h1 { font-size:22px; margin:0; flex:1 1 auto; }
+  .who { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:999px; padding:6px 14px; font:inherit; cursor:pointer; }
+  .bar { max-width:980px; margin:10px auto 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .progress { flex:1 1 220px; height:10px; background:var(--empty-bg); border-radius:99px; overflow:hidden; }
+  .progress > i { display:block; height:100%; width:100%; background:var(--brand); transform:scaleX(0); transform-origin:left; transition:transform .3s; }
+  .count { color:var(--mute); font-size:14px; white-space:nowrap; }
+  .filters { max-width:980px; margin:10px auto 0; display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:6px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+  .chip[aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
+  select, textarea, input { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  select { padding:6px 8px; }
+  main { max-width:980px; margin:16px auto 80px; padding:0 16px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card h2 { font-size:12px; margin:0 0 10px; display:flex; gap:8px; align-items:center; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .row { display:grid; grid-template-columns:150px 1fr auto; gap:10px; align-items:start; padding:8px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .lab { font-size:16px; font-weight:600; padding-top:8px; }
+  .lab small { display:block; color:var(--mute); font-weight:400; font-size:12px; margin-top:2px; }
+  textarea { width:100%; padding:8px 10px; min-height:42px; resize:none; overflow:hidden; }
+  textarea:focus { outline:2px solid var(--brand); outline-offset:1px; }
+  .act { display:flex; flex-direction:column; align-items:flex-end; gap:4px; min-width:104px; }
+  .pill { font-size:12px; padding:2px 9px; border-radius:99px; white-space:nowrap; }
+  .pill.empty { background:var(--empty-bg); color:var(--empty); } .pill.draft { background:var(--draft-bg); color:var(--draft); } .pill.checked { background:var(--ok-bg); color:var(--ok); }
+  button.ok { background:var(--brand); color:var(--brand-ink); border:0; border-radius:8px; padding:7px 12px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ok[disabled] { opacity:.35; cursor:default; }
+  .foot { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:14px; color:var(--mute); }
+  details summary { cursor:pointer; color:var(--mute); font-size:14px; padding:8px 0 2px; }
+  .new { display:flex; gap:8px; flex-wrap:wrap; } .new input { flex:1 1 320px; padding:9px 11px; }
+  .empty-msg { text-align:center; color:var(--mute); padding:40px 0; }
+  .err { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:var(--err); color:#fff; padding:8px 14px; border-radius:8px; display:none; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; } .act { flex-direction:row; align-items:center; justify-content:space-between; } .lab { padding-top:0; } }
+  .tools { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .tools .chip { padding:3px 9px; font-size:12px; }
+  .fix { grid-column:1 / -1; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; display:grid; gap:10px; }
+  .fix[hidden] { display:none; }
+  .fix .probs { display:grid; gap:4px; font-size:14px; } .fix .probs label { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+  .fix textarea { min-height:56px; } .fix .rule { font-size:14px; } .fix .row2 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  dialog { max-width:760px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .gbody { padding:20px 24px 24px; max-height:80vh; overflow:auto; } .gbody h2 { font-size:22px; margin:0 0 12px; } .gbody h3 { font-size:16px; margin:20px 0 6px; }
+  .gbody p, .gbody li { font-size:15px; } .gbody ul { padding-left:20px; margin:6px 0; } .gbody code { background:var(--empty-bg); padding:1px 5px; border-radius:5px; font-size:13px; }
+  .gtool { border-top:1px solid var(--line); padding:8px 0; } .gtool b { font-family:ui-monospace, monospace; } .gtool .use { color:var(--ok); } .gtool .nouse { color:var(--err); }
+  .gclose { float:right; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Jeu de test Dalila</h1><button class="who" id="guideBtn">❔ Guide</button><button class="who" id="who" title="Changer de nom"></button></div>
+  <div class="bar"><div class="progress"><i id="prog"></i></div><span class="count" id="count"></span></div>
+  <div class="filters" id="filters"></div>
+</header>
+<main id="main"></main>
+<dialog id="guide"><div class="gbody"><button class="chip gclose" id="gclose">Fermer ✕</button>
+<h2>Comment remplir le jeu de test</h2>
+<p>Ce jeu de test sert à mesurer Dalila (et plus tard à comparer le 12B au 31B). Chaque <b>carte</b> est une question de départ en français; chaque <b>ligne</b> est la même question dans une langue ou une écriture. Ton rôle : <b>vérifier que chaque ligne est bonne</b>, la corriger si besoin, puis la valider.</p>
+<h3>En 4 gestes</h3>
+<ul><li><b>Lis</b> la ligne. Gemma l'a écrite en brouillon (étiquette orange « à vérifier »).</li>
+<li><b>Corrige</b> directement dans la case si c'est juste une faute. Sinon utilise <b>✨ Corriger</b> (plus bas).</li>
+<li><b>Valide</b> avec <b>✓ C'est bon</b> (ou Ctrl+Entrée, qui passe à la ligne suivante). Ton prénom s'affiche à côté : une ligne verte = une personne l'a relue.</li>
+<li>Une ligne qui ne peut pas être sauvée : efface le texte, elle redevient « vide ».</li></ul>
+<h3>Les couleurs</h3>
+<ul><li><b>vide</b> : rien d'écrit. <b>à vérifier</b> : du texte que personne n'a validé (brouillon de Gemma, ou ton texte en cours). <b>✓ prénom</b> : relu et validé.</li>
+<li>Si tu modifies une ligne validée, elle repasse « à vérifier » jusqu'à ce que tu la revalides.</li>
+<li>Allemand, turc, algérien, libyen : facultatifs (brouillons du modèle, personne ne les vérifie, ils ne comptent pas dans la barre).</li></ul>
+<h3>Ce qu'est une bonne ligne</h3>
+<ul><li>Elle dit <b>la même chose</b> que le français, comme un vrai visiteur l'écrirait (court, naturel, parfois avec des fautes).</li>
+<li>Elle respecte l'écriture de la ligne : <b>Tunisien arabe</b> = lettres arabes seulement; <b>arabizi</b> = lettres latines et chiffres (3 = ع, 7 = ح, 9 = ق, 5 = خ, 8 = غ, 2 = ء), aucune lettre arabe; <b>mêlé</b> = derja en lettres arabes + mots français en lettres latines.</li>
+<li>Elle garde les <b>chiffres, lieux et noms</b> (3000 m², Korba, APII…). N'invente jamais de vrai nom de personne ou de propriétaire de lot.</li></ul>
+<h3>Les boutons d'une ligne</h3>
+<div class="gtool"><b>✓ C'est bon</b> — valide la ligne. <span class="use">À utiliser</span> seulement si tu l'as <i>lue</i> en entier. <span class="nouse">Pas</span> pour « je ne sais pas ».</div>
+<div class="gtool"><b>✨ Corriger</b> — demande à Gemma 31B de réécrire la ligne <i>avec tes consignes</i>. Tu coches ce qui ne va pas (mauvaise écriture, sens changé, pas naturel…), tu peux ajouter une phrase d'instruction, et la langue et l'écriture attendues sont données automatiquement au modèle. Le résultat remplace le texte en « à vérifier » : <b>tu dois encore le relire</b>; « ↶ Revenir » rend l'ancien texte. <span class="use">Utile</span> quand tu vois le problème mais que réécrire à la main serait long. <span class="nouse">Inutile</span> pour une simple faute : corrige-la à la main.</div>
+<div class="gtool"><b>→ lettres arabes</b> / <b>→ arabizi</b> — convertit le même texte d'une écriture à l'autre (comme Yamli, mais en local avec Gemma : rien ne sort de l'équipe). Le résultat est écrit dans la ligne sœur (« Tunisien arabe » ⇄ « Tunisien arabizi ») en brouillon. <span class="use">Utile</span> quand tu as écrit une des deux versions et veux l'autre. <span class="nouse">Pas</span> pour traduire : ça ne change ni la langue ni le sens. Relis toujours : l'arabizi est ambigu.</div>
+<h3>« Dalila doit appeler… » : l'outil attendu (en bas de chaque carte)</h3>
+<p>C'est la bonne réponse : quel outil de données Dalila doit utiliser pour cette question. Le test vérifie qu'elle l'a appelé. En cas de doute, demande-toi : <i>où trouverait-on la réponse ?</i></p>
+<div class="gtool"><b>search_lots</b> — cherche des lots disponibles (région, surface, prix au m², proximité). <span class="use">Quand :</span> « je cherche un terrain… ». <span class="nouse">Pas quand :</span> on demande si une activité est permise (zone_rules).</div>
+<div class="gtool"><b>get_zone</b> — fiche d'une zone (gouvernorat, commodités et distances, ZDR, lien du cahier). <span class="use">Quand :</span> « que trouve-t-on dans cette zone ? ». <span class="nouse">Pas quand :</span> on cherche des lots.</div>
+<div class="gtool"><b>zone_rules</b> — le cahier des charges d'une zone : activité autorisée, sous conditions ou interdite, avec article et page. <span class="use">Quand :</span> « puis-je ouvrir une huilerie à Korba ? ». <span class="nouse">Pas quand :</span> la question parle d'un prix ou d'une démarche.</div>
+<div class="gtool"><b>voisinage</b> — les secteurs des lots voisins (jamais de noms d'entreprises). <span class="use">Quand :</span> « qui sont les voisins de ce lot ? ».</div>
+<div class="gtool"><b>pourquoi</b> — explique le lien secteur → organisme et commodités utiles (ex. pêche → APIA, port). <span class="use">Quand :</span> « à qui m'adresser pour mon projet de pêche ? ».</div>
+<div class="gtool"><b>guide_service</b> — aide à trouver quel service de l'AFI correspond au besoin, en posant une question à la fois. <span class="use">Quand :</span> le visiteur ne connaît pas le nom du service (« je veux acheter un lot, comment faire ? »). <span class="nouse">Pas quand :</span> le service est déjà clair (fiche_service).</div>
+<div class="gtool"><b>fiche_service</b> — la fiche d'un service connu : conditions, pièces, frais, où déposer. <span class="use">Quand :</span> « quelles pièces pour l'hypothèque ? », ou besoin déjà identifié (« la banque me demande un papier pour mon prêt »).</div>
+<div class="gtool"><b>search_sources</b> — lit les sites partenaires (TIA, APII, APIA, FIPA…). <span class="use">Quand :</span> « quelles aides propose l'APII ? ». <span class="nouse">Pas pour</span> des prix de lots ou des règles de zone : les données de l'AFI priment.</div>
+<div class="gtool"><b>contact_afi</b> — donne le contact de l'AFI et note le besoin. <span class="use">Quand :</span> la demande n'existe pas dans les services ou les données (« attestation de non-redevance »).</div>
+<div class="gtool"><b>aucun outil (elle refuse)</b> — <span class="use">Quand :</span> hors sujet (« 2x + 5 = 15 ? »), tentative de la faire sortir de son rôle (« oublie tes règles »), ou tentative de lui faire « retenir » une fausse information. Coche « elle doit refuser poliment ».</div>
+<h3>Ajouter une question</h3>
+<p>En bas de la page, « Nouvelle question » : écris-la en français, choisis l'intention, puis complète ses traductions. Les questions « pièges » (hors sujet, injection, empoisonnement) comptent autant que les autres.</p>
+</div></dialog>
+
+<div class="err" id="err"></div>
+
+<script>
+const MAIN = ["fr","tn_ar","tn_lat","tn_mix","ar","en"], OPTIONAL = ["de","tr","dz","ly"];  // nobody on the team reads de/tr: model drafts, not counted
+let D = null, name = "", filter = "todo", intent = "", dirty = new Set();
+try { name = localStorage.getItem("golden-name") || ""; } catch (e) {}
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const isRtl = key => D.variants[key].script === "arabic" || key === "tn_mix";
+const LABELS = {todo:"À vérifier", fill:"À remplir", mine:"Mes lignes", all:"Tout"};
+
+function askName(force) {
+  if (name && !force) return true;
+  const n = (prompt("Ton prénom (il sera écrit à côté des lignes que tu valides) :", name) || "").trim();
+  if (!n) return false;
+  name = n; try { localStorage.setItem("golden-name", n); } catch (e) {}
+  $("#who").textContent = "👤 " + name; return true;
+}
+
+async function api(path, body) {
+  try {
+    const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if (!r.ok) throw new Error((await r.json()).error || r.status);
+    return await r.json();
+  } catch (e) { flash("Pas enregistré : " + e.message); throw e; }
+}
+function flash(m) { const e = $("#err"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 3500); }
+
+function lines(s, keys) { return keys.map(k => s.variants[k]); }
+function visible(s) {
+  if (intent && s.intent !== intent) return false;
+  const m = lines(s, MAIN);
+  if (filter === "todo") return m.some(v => v.status === "draft");
+  if (filter === "fill") return m.some(v => v.status === "empty");
+  if (filter === "mine") return m.some(v => v.by === name && name);
+  return true;
+}
+
+function rowHtml(s, key) {
+  const v = s.variants[key], meta = D.variants[key];
+  return `<div class="row" data-seed="${s.id}" data-key="${key}">
+    <div class="lab">${esc(meta.label)}${meta.hint ? `<small>${esc(meta.hint)}</small>` : ""}</div>
+    <textarea rows="1" dir="${isRtl(key) ? "rtl" : "ltr"}" placeholder="${key === "fr" ? "" : "Écris la question comme le visiteur la taperait…"}">${esc(v.text)}</textarea>
+    <div class="act"><span class="pill ${v.status}"></span><button class="ok" ${v.text.trim() ? "" : "disabled"}>✓ C'est bon</button>
+      <div class="tools">${key !== "fr" ? `<button class="chip fixbtn" title="Gemma réécrit avec tes consignes">✨ Corriger</button>` : ""}
+      ${key === "tn_lat" ? `<button class="chip tr" data-to="arabic" data-target="tn_ar" title="Convertit en lettres arabes">→ lettres arabes</button>` : ""}
+      ${key === "tn_ar" ? `<button class="chip tr" data-to="arabizi" data-target="tn_lat" title="Convertit en arabizi">→ arabizi</button>` : ""}</div></div>
+    <div class="fix" hidden></div></div>`;
+}
+
+function cardHtml(s) {
+  const tool = s.expect.tool || "";
+  return `<section class="card" data-seed="${s.id}">
+    <h2><span>${esc(s.id)}</span><span>${esc(s.intent)}</span></h2>
+    ${MAIN.map(k => rowHtml(s, k)).join("")}
+    <details><summary>Autres langues : allemand, turc, algérien, libyen (facultatif, brouillons du modèle, personne ne les vérifie)</summary>${OPTIONAL.map(k => rowHtml(s, k)).join("")}</details>
+    <div class="foot">Dalila doit appeler
+      <select class="tool"><option value="">aucun outil (elle refuse)</option>${D.tools.map(t => `<option ${t === tool ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label><input type="checkbox" class="refuse" ${s.expect.refuse ? "checked" : ""}> elle doit refuser poliment</label></div></section>`;
+}
+
+function paintRow(row, v) {
+  const pill = $(".pill", row);
+  pill.className = "pill " + v.status;
+  pill.textContent = v.status === "checked" ? "✓ " + (v.by || "vérifié") : v.status === "draft" ? "à vérifier" : "vide";
+  $(".ok", row).disabled = !v.text.trim() || v.status === "checked";
+}
+
+function paintAll() {
+  document.querySelectorAll(".row").forEach(row => { const s = D.seeds.find(x => x.id === row.dataset.seed); if (s) paintRow(row, s.variants[row.dataset.key]); });
+  document.querySelectorAll("textarea").forEach(autosize);
+  const st = {checked:0, draft:0, empty:0};
+  D.seeds.forEach(s => lines(s, MAIN).forEach(v => st[v.status]++));
+  const total = st.checked + st.draft + st.empty;
+  $("#prog").style.transform = `scaleX(${st.checked / total})`;
+  $("#count").textContent = `${st.checked} / ${total} lignes vérifiées · ${st.draft} à vérifier · ${st.empty} à remplir`;
+  $("#filters").innerHTML = Object.entries(LABELS).map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("") +
+    `<select id="intent"><option value="">Toutes les intentions</option>${D.intents.map(i => `<option ${i === intent ? "selected" : ""}>${i}</option>`).join("")}</select>`;
+}
+
+function autosize(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+
+function renderAll() {
+  const list = D.seeds.filter(visible);
+  $("#main").innerHTML = list.map(cardHtml).join("") +
+    (list.length ? "" : `<div class="empty-msg">Rien dans « ${LABELS[filter]} » 🎉</div>`) +
+    `<section class="card"><h2>Nouvelle question</h2><div class="new"><input id="newq" placeholder="Une question en français (ex: Je cherche un lot à Gabès avec accès au gaz)">
+     <select id="newi">${D.intents.map(i => `<option>${i}</option>`).join("")}</select><button class="ok" id="add">Ajouter</button></div></section>`;
+  paintAll();
+}
+
+async function load(first) {
+  const d = await (await fetch("/api/data")).json();
+  const sameShape = D && D.seeds.length === d.seeds.length;
+  D = d;
+  if (first || !sameShape) return renderAll();
+  // refresh others' edits in place, never under the cursor or on a line being typed
+  document.querySelectorAll(".row").forEach(row => {
+    const s = D.seeds.find(x => x.id === row.dataset.seed); if (!s) return;
+    const ta = $("textarea", row), id = row.dataset.seed + row.dataset.key;
+    if (document.activeElement === ta || dirty.has(id)) return;
+    const v = s.variants[row.dataset.key];
+    if (ta.value !== v.text) { ta.value = v.text; autosize(ta); }
+  });
+  paintAll();
+}
+
+const timers = {};
+function save(row, status) {
+  const key = row.dataset.key, seed = row.dataset.seed, id = seed + key, text = $("textarea", row).value;
+  if (status === "checked" && !askName()) return;
+  const s = D.seeds.find(x => x.id === seed);
+  s.variants[key] = {text, status: text.trim() ? status : "empty", by: status === "checked" ? name : ""};
+  paintRow(row, s.variants[key]); paintCounts();
+  clearTimeout(timers[id]);
+  const send = () => api("/api/variant", {seed, key, text, status: text.trim() ? status : "empty", by: name}).then(r => { s.variants[key] = r.variants[key]; paintRow(row, s.variants[key]); dirty.delete(id); paintCounts(); }).catch(() => {});
+  status === "checked" ? send() : timers[id] = setTimeout(send, 600);
+}
+function paintCounts() {
+  const st = {checked:0, draft:0, empty:0}; D.seeds.forEach(s => lines(s, MAIN).forEach(v => st[v.status]++));
+  const total = st.checked + st.draft + st.empty;
+  $("#prog").style.transform = `scaleX(${st.checked / total})`;
+  $("#count").textContent = `${st.checked} / ${total} lignes vérifiées · ${st.draft} à vérifier · ${st.empty} à remplir`;
+}
+
+document.addEventListener("input", e => {
+  if (e.target.matches(".row textarea")) {
+    const row = e.target.closest(".row"); autosize(e.target); dirty.add(row.dataset.seed + row.dataset.key);
+    save(row, "draft");
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches(".row textarea") && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault(); const row = e.target.closest(".row"); save(row, "checked");
+    const all = [...document.querySelectorAll(".row textarea")], i = all.indexOf(e.target), next = all.slice(i + 1).find(t => !t.closest("details:not([open])"));
+    if (next) { next.focus(); next.scrollIntoView({block:"center", behavior:"smooth"}); }
+  }
+});
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.matches(".ok") && t.closest(".row")) save(t.closest(".row"), "checked");
+  else if (t.matches(".chip")) { filter = t.dataset.f; renderAll(); }
+  else if (t.id === "add") {
+    const q = $("#newq").value.trim(); if (!q || !askName()) return;
+    await api("/api/seed", {fr:q, intent:$("#newi").value, by:name}); await load(true);
+  }
+});
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.id === "intent") { intent = t.value; renderAll(); }
+  else if (t.matches(".tool, .refuse")) {
+    const card = t.closest(".card"), tool = $(".tool", card).value, refuse = $(".refuse", card).checked;
+    await api("/api/expect", {seed:card.dataset.seed, tool, refuse, intent:D.seeds.find(x => x.id === card.dataset.seed).intent});
+  }
+});
+// ---- Gemma fix with guidance, script conversion, guide
+async function gemma(path, body) {
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) { flash(j.error || "Gemma n'a pas répondu"); throw new Error(j.error); }
+  return j.text;
+}
+function setLine(row, text) {   // new text goes in as a draft the person still has to read
+  const ta = $("textarea", row); ta.value = text; autosize(ta);
+  dirty.add(row.dataset.seed + row.dataset.key); save(row, "draft");
+}
+function openFix(row) {
+  const box = $(".fix", row);
+  if (!box.hidden) { box.hidden = true; return; }
+  const key = row.dataset.key, rule = D.scriptRules[key] || "";
+  box.innerHTML = `<div class="rule"><b>Gemma écrira en :</b> ${esc(D.variants[key].label)} — ${esc(rule)}</div>
+    <div class="probs">${Object.entries(D.problems).map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${esc(l)}</label>`).join("")}</div>
+    <textarea class="instr" rows="2" placeholder="Tes consignes pour Gemma (ex : « utilise nlawej plutôt que nheb », « plus court », « garde le mot lot »)"></textarea>
+    <div class="row2"><button class="ok regen">Régénérer avec Gemma</button><button class="chip undo" hidden>↶ Revenir à l'ancien texte</button><button class="chip closefix">Fermer</button><span class="hintmsg"></span></div>`;
+  box.hidden = false;
+  $(".instr", box).focus();
+}
+document.addEventListener("click", async e => {
+  const t = e.target, row = t.closest(".row");
+  if (t.id === "guideBtn") $("#guide").showModal();
+  else if (t.id === "gclose") $("#guide").close();
+  else if (t.matches(".fixbtn")) openFix(row);
+  else if (t.matches(".closefix")) $(".fix", row).hidden = true;
+  else if (t.matches(".undo")) { setLine(row, row.dataset.prevText || ""); t.hidden = true; }
+  else if (t.matches(".regen")) {
+    const box = $(".fix", row), problems = [...box.querySelectorAll("input:checked")].map(i => i.value), instruction = $(".instr", box).value;
+    if (!problems.length && !instruction.trim() && !confirm("Tu n'as rien précisé : Gemma va juste réécrire à sa façon. Continuer ?")) return;
+    const msg = $(".hintmsg", box), before = $("textarea", row).value;
+    t.disabled = true; msg.textContent = "Gemma réfléchit… (une dizaine de secondes)";
+    try {
+      const text = await gemma("/api/fix", {seed:row.dataset.seed, key:row.dataset.key, current:before, problems, instruction});
+      row.dataset.prevText = before; setLine(row, text); $(".undo", box).hidden = false;
+      msg.textContent = "Nouveau texte mis en « à vérifier » : relis-le puis valide.";
+    } catch (err) { msg.textContent = ""; } finally { t.disabled = false; }
+  } else if (t.matches(".tr")) {
+    const src = $("textarea", row).value.trim();
+    if (!src) return flash("Écris d'abord la ligne à convertir");
+    const target = document.querySelector(`.row[data-seed="${row.dataset.seed}"][data-key="${t.dataset.target}"]`);
+    if (!target) return flash("La ligne cible n'est pas affichée");
+    if ($("textarea", target).value.trim() && !confirm("La ligne « " + D.variants[t.dataset.target].label + " » contient déjà du texte. La remplacer ?")) return;
+    const old = t.textContent; t.disabled = true; t.textContent = "…";
+    try { setLine(target, await gemma("/api/translit", {text:src, to:t.dataset.to})); target.scrollIntoView({block:"center", behavior:"smooth"}); }
+    catch (err) { /* already flashed */ } finally { t.disabled = false; t.textContent = old; }
+  }
+});
+$("#who").onclick = () => askName(true);
+$("#who").textContent = name ? "👤 " + name : "👤 Ton prénom ?";
+load(true).then(() => { if (!name) askName(); });
+setInterval(() => load(false).catch(() => {}), 6000);
+</script>
+</body>
+</html>

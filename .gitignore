@@ -28,3 +28,5 @@ front/public/tiles/
 *.db-journal
 *.db-wal
 *.db-shm
+# jury maquette: embeds AFI data, cahier quotes, logo and mascot
+prototypes/maquette/

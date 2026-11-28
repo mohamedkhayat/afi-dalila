@@ -33,7 +33,7 @@ export default function AgentPage() {
     setErr(''); setData(null)
     try {
       if (tab === 'journal') setData(await agent.journal())
-      else if (tab === 'rejetes') setData((await agent.candidates()).filter((c) => c.statut === 'rejeté'))
+      else if (tab === 'rejetes') setData(await agent.candidates())
       else if (tab === 'besoins') setData(await agent.needs())
       else if (tab === 'mal') setData(await agent.misunderstood())
       else setData({ sources: await agent.sources(), journal: await agent.sourcesJournal() })
@@ -59,12 +59,12 @@ export default function AgentPage() {
         {info && <p className="notice" role="status">{info}</p>}
         {!data && !err && <p className="muted">Chargement…</p>}
         {data && tab === 'journal' && (
-          <Table rows={data} cols={[['version', 'Version'], ['quoi', 'Ajout'], ['pourquoi', 'Pourquoi'], ['support', 'Sessions'], ['source', 'Source'], ['date', 'Date'], ['checks', 'Contrôles réussis'], ['statut', 'Statut']]}
-            action={(r) => r.statut === 'annulé' ? null : <button className="ghost" onClick={() => act(() => agent.undo(r.version), `Version ${r.version} annulée.`)}>Annuler</button>} />
+          <Table rows={data} cols={[['version', 'Version'], ['what', 'Ajout'], ['kind', 'Type'], ['why', 'Pourquoi'], ['support', 'Sessions'], ['source', 'Source'], ['date', 'Date'], ['checks', 'Contrôles réussis'], ['status', 'Statut']]}
+            action={(r) => r.status === 'publiée' && r.version != null ? <button className="ghost" onClick={() => act(() => agent.undo(r.version), `Version ${r.version} annulée.`)}>Annuler</button> : null} />
         )}
-        {data && tab === 'rejetes' && <Table rows={data} cols={[['quoi', 'Candidat'], ['type', 'Type'], ['support', 'Sessions'], ['check_echoue', 'Contrôle échoué']]} />}
-        {data && tab === 'besoins' && <Table rows={data} cols={[['besoin', 'Demande sans service ni donnée'], ['demandes', 'Fois'], ['derniere', 'Dernière']]} />}
-        {data && tab === 'mal' && <Table rows={data} cols={[['question', 'Question'], ['lang', 'Langue'], ['script', 'Écriture'], ['occurrences', 'Fois'], ['derniere', 'Dernière']]} />}
+        {data && tab === 'rejetes' && <Table rows={data} cols={[['what', 'Candidat'], ['kind', 'Type'], ['support', 'Sessions'], ['failed_check', 'Contrôle échoué'], ['detail', 'Détail'], ['date', 'Date']]} />}
+        {data && tab === 'besoins' && <Table rows={data} cols={[['besoin', 'Demande sans service ni donnée'], ['count', 'Fois'], ['last_seen', 'Dernière']]} />}
+        {data && tab === 'mal' && <Table rows={data} cols={[['question', 'Question'], ['lang', 'Langue'], ['script', 'Écriture'], ['count', 'Fois']]} />}
         {data && tab === 'sources' && (
           <>
             <form className="addsource" onSubmit={(e) => { e.preventDefault(); act(() => agent.addSource(url.trim(), nom.trim() || null), 'Source ajoutée.').then(() => { setUrl(''); setNom('') }) }}>

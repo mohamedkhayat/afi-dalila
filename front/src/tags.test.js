@@ -57,3 +57,13 @@ describe('tags with a label, as AFI writes them', () => {
     expect(parseTags('[[CHOIX:Option : A]]')[0]).toEqual({ type: 'choix', value: 'Option : A', label: null })
   })
 })
+
+describe("the Brain's tag forms", () => {
+  it('splits [[CHOIX:a|b|c]] into one choice per option', () => {
+    const p = parseTags('Pour avancer : [[CHOIX:Acheter un lot|Un document|Une enchère]]')
+    expect(p.filter((x) => x.type === 'choix').map((x) => x.value)).toEqual(['Acheter un lot', 'Un document', 'Une enchère'])
+  })
+  it('reads [[PDF:url|label]] as a link with its label', () => {
+    expect(parseTags('[[PDF:https://x.test/f.pdf|Fiche de service]]')[0]).toEqual({ type: 'pdf', value: 'https://x.test/f.pdf', label: 'Fiche de service' })
+  })
+})

@@ -11,23 +11,12 @@ def ask(client, message="bonjour", **kw):
     return client.post("/carte/chatbot", json={"message": message, "history": [], "lang": "fr", "contexte": None, **kw})
 
 
-def test_contract_shape_with_the_default_scaffolding(make_client):
+def test_contract_shape_with_the_brains_agent_and_no_model(make_client):
     r = ask(make_client(), "je cherche un terrain")
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"message", "log_id", "source", "action"}
-    assert body["log_id"] and body["message"]
-
-
-def test_canned_answer_uses_every_tag_and_every_id_is_real(make_client, conn):
-    msg = ask(make_client(), "je cherche un terrain").json()["message"]
-    kinds = {k for k, _ in TAG.findall(msg)}
-    assert kinds == {"ZONE", "LOT", "CHOIX", "PDF"}
-    for kind, val in TAG.findall(msg):
-        if kind == "ZONE":
-            assert conn.execute("SELECT 1 FROM zones WHERE zone_id = ?", (val,)).fetchone()
-        if kind == "LOT":
-            assert conn.execute("SELECT 1 FROM lots WHERE lot_id = ?", (val,)).fetchone()
+    assert body["log_id"] and body["source"] == "agent_indisponible"  # no key in tests: the designed state, never an error
 
 
 def test_message_over_500_characters_is_refused(make_client):
@@ -51,6 +40,8 @@ def test_the_agent_receives_message_history_lang_contexte(make_client):
     ctx = {"zone_id": "990001"}
     r = ask(make_client(respond=respond), "et le lot d'avant ?", history=[{"role": "user", "content": "a"}], lang="tn", contexte=ctx)
     assert r.json()["log_id"] == "abc"
+    session = seen["contexte"].pop("session_id")  # set by the server, never by the visitor
+    assert len(session) == 32
     assert seen == {"message": "et le lot d'avant ?", "history": [{"role": "user", "content": "a"}], "lang": "tn", "contexte": ctx}
 
 
@@ -88,8 +79,3 @@ def test_unavailable_answer_follows_the_language(make_client):
 
     assert "غير متاحة" in ask(make_client(respond=respond), lang="tn").json()["message"]
     assert "unavailable" in ask(make_client(respond=respond), lang="en").json()["message"]
-
-
-def test_off_topic_scaffolding_refuses_politely(make_client):
-    body = ask(make_client(), "2x + 5 = 15 ?").json()
-    assert body["source"] == "hors_perimetre" and "AFI" in body["message"]

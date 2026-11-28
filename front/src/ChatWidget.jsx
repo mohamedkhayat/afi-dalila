@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
-import { ApiError, ask, stt, tts } from './api.js'
+import { ApiError, ask, rate, stt, tts } from './api.js'
 import { t } from './i18n.js'
 import { parseBlocks, parseInline, parseTags, safeUrl } from './tags.js'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
@@ -30,7 +30,7 @@ function Inline({ text, ctx, live }) {
     if (p.type === 'choix') return <button key={i} className="chip choix" disabled={!live || ctx.busy} onClick={() => ctx.send(p.value)}>{p.value}</button>
     if (p.type === 'pdf') {
       const href = safeUrl(p.value)
-      return href ? <a key={i} className="chip pdf" href={href} target="_blank" rel="noreferrer"><span aria-hidden>📄</span>{ctx.s.pdf}</a> : null
+      return href ? <a key={i} className="chip pdf" href={href} target="_blank" rel="noreferrer"><span aria-hidden>📄</span>{p.label || ctx.s.pdf}</a> : null
     }
     return null
   })
@@ -98,7 +98,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       const r = await ask({ message, history, lang, contexte: { ...contexte, ...extraContexte } })
       const down = r.source === 'agent_indisponible'
       const id = mid()
-      setMessages((m) => [...m, { id, role: 'assistant', text: r.message, source: r.source, error: down ? 'unavailable' : null }])
+      setMessages((m) => [...m, { id, role: 'assistant', text: r.message, source: r.source, logId: r.log_id, error: down ? 'unavailable' : null }])
       if (!down) setReveal(id)
       if (r.action) onAction?.(r.action)
       if (speak && !down) say(r.message)
@@ -178,6 +178,14 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
               <Reveal text={m.text} ctx={ctx} live={m.id === lastId} onDone={() => setReveal(null)} />
             ) : (
               <Body text={m.text} ctx={ctx} live={m.id === lastId} />
+            )}
+            {m.role === 'assistant' && !m.error && m.logId && reveal !== m.id && (
+              <div className="rate" role="group" aria-label={s.rateLabel}>
+                {[[1, '👍', s.useful], [-1, '👎', s.notUnderstood]].map(([v, icon, label]) => (
+                  <button key={v} className={m.rated === v ? 'on' : ''} aria-pressed={m.rated === v} title={label} aria-label={label}
+                    onClick={() => { setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, rated: v } : y))); rate(m.logId, v).catch(() => {}) }}>{icon}</button>
+                ))}
+              </div>
             )}
           </div>
         ))}

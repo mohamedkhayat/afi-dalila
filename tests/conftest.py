@@ -5,6 +5,29 @@ from dalila import db, fixtures, tools
 from dalila.api import create_app
 
 
+@pytest.fixture(autouse=True)
+def isolated_brain(tmp_path, monkeypatch):
+    """Never the real model (no key, no fake canned stub) and never the real learning store."""
+    monkeypatch.setenv("AFI_LEARNING_DB", str(tmp_path / "learning.db"))
+    monkeypatch.delenv("AFI_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("AFI_LLM_FAKE", raising=False)
+
+
+@pytest.fixture
+def agent():
+    """`agent(steps)`: the Brain's real `respond` and loop over Product's real tools, the model replaced by a scripted
+    FakeClient (each step a Reply, or a function of the messages so far returning one)."""
+    from functools import partial
+
+    from dalila.agent import respond
+    from dalila.agent.client import FakeClient
+
+    def make(steps):
+        return partial(respond, client=FakeClient(steps))
+
+    return make
+
+
 @pytest.fixture
 def conn():
     c = db.connect(":memory:")

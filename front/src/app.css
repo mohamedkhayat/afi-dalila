@@ -89,6 +89,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .chip { display: inline-flex; align-items: center; gap: 6px; margin: 2px 3px; padding: 5px 12px; min-height: 32px; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--afi-accent); background: var(--afi-accent-50); color: var(--text); }
 .chip:hover:not(:disabled) { background: var(--afi-accent); color: #fff; }
 .chip.choix { background: transparent; }
+.rate { display: flex; gap: 2px; margin-top: 6px; }
+.rate button { border: 0; background: transparent; font-size: 15px; width: 32px; height: 32px; border-radius: 8px; opacity: .55; }
+.rate button:hover, .rate button.on { opacity: 1; background: var(--afi-brand-50); }
 .softcard { background: var(--afi-accent-50); border: 1px solid var(--afi-accent); border-radius: 12px; padding: 10px 12px; }
 .softcard p { margin: 0 0 6px; }
 .floating { position: absolute; z-index: 1200; top: calc(var(--banner-h) + 12px); left: 50%; transform: translateX(-50%); }

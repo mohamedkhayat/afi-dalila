@@ -10,8 +10,15 @@ export function parseTags(raw) {
     if (m.index > last) parts.push({ type: 'text', value: text.slice(last, m.index) })
     const type = m[1].toLowerCase()
     const raw = m[2].trim()
-    const cut = (type === 'zone' || type === 'lot') ? raw.indexOf(':') : -1
-    parts.push(cut >= 0 ? { type, value: raw.slice(0, cut).trim(), label: raw.slice(cut + 1).trim() || null } : { type, value: raw, label: null })
+    if (type === 'choix') {  // the Brain writes the options of one question in one tag: [[CHOIX:a|b|c]]
+      for (const opt of raw.split('|').map((o) => o.trim()).filter(Boolean)) parts.push({ type, value: opt, label: null })
+    } else if (type === 'pdf') {  // [[PDF:url|label]]
+      const bar = raw.indexOf('|')
+      parts.push(bar >= 0 ? { type, value: raw.slice(0, bar).trim(), label: raw.slice(bar + 1).trim() || null } : { type, value: raw, label: null })
+    } else {
+      const cut = raw.indexOf(':')
+      parts.push(cut >= 0 ? { type, value: raw.slice(0, cut).trim(), label: raw.slice(cut + 1).trim() || null } : { type, value: raw, label: null })
+    }
     last = m.index + m[0].length
   }
   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })

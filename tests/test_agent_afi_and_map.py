@@ -26,21 +26,13 @@ def test_each_route_calls_its_learning_function(make_client):
     assert calls == ["journal", ("undo", 2), "candidates", "needs", "misunderstood"]
 
 
-def test_scaffolding_has_the_contract_shapes_until_the_real_learning_is_merged(make_client):
-    c = make_client()
-    assert {"version", "quoi", "pourquoi", "support", "source", "date", "checks"} <= set(c.get("/agent/journal").json()[0])
-    assert c.get("/agent/candidates").json()[1]["check_echoue"]
-    assert c.get("/agent/misunderstood").json()[0]["lang"]
-    assert c.post("/agent/undo/1").status_code == 200
-
-
-def test_needs_scaffolding_reads_what_contact_afi_recorded(make_client, conn):
+def test_needs_page_reads_what_contact_afi_recorded(make_client, conn):
     from dalila import tools
 
     tools.contact_afi("permis de construire", "fr")
     tools.contact_afi("permis de construire", "ar")
     rows = make_client().get("/agent/needs").json()
-    assert rows[0]["besoin"] == "permis de construire" and rows[0]["demandes"] == 2
+    assert rows[0]["besoin"] == "permis de construire" and rows[0]["count"] == 2  # the Brain's needs analysis
 
 
 def test_agent_routes_need_the_token_when_one_is_configured(make_client, monkeypatch):

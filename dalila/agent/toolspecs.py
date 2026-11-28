@@ -1,0 +1,26 @@
+"""Tool schemas shown to the model: the contract table of SPEC.md. Implementations come from the registry, never from here."""
+
+
+def _t(name, desc, props=None, required=()):
+    return {"type": "function", "function": {"name": name, "description": desc,
+            "parameters": {"type": "object", "properties": props or {}, "required": list(required)}}}
+
+
+S, N = {"type": "string"}, {"type": "number"}
+
+TOOL_SPECS = [
+    _t("search_lots", "Cherche des lots disponibles de l'AFI (surface, prix au m² et total, sous-zone, ZDR). Jamais le titulaire.",
+       {"gouvernorat": S, "zone": S, "surface_min": N, "surface_max": N, "secteur": S, "near": {**S, "description": "commodité proche: port, aéroport, autoroute…"},
+        "prix_max_m2": N, "sort": {**S, "description": "prix_asc, prix_desc, surface_asc, surface_desc"}}),
+    _t("get_zone", "Gouvernorat, coordonnées, commodités et distances, services, ZDR, lien du cahier des charges d'une zone.", {"zone_id": S}, ["zone_id"]),
+    _t("zone_rules", "Une activité est-elle autorisée, sous conditions, interdite ou inconnue dans une zone ? Donne sous-zone, article, page, texte.",
+       {"zone_id": S, "activite": S}, ["zone_id", "activite"]),
+    _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
+    _t("pourquoi", "Explique le lien entre un secteur et un organisme ou des commodités utiles.", {"secteur": S, "zone_id": S}, ["secteur"]),
+    _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",
+       {"faits": {"type": "object", "description": "faits connus: objet, zdr, but…"}}, ["faits"]),
+    _t("fiche_service", "Fiche d'un service de l'AFI: conditions, étapes, pièces, frais, lieu de dépôt, lien. Refuse tant que les faits manquent.",
+       {"service": S, "faits": {"type": "object"}}, ["service", "faits"]),
+    _t("search_sources", "Passages des sites partenaires configurés (TIA, SICAD, FIPA, APII, APIA), avec lien.", {"query": S}, ["query"]),
+    _t("contact_afi", "Coordonnées de l'AFI; enregistre le besoin non couvert.", {"besoin": S}),
+]

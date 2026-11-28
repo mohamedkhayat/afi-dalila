@@ -66,9 +66,9 @@ def test_voisinage_is_by_secteur_only(conn):
 def test_zone_rules_forbidden_with_article_and_page_verbatim_when_checked(conn):
     d = shape(tools.zone_rules(KORBA, "huileries"))
     assert d["statut"] == "interdite"
-    r = d["resultats"][0]
-    assert (r["sous_zone"], r["page"], r["texte"], r["verifie"]) == ("UIb", 24, "les huileries", True)
-    assert "Article 1" in r["article"]
+    m = d["matches"][0]
+    assert (m["sous_zone"], m["page"], m["texte_verbatim"], m["verifie"]) == ("UIb", 24, "les huileries", True)
+    assert "Article 1" in m["article"]
 
 
 def test_zone_rules_understands_singular_and_allowed_elsewhere(conn):
@@ -76,21 +76,20 @@ def test_zone_rules_understands_singular_and_allowed_elsewhere(conn):
     assert shape(tools.zone_rules(SOLIMAN, "huileries"))["statut"] == "autorisée"
 
 
-def test_unverified_rule_is_never_quoted(conn):
-    d = shape(tools.zone_rules(KORBA, "établissements industriels de 1ère catégorie"))
-    assert d["statut"] == "autorisée" and d["a_verifier"] is True
-    assert d["resultats"][0]["texte"] is None
+def test_unverified_rule_is_never_quoted_verbatim(conn):
+    d = shape(tools.zone_rules(SOUSSE, "abattoirs"))
+    assert d["statut"] == "interdite" and d["matches"][0]["texte_verbatim"] is None and d["note"]
 
 
-def test_unknown_activity_is_inconnu_never_a_guess(conn):
+def test_unknown_activity_is_inconnu_with_the_contact_never_a_guess(conn):
     d = shape(tools.zone_rules(KORBA, "piscine olympique"))
-    assert d["statut"] == "inconnu" and d["resultats"] == []
+    assert d["statut"] == "inconnu" and d["matches"] == [] and d["contact"]["email"]
     assert shape(tools.zone_rules("no-zone", "huileries"))["statut"] == "inconnu"
 
 
 def test_zone_rules_filtered_by_sous_zone(conn):
     assert shape(tools.zone_rules(KORBA, "huileries", sous_zone="UIa"))["statut"] == "inconnu"
-    assert shape(tools.zone_rules(KORBA, "artisanat"))["sous_zones_autorisees"] == ["UIa"]
+    assert shape(tools.zone_rules(KORBA, "huileries", sous_zone="UIb"))["statut"] == "interdite"
 
 
 def test_every_tool_is_registered_with_the_contract_names():

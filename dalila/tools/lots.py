@@ -97,7 +97,7 @@ def get_zone(zone_id) -> dict:
     if z is None:
         z = next((r for r in c.execute("SELECT * FROM zones") if _zone_match(r, str(zone_id))), None)
     if z is None:
-        return {"data": {"erreur": "zone_introuvable", "zone_id": str(zone_id)}, "source": "dump: zones"}
+        return {"data": {"erreur": "zone_introuvable"}, "source": "dump: zones"}
     zid = z["zone_id"]
     lots = c.execute("SELECT sous_zone, COUNT(*) n FROM lots WHERE zone_id = ? AND statut = 'disponible' GROUP BY sous_zone", (zid,)).fetchall()
     return {"data": {
@@ -130,7 +130,7 @@ def voisinage(lot_id, k: int = 6) -> dict:
     c = conn()
     lot = c.execute("SELECT * FROM lots WHERE lot_id = ?", (str(lot_id),)).fetchone()
     if lot is None:
-        return {"data": {"erreur": "lot_introuvable", "lot_id": str(lot_id)}, "source": "dump: lots"}
+        return {"data": {"erreur": "lot_introuvable"}, "source": "dump: lots"}
     here = _centroid(lot["polygon"])
     others = c.execute("SELECT lot_id, secteur, polygon FROM lots WHERE zone_id = ? AND lot_id != ?", (lot["zone_id"], lot["lot_id"])).fetchall()
     if here is not None:

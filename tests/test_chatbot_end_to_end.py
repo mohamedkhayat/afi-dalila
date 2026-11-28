@@ -74,6 +74,6 @@ def test_a_detour_mid_flow_still_ends_at_the_right_fiche(make_client, scripted):
 
 def test_a_zone_rule_answer_quotes_article_page_and_text(make_client, scripted):
     respond = scripted([("zone_rules", {"zone_id": KORBA, "activite": "huileries"})],
-                       lambda res: "; ".join(f"{r['texte']} : {r['statut']} en {r['sous_zone']} ({r['article']}, p. {r['page']})" for r in res[0]["data"]["resultats"]) + f" [[ZONE:{KORBA}]]")
+                       lambda res: "; ".join(f"{r['texte_verbatim']} : {r['statut']} en {r['sous_zone']} ({r['article']}, p. {r['page']})" for r in res[0]["data"]["matches"]) + f" [[ZONE:{KORBA}]]")
     msg = ask(make_client(respond=respond), "نحب أرض باش نحل معصرة زيت قريب من نابل", lang="tn")["message"]
     assert "les huileries : interdite en UIb (Article 1 - Types d'activités interdites, p. 24)" in msg

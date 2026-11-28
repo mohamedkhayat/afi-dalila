@@ -94,12 +94,13 @@ def test_unknown_service_refused(conn):
 
 
 def test_unlisted_request_gives_contact_and_is_recorded_in_the_needs_analysis(conn):
+    from dalila import learning
+
     d = tools.contact_afi("Je veux un permis de construire pour mon usine", "fr")["data"]
     assert d["contact"]["email"] and d["besoin_enregistre"]
-    row = conn.execute("SELECT besoin, lang FROM needs").fetchone()
-    assert tuple(row) == ("Je veux un permis de construire pour mon usine", "fr")
+    assert [(n["besoin"], n["count"]) for n in learning.needs()] == [("Je veux un permis de construire pour mon usine", 1)]
     tools.contact_afi()  # a plain contact request records nothing
-    assert conn.execute("SELECT COUNT(*) FROM needs").fetchone()[0] == 1
+    assert learning.needs()[0]["count"] == 1
 
 
 def test_a_detour_mid_flow_still_ends_at_the_right_fiche(conn):

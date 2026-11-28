@@ -7,7 +7,6 @@ one node in the tree and one fiche.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,7 +65,8 @@ def guide_service(faits: dict | None = None) -> dict:
     lang = _lang(faits)
     faits, infere = _infer_region(faits)
     t = tree()
-    known = {k: faits[k] for k in t["ordre"] if faits.get(k)}
+    valid = {k: {o["valeur"] for o in q["options"]} | {s["quand"][k] for s in t["services"] if k in s["quand"]} for k, q in t["questions"].items()}
+    known = {k: faits[k] for k in t["ordre"] if faits.get(k) in valid[k]}  # only the tree's own values: nothing invented is echoed
     cands = [s for s in t["services"] if _compatible(s, known)]
     manquants: list[str] = []
     question = None
@@ -126,8 +126,9 @@ def contact_afi(besoin: str | None = None, lang: str | None = None) -> dict:
     """The AFI contact. With a `besoin` (a request no service or data answers), the need is recorded for the needs analysis (BF24)."""
     c = conn()
     if besoin and besoin.strip():
-        c.execute("INSERT INTO needs(quand, besoin, lang) VALUES (?,?,?)", (datetime.now(timezone.utc).isoformat(timespec="seconds"), besoin.strip(), lang))
-        c.commit()
+        from dalila.learning import record_need  # the Brain's needs analysis (BF24), anonymised there
+
+        record_need(besoin.strip(), lang or "")
     row = c.execute("SELECT valeur FROM config WHERE cle = 'contact'").fetchone()
     contact = json.loads(row["valeur"]) if row else {}
     return {"data": {"contact": contact, "contact_configure": bool(contact), "besoin_enregistre": bool(besoin and besoin.strip())},

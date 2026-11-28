@@ -12,7 +12,7 @@ import os
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -35,6 +35,14 @@ class ChatRequest(BaseModel):
     contexte: dict[str, Any] | None = None
 
 
+SESSION_COOKIE = "dalila_session"
+
+
+class Avis(BaseModel):
+    log_id: str = Field(min_length=1, max_length=64)
+    score: int = Field(ge=-1, le=1)  # -1 mal compris, 0 neutre, 1 utile
+
+
 class ChatResponse(BaseModel):
     message: str
     log_id: str
@@ -49,19 +57,25 @@ def unavailable(lang: str) -> dict:
     return {"message": f"{base}{' : ' + how if how else '.'}", "source": "agent_indisponible", "action": None, "log_id": uuid.uuid4().hex[:12]}
 
 
-async def _call(respond, req: ChatRequest) -> dict:
-    args = (req.message, req.history, req.lang, req.contexte)
+async def _call(respond, req: ChatRequest, contexte: dict) -> dict:
+    args = (req.message, req.history, req.lang, contexte)
     if inspect.iscoroutinefunction(respond):
         return await respond(*args)
     return await run_in_threadpool(respond, *args)
 
 
 @router.post("/carte/chatbot", response_model=ChatResponse)
-async def chatbot(req: ChatRequest, request: Request) -> ChatResponse:
+async def chatbot(req: ChatRequest, request: Request, response: Response) -> ChatResponse:
     state = request.app.state
     timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
+    # The session is the server's: learning counts distinct sessions, so a visitor must not be able to pick one.
+    session = request.cookies.get(SESSION_COOKIE) or ""
+    if not (len(session) == 32 and session.isalnum()):
+        session = uuid.uuid4().hex
+    response.set_cookie(SESSION_COOKIE, session, httponly=True, samesite="lax", max_age=60 * 60 * 24)
+    contexte = {**(req.contexte or {}), "session_id": session}
     try:
-        out = await asyncio.wait_for(_call(state.respond, req), timeout=timeout)
+        out = await asyncio.wait_for(_call(state.respond, req, contexte), timeout=timeout)
         if not isinstance(out, dict) or not str(out.get("message") or "").strip():
             raise ValueError("empty answer")
     except Exception:  # timeout, model down, bad shape: the visitor sees the designed state, never a trace
@@ -71,3 +85,15 @@ async def chatbot(req: ChatRequest, request: Request) -> ChatResponse:
     if len(state.trace) > 500:
         state.trace.pop(next(iter(state.trace)))
     return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"))
+
+
+@router.post("/carte/chatbot/avis")
+def avis(body: Avis) -> dict:
+    """The visitor rates an answer; badly rated questions feed the learning cycle (BF18)."""
+    from dalila.learning import rate
+
+    try:
+        rate(body.log_id, body.score)
+    except Exception:
+        raise HTTPException(503, "avis non enregistré")
+    return {"ok": True}
