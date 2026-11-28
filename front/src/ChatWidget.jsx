@@ -89,6 +89,10 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
   const [consentOpen, setConsentOpen] = useState(false)
   const [voiceNotice, setVoiceNotice] = useState('')
   const [speak, setSpeakState] = useState(getSpeak())
+  const [talk, setTalk] = useState(false)   // continuous voice (story 107): listen again after each answer
+  const talkRef = useRef(false)
+  const speakRef = useRef(speak)
+  speakRef.current = speak
   const log = useRef(null)
   const field = useRef(null)
   const lastAsk = useRef(null)
@@ -106,6 +110,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     lastAsk.current = { message, extraContexte }
     setMessages((m) => [...m, { id: mid(), role: 'user', text: message }])
     setBusy(true)
+    let spoken = null
     try {
       const r = await ask({ message, history, lang, contexte: { ...contexte, ...extraContexte } })
       const down = r.source === 'agent_indisponible'
@@ -113,12 +118,13 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       setMessages((m) => [...m, { id, role: 'assistant', text: r.message, source: r.source, logId: r.log_id, error: down ? 'unavailable' : null }])
       if (!down) setReveal(id)
       if (r.action) onAction?.(r.action)
-      if (speak && !down) say(r.message)
+      if (!down) spoken = r.message
     } catch (e) {
       setMessages((m) => [...m, { id: mid(), role: 'assistant', text: '', error: e instanceof ApiError && e.kind === 'network' ? 'network' : 'unavailable' }])
     } finally {
       setBusy(false)
     }
+    if (spoken && speakRef.current) await say(spoken)
   }
 
   // questions sent from the map ("ask Dalila about this lot")
@@ -137,7 +143,34 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     if (!on) stopPlayback()
   }
 
+  // Continuous voice: listen until silence, transcribe, send, let Dalila read the answer, listen again. The mic button,
+  // the reading toggle and this toggle all stay usable; any of them ends the loop cleanly.
+  async function listen() {
+    if (!talkRef.current) return
+    let rec
+    try { rec = await startRecording({ onSilence: () => turn(rec) }) } catch { setVoiceNotice(s.voiceDown); stopTalk(); return }
+    setRecording(rec); setVoiceNotice(s.listening)
+  }
+  async function turn(rec) {
+    const blob = await rec.stop()
+    setRecording(null); setVoiceNotice('')
+    if (!talkRef.current) return
+    setTranscribing(true)
+    let text = ''
+    try { text = (await stt(blob)).texte?.trim() || '' } catch { setVoiceNotice(s.voiceDown); setTranscribing(false); stopTalk(); return }
+    setTranscribing(false)
+    if (text && talkRef.current) await send(text)
+    listen()
+  }
+  function stopTalk() { talkRef.current = false; setTalk(false) }
+  async function toggleTalk() {
+    if (talk) { stopTalk(); stopPlayback(); if (recording) { await recording.stop(); setRecording(null) } setVoiceNotice(''); return }
+    if (!hasConsent()) { setConsentOpen('talk'); return }
+    talkRef.current = true; setTalk(true); listen()
+  }
+
   async function micClick() {
+    if (talk) { await toggleTalk(); return }
     if (recording) {
       const blob = await recording.stop()
       setRecording(null)
@@ -153,7 +186,9 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     try { setRecording(await startRecording()); setVoiceNotice('') } catch { setVoiceNotice(s.voiceDown) }
   }
   async function allow() {
+    const forTalk = consentOpen === 'talk'
     giveConsent(); setConsentOpen(false)
+    if (forTalk) { talkRef.current = true; setTalk(true); listen(); return }
     try { setRecording(await startRecording()) } catch { setVoiceNotice(s.voiceDown) }
   }
 
@@ -165,6 +200,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       <header className="dock-head">
         <AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="40" height="40" className="avatar" />
         <div><b>Dalila</b><span className="muted">AFI</span></div>
+        {micSupported() && <button className={`icon toggle ${talk ? 'on' : ''}`} onClick={toggleTalk} aria-pressed={talk} title={talk ? s.talkOn : s.talk} aria-label={s.talk}>🗣</button>}
         <button className={`icon toggle ${speak ? 'on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} title={speak ? s.speakOn : s.speakOff} aria-label={s.speak}>{speak ? '🔊' : '🔈'}</button>
         <button className="icon" onClick={onClose} aria-label={s.close}>×</button>
       </header>

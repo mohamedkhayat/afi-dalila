@@ -5,7 +5,7 @@ const S = {
   fr: {
     title: 'Carte des zones industrielles', agentLink: "Agent de l'AFI", askDalila: 'Demander à Dalila', open: 'Ouvrir Dalila', close: 'Fermer',
     welcome: 'Bonjour, je suis Dalila. Je vous aide à trouver un lot, vérifier ce que votre activité peut y faire et préparer vos démarches.',
-    placeholder: 'Écrivez ou dictez votre question…', send: 'Envoyer', mic: 'Dicter', micStop: 'Arrêter', speak: 'Lecture à voix haute', speakOn: 'Lecture activée', speakOff: 'Lecture désactivée',
+    placeholder: 'Écrivez ou dictez votre question…', send: 'Envoyer', mic: 'Dicter', micStop: 'Arrêter', talk: 'Conversation à la voix', talkOn: 'Conversation : Dalila vous écoute après chaque réponse', listening: 'Dalila vous écoute…', speak: 'Lecture à voix haute', speakOn: 'Lecture activée', speakOff: 'Lecture désactivée',
     thinking: 'Dalila réfléchit', unavailable: 'Dalila est momentanément indisponible.', network: 'Connexion perdue.', retry: 'Réessayer',
     voiceDown: 'La voix est indisponible, vous pouvez écrire votre question.', consentTitle: 'Utiliser le micro ?',
     consentBody: "Votre voix est transformée en texte sur nos serveurs, puis oubliée : l'audio n'est jamais conservé. Vous pouvez relire et corriger le texte avant de l'envoyer.",
@@ -21,7 +21,7 @@ const S = {
   en: {
     title: 'Industrial zones map', agentLink: 'AFI agent', askDalila: 'Ask Dalila', open: 'Open Dalila', close: 'Close',
     welcome: 'Hello, I am Dalila. I help you find a lot, check what your activity can do there and prepare your procedures.',
-    placeholder: 'Type or dictate your question…', send: 'Send', mic: 'Dictate', micStop: 'Stop', speak: 'Read aloud', speakOn: 'Reading on', speakOff: 'Reading off',
+    placeholder: 'Type or dictate your question…', send: 'Send', mic: 'Dictate', micStop: 'Stop', talk: 'Voice conversation', talkOn: 'Conversation: Dalila listens again after each answer', listening: 'Dalila is listening…', speak: 'Read aloud', speakOn: 'Reading on', speakOff: 'Reading off',
     thinking: 'Dalila is thinking', unavailable: 'Dalila is temporarily unavailable.', network: 'Connection lost.', retry: 'Try again',
     voiceDown: 'Voice is unavailable, you can type your question.', consentTitle: 'Use the microphone?',
     consentBody: 'Your voice is turned into text on our servers, then forgotten: audio is never kept. You can read and edit the text before sending it.',
@@ -37,7 +37,7 @@ const S = {
   ar: {
     title: 'خريطة المناطق الصناعية', agentLink: 'عون الوكالة', askDalila: 'اسأل دليلة', open: 'افتح دليلة', close: 'إغلاق',
     welcome: 'مرحبا، أنا دليلة. نعاونك تلقى قطعة أرض، تتأكد من نشاطك مسموح فيها وتحضّر إجراءاتك.',
-    placeholder: 'اكتب أو أملِ سؤالك…', send: 'إرسال', mic: 'إملاء', micStop: 'إيقاف', speak: 'القراءة بصوت عال', speakOn: 'القراءة مفعلة', speakOff: 'القراءة متوقفة',
+    placeholder: 'اكتب أو أملِ سؤالك…', send: 'إرسال', mic: 'إملاء', micStop: 'إيقاف', talk: 'محادثة صوتية', talkOn: 'محادثة: دليلة تسمعك بعد كل جواب', listening: 'دليلة تسمعك…', speak: 'القراءة بصوت عال', speakOn: 'القراءة مفعلة', speakOff: 'القراءة متوقفة',
     thinking: 'دليلة تفكر', unavailable: 'دليلة غير متاحة حاليا.', network: 'انقطع الاتصال.', retry: 'أعد المحاولة',
     voiceDown: 'الصوت غير متاح، يمكنك كتابة سؤالك.', consentTitle: 'استعمال الميكروفون؟',
     consentBody: 'يتحول صوتك إلى نص على خوادمنا ثم يُنسى: لا يتم الاحتفاظ بالتسجيل أبدا. يمكنك قراءة النص وتعديله قبل الإرسال.',
