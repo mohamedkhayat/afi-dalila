@@ -44,7 +44,8 @@ def build_graph(extra_labels: dict[str, list[tuple[str, str]]] | None = None) ->
     for a, b in combinations(FAMILIES, 2):
         g.add((AFI[a], OWL.disjointWith, AFI[b]))
     for prop, dom, rng in [("releveDe", "Secteur", "Organisme"), ("aBesoinDe", "Secteur", "Commodite"), ("pourSecteur", "Projet", "Secteur"),
-                           ("estDans", "Lieu", "Lieu"), ("adresseA", "Service", "Organisme"), ("concerne", "Incitation", "Organisme")]:
+                           ("estDans", "Lieu", "Lieu"), ("adresseA", "Service", "Organisme"), ("concerne", "Incitation", "Organisme"),
+                           ("passeParDemarche", "Secteur", "Demarche"), ("peutBeneficierDe", "Secteur", "Incitation")]:
         g.add((AFI[prop], RDF.type, OWL.ObjectProperty))
         g.add((AFI[prop], RDFS.domain, AFI[dom]))
         g.add((AFI[prop], RDFS.range, AFI[rng]))
@@ -66,6 +67,10 @@ def build_graph(extra_labels: dict[str, list[tuple[str, str]]] | None = None) ->
         g.add((AFI[sid], AFI.releveDe, AFI.apia if sid in D.APIA_SECTEURS else AFI.apii))
         for c in D.BESOINS.get(sid, D.DEFAULT_BESOIN):
             g.add((AFI[sid], AFI.aBesoinDe, AFI[c]))
+        for d in D.DEMARCHES:
+            g.add((AFI[sid], AFI.passeParDemarche, AFI[d]))
+        for i in D.INCITATIONS:
+            g.add((AFI[sid], AFI.peutBeneficierDe, AFI[i]))
     for pid, (sid, labels) in D.PROJETS.items():
         _add(g, pid, "Projet", labels)
         g.add((AFI[pid], AFI.pourSecteur, AFI[sid]))

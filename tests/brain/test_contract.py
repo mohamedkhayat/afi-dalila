@@ -54,7 +54,10 @@ def test_guide_projet_shape():
     from dalila.ontology import guide_projet
     g = guide_projet("huilerie", "Nabeul")
     assert set(g) == {"organismes", "commodites", "incitations", "demarches", "path"}
-    assert all(set(i) == {"label", "source"} for k in ("organismes", "commodites", "incitations", "demarches") for i in g[k])
+    assert all({"label", "source"} <= set(i) for k in ("organismes", "commodites", "incitations", "demarches") for i in g[k])
+    assert g["demarches"] and g["incitations"][0]["condition"] and g["organismes"]
+    assert guide_projet("conserverie sardine")["path"] == guide_projet("sardine")["path"] != []
+    assert guide_projet("zzz inconnu")["path"] == []
 
 
 def test_rate_stores_sign_and_anonymised_comment():

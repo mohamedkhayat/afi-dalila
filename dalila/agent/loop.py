@@ -46,8 +46,8 @@ def _wrap(name: str, res: dict) -> str:
     return f"<donnee_source>{body}</donnee_source>" if name == "search_sources" else body
 
 
-def _safe_answer(lang: str, tools: Tools) -> str:
-    text = prompts.SAFE.get(lang, prompts.SAFE["fr"])
+def _safe_answer(lang: str, tools: Tools, script: str = "") -> str:
+    text = prompts.by_script(prompts.SAFE, prompts.SAFE_ARABIZI, lang, script)
     res = _call(tools, "contact_afi", {}) if "contact_afi" in tools else None
     contact = res and " ".join(str(v) for v in guards._leaves(res.get("data"))) if res else ""
     return f"{text} : {contact}" if contact else f"{text}."
@@ -102,7 +102,7 @@ def _run(message, history, lang, contexte, client, tools):
     for _ in range(MAX_STEPS):
         r = client.chat(msgs, TOOL_SPECS)
         if isinstance(r, Unavailable):
-            return _out(prompts.UNAVAILABLE.get(lang_d, prompts.UNAVAILABLE["fr"]), "agent_indisponible", log_id, used, lang_d, script)
+            return _out(prompts.by_script(prompts.UNAVAILABLE, prompts.UNAVAILABLE_ARABIZI, lang_d, script), "agent_indisponible", log_id, used, lang_d, script)
         if r.tool_calls:
             msgs.append({"role": "assistant", "content": r.content or None, "tool_calls": [
                 {"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": json.dumps(tc["arguments"], ensure_ascii=False)}}
@@ -119,10 +119,10 @@ def _run(message, history, lang, contexte, client, tools):
             retried = True
             msgs += [{"role": "assistant", "content": r.content}, {"role": "user", "content": prompts.RETRY.format(bad=", ".join(bad))}]
             continue
-        reply = _safe_answer(lang_d, tools) if bad or not r.content.strip() else guards.guard_tags(r.content, results)
+        reply = _safe_answer(lang_d, tools, script) if bad or not r.content.strip() else guards.guard_tags(r.content, results)
         break
     if reply is None:  # ran out of steps
-        reply = _safe_answer(lang_d, tools)
+        reply = _safe_answer(lang_d, tools, script)
     return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script)
 
 

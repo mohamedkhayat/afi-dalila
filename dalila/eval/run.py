@@ -80,7 +80,7 @@ def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bo
 
 def map_context(q: dict) -> dict:
     """What the front sends when the visitor has a lot open on the map. « ce lot » questions are asked with one selected."""
-    if q["intent"] != "voisinage":
+    if q["intent"] not in ("voisinage", "fiche"):
         return {}
     from dalila import db
     row = db.connect().execute("SELECT lot_id, zone_id FROM lots WHERE secteur IS NOT NULL AND polygon IS NOT NULL GROUP BY zone_id ORDER BY COUNT(*) DESC LIMIT 1").fetchone()
