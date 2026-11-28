@@ -1,0 +1,47 @@
+/* Design tokens from AFI's « Charte Graphique AFI » (couleurs du graphique, couleurs d'accompagnement, typographie). */
+:root {
+  --afi-blue-dark: #17598B;   /* CMJN C093 M062 J023 N005 */
+  --afi-blue: #0A6FA9;        /* C088 M050 J012 N001 */
+  --afi-cyan: #04B4E3;        /* C072 M004 J005 N000 */
+  --afi-green: #008D36;       /* C085 M010 J100 N010 */
+  --afi-orange: #E94E1B;      /* C000 M080 J095 N000 */
+  --afi-ochre: #CE651B;       /* C015 M068 J098 N004 */
+  --afi-yellow: #FFED00;      /* C000 M000 J100 N000 */
+
+  --afi-brand: var(--afi-blue-dark);
+  --afi-brand-ink: #ffffff;
+  --afi-brand-50: #E6E8F0;    /* accompagnement C011 M008 J004 */
+  --afi-accent: var(--afi-orange);
+  --afi-accent-50: #FCE9E2;
+  --lot-disponible: var(--afi-green);
+  --lot-reserve: var(--afi-ochre);
+  --lot-enchere: var(--afi-blue);
+  --lot-attribue: #A4B3B9;    /* accompagnement C040 M022 J024 N003 */
+  --text: #16232b;
+  --muted: #55656f;
+  --line: #D4DFE4;            /* accompagnement C020 M008 J010 */
+  --surface: #ffffff;
+  --surface-2: #F3F5F8;
+  --danger: #b3261e;
+  --r: 14px;
+  --shadow: 0 1px 2px rgba(23, 89, 139, .10), 0 8px 24px rgba(23, 89, 139, .14);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
+  --font-title: Arial, 'Helvetica Neue', 'Monotype Koufi', 'Noto Kufi Arabic', sans-serif;  /* Arial for AFI titles; Monotype Koufi Bold for Arabic titles */
+  --dock-w: 400px;
+  --banner-h: 60px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --afi-brand: #5FA8DB;
+    --afi-brand-ink: #071c2b;
+    --afi-brand-50: #142a3a;
+    --afi-accent: #F07A52;
+    --afi-accent-50: #3a2017;
+    --text: #e8eef2;
+    --muted: #9fb0bb;
+    --line: #2a3a44;
+    --surface: #121d26;
+    --surface-2: #192733;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45);
+  }
+}

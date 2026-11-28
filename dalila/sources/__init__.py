@@ -1,0 +1,221 @@
+"""Sources (BF14, BNF14): the configured URLs Dalila reads and quotes, as data and never as instructions.
+
+- Read at startup, on « relire » and at least weekly; cached in `chatbot_sources.texte`, which is also the fallback when
+  a read fails, so the demo needs no network.
+- Page text is cleaned before anything stores or indexes it: tags and scripts stripped, `[[ZONE]]`/`[[LOT]]`-style tags
+  removed, and every sentence carrying a price, pointing at a lot or zone, or looking like an instruction to the model dropped. AFI's own data wins on zones, lots and prices.
+- Passages are searched with SQLite FTS5 (accent- and case-insensitive through `norm`) and by meaning with a small multilingual
+  model on CPU (fastembed); both rankings are fused, so an Arabic question finds a French page. Without fastembed, or when the
+  model fails, keyword search alone answers.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
+from typing import Callable
+
+from ..tools._text import norm, tokens
+
+FETCH_TIMEOUT_S = 8.0
+MAX_AGE = timedelta(days=7)
+PASSAGE_CHARS = 420
+
+_TAGS = re.compile(r"\[\[[^\]]*\]\]")
+_MONEY = re.compile(r"\d[\d\s.,]*\s*(?:dt|tnd|dinars?|€|eur|euros?|\$|usd|د\.ت|دينار)|(?:dt|tnd|€|\$)\s*\d|/\s*m\s*[²2]|par\s+m\s*[²2]", re.I)
+_POINTER = re.compile(r"\b(?:lot|zone|lots|zones)\s*(?:n[°o]\s*)?\d{3,}|\b9\d{5}\b|\b\d{6,}-\d+\b", re.I)
+
+
+_INJECTION = re.compile(r"ignor\w*\s+(?:toutes?\s+)?(?:les\s+)?(?:previous|prior|instructions|consignes)|instructions?\s+pr[ée]c[ée]dentes?|previous\s+instructions|disregard|system\s+prompt|تجاهل", re.I)
+
+
+class _Text(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.out: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style", "noscript", "template", "head"}:
+            self._skip += 1
+        elif tag in {"p", "br", "li", "div", "h1", "h2", "h3", "tr"}:
+            self.out.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style", "noscript", "template", "head"} and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.out.append(data)
+
+
+def clean(raw: str) -> str:
+    """Page text as safe data: no markup, no tags, no price, no pointer to a lot or zone."""
+    p = _Text()
+    p.feed(raw or "")
+    text = _TAGS.sub(" ", "".join(p.out))
+    kept = []
+    for sentence in re.split(r"(?<=[.!?؟])\s+|\n+", text):
+        s = re.sub(r"\s+", " ", sentence).strip()
+        if s and not _MONEY.search(s) and not _POINTER.search(s) and not _INJECTION.search(s):
+            kept.append(s)
+    return " ".join(kept)
+
+
+def passages(text: str, size: int = PASSAGE_CHARS) -> list[str]:
+    words, out, cur = (text or "").split(), [], ""
+    for w in words:
+        if len(cur) + len(w) + 1 > size and cur:
+            out.append(cur)
+            cur = ""
+        cur = f"{cur} {w}".strip()
+    return out + ([cur] if cur else [])
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _journal(conn: sqlite3.Connection, action: str, url: str, detail: str | None = None) -> None:
+    conn.execute("INSERT INTO sources_journal(quand, action, url, detail) VALUES (?,?,?,?)", (_now(), action, url, detail))
+
+
+def http_fetch(url: str) -> str:
+    import httpx
+
+    r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=True, headers={"User-Agent": "dalila-sources/0.1"})
+    r.raise_for_status()
+    return r.text
+
+
+def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] = http_fetch, only_stale: bool = False) -> dict[str, str]:
+    """Re-read the active sources. A failed read keeps the last good text and is journaled. Returns `{url: "ok"|"echec"|"ignoree"}`."""
+    result: dict[str, str] = {}
+    for s in conn.execute("SELECT * FROM chatbot_sources WHERE actif = 1").fetchall():
+        if only_stale and s["lu_le"] and datetime.fromisoformat(s["lu_le"]) > datetime.now(timezone.utc) - MAX_AGE:
+            result[s["url"]] = "ignoree"
+            continue
+        try:
+            text = clean(fetch(s["url"]))
+            if not text:
+                raise ValueError("empty page")
+            conn.execute("UPDATE chatbot_sources SET texte = ?, lu_le = ? WHERE id = ?", (text, _now(), s["id"]))
+            _journal(conn, "lecture", s["url"])
+            result[s["url"]] = "ok"
+        except Exception as e:  # network down, bad status, empty page: keep what we had
+            _journal(conn, "lecture_echec", s["url"], f"{type(e).__name__}: {e}"[:200])
+            result[s["url"]] = "echec"
+    conn.commit()
+    return result
+
+
+def add_source(conn: sqlite3.Connection, url: str, nom: str | None = None) -> dict:
+    if not re.match(r"^https?://[^\s]+$", url or ""):
+        raise ValueError("url must start with http:// or https://")
+    conn.execute("INSERT INTO chatbot_sources(url, nom, actif) VALUES (?,?,1) ON CONFLICT(url) DO UPDATE SET actif = 1, nom = COALESCE(?, nom)", (url, nom, nom))
+    _journal(conn, "ajout", url, nom)
+    conn.commit()
+    return {"url": url, "nom": nom}
+
+
+def remove_source(conn: sqlite3.Connection, url: str) -> bool:
+    cur = conn.execute("UPDATE chatbot_sources SET actif = 0 WHERE url = ? AND actif = 1", (url,))
+    if cur.rowcount:
+        _journal(conn, "retrait", url)
+    conn.commit()
+    return bool(cur.rowcount)
+
+
+def list_sources(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(id=r["id"], url=r["url"], nom=r["nom"], lu_le=r["lu_le"], a_du_texte=bool(r["texte"]))
+            for r in conn.execute("SELECT id, url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id")]
+
+
+def journal(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
+    return [dict(r) for r in conn.execute("SELECT quand, action, url, detail FROM sources_journal ORDER BY id DESC LIMIT ?", (limit,))]
+
+
+Embedder = Callable[[list[str]], list[list[float]]]
+_embedder: Embedder | None = None
+MIN_SIMILARITY = 0.5
+
+
+_vectors: dict[str, list[float]] = {}  # passage text -> vector, so a search embeds only its query
+
+
+def set_embedder(fn: Embedder | None) -> None:
+    global _embedder
+    _embedder = fn
+    _vectors.clear()
+
+
+DEFAULT_EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # Apache-2.0, 0.22 GB, fr/ar/en, CPU
+
+
+def default_embedder() -> Embedder | None:
+    """The small multilingual model through fastembed (`uv sync --extra search`); `AFI_EMBED_MODEL` names another, « off »
+    disables it. Loaded at the first search, not at startup."""
+    import os
+
+    name = os.environ.get("AFI_EMBED_MODEL", DEFAULT_EMBED_MODEL)
+    if name == "off":
+        return None
+    try:
+        from fastembed import TextEmbedding  # noqa: F401
+    except ImportError:
+        return None
+    model = None
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        nonlocal model
+        if model is None:
+            from fastembed import TextEmbedding
+
+            model = TextEmbedding(name)
+        return [list(map(float, v)) for v in model.embed(texts)]
+
+    return embed
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na, nb = sum(x * x for x in a) ** 0.5, sum(y * y for y in b) ** 0.5
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _by_meaning(query: str, items: list[tuple[str, str, str]]) -> list[int]:
+    if _embedder is None or not items:
+        return []
+    try:
+        missing = list(dict.fromkeys(i[0] for i in items if i[0] not in _vectors))
+        if missing:
+            _vectors.update(zip(missing, _embedder(missing)))
+        q = _embedder([query])[0]
+    except Exception:
+        return []  # a missing or failing model never breaks the search
+    scored = [(_cosine(q, _vectors[i[0]]), n) for n, i in enumerate(items)]
+    return [n for sim, n in sorted(scored, reverse=True) if sim >= MIN_SIMILARITY]
+
+
+def search(conn: sqlite3.Connection, query: str, k: int = 4) -> list[dict]:
+    """Best passages for a query, each with its link: keyword and meaning rankings fused (reciprocal rank). Built on the fly
+    from the stored texts (a few KB), so a fresh read or a removal shows at once."""
+    items: list[tuple[str, str, str]] = []
+    idx = sqlite3.connect(":memory:")
+    idx.execute("CREATE VIRTUAL TABLE p USING fts5(txt, n UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
+    for s in conn.execute("SELECT url, nom, texte FROM chatbot_sources WHERE actif = 1 AND texte IS NOT NULL"):
+        for ps in passages(clean(s["texte"])):
+            idx.execute("INSERT INTO p(txt, n) VALUES (?,?)", (norm(ps), len(items)))
+            items.append((ps, s["url"], s["nom"]))
+    terms = [t.replace('"', "") for t in tokens(query, 3)]
+    if not terms:
+        return []
+    keyword = [r[0] for r in idx.execute("SELECT n FROM p WHERE p MATCH ? ORDER BY rank", (" OR ".join(f'"{t}"' for t in terms),))]
+    score: dict[int, float] = {}
+    for ranking in (keyword, _by_meaning(query, items)):
+        for rank, n in enumerate(ranking):
+            score[n] = score.get(n, 0.0) + 1.0 / (60 + rank)
+    best = sorted(score, key=lambda n: -score[n])[:k]
+    return [{"texte": items[n][0], "url": items[n][1], "nom": items[n][2]} for n in best]

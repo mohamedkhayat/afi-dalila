@@ -1,0 +1,48 @@
+"""Read-only routes for the map: zones, a zone's lots drawn as polygons, one lot. No holder, no company, no person, no secteur."""
+from __future__ import annotations
+
+import json
+
+from fastapi import APIRouter, HTTPException, Request
+
+from .. import tools
+from ..tools.lots import prix_total
+
+router = APIRouter(prefix="/api")
+
+
+@router.get("/zones")
+def zones(request: Request) -> list[dict]:
+    c = tools.conn()
+    return [dict(r) for r in c.execute(
+        "SELECT z.zone_id, z.nom, z.gouvernorat, z.lat, z.lon, z.zdr, z.tuiles_demo, "
+        "(SELECT COUNT(*) FROM lots l WHERE l.zone_id = z.zone_id AND l.statut = 'disponible') AS lots_disponibles "
+        "FROM zones z WHERE z.lat BETWEEN 30 AND 37.6 AND z.lon BETWEEN 7.4 AND 11.7 ORDER BY z.nom")]  # Tunisia only
+
+
+@router.get("/zones/{zone_id}")
+def zone(zone_id: str) -> dict:
+    d = tools.get_zone(zone_id)["data"]
+    if d.get("erreur"):
+        raise HTTPException(404, "zone introuvable")
+    lots = tools.conn().execute("SELECT lot_id, numero, sous_zone, surface_m2, prix_m2, statut, polygon FROM lots WHERE zone_id = ? ORDER BY statut != 'disponible', CAST(numero AS INTEGER)", (d["zone_id"],))
+    d["lots"] = [{**{k: r[k] for k in ("lot_id", "numero", "sous_zone", "surface_m2", "prix_m2", "statut")}, "polygon": json.loads(r["polygon"]) if r["polygon"] else None} for r in lots]
+    return d
+
+
+@router.get("/lots/{lot_id}")
+def lot(lot_id: str) -> dict:
+    r = tools.conn().execute("SELECT l.lot_id, l.zone_id, l.numero, l.sous_zone, l.surface_m2, l.prix_m2, l.statut, l.polygon, z.nom AS zone, z.zdr FROM lots l JOIN zones z USING(zone_id) WHERE l.lot_id = ?", (lot_id,)).fetchone()
+    if r is None:
+        raise HTTPException(404, "lot introuvable")
+    d = dict(r)
+    d["polygon"] = json.loads(d["polygon"]) if d["polygon"] else None
+    d["zdr"] = bool(d["zdr"])
+    d["prix_total"] = prix_total(d["surface_m2"], d["prix_m2"])
+    return d
+
+
+@router.get("/contact")
+def contact() -> dict:
+    """The AFI contact for the widget's « agent indisponible » and « no lot » states. Empty when none is configured."""
+    return tools.contact_afi()["data"]["contact"]

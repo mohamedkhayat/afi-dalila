@@ -1,0 +1,5 @@
+{
+  "_comment": "Zones whose map tiles are prefetched for an offline demo (front: npm run tiles). Korba and the Nabeul zones for the derja demo, the Sousse zones for the jury's « usine dans la région de Sousse ».",
+  "zones": ["932112", "930501", "930408", "930906", "930502", "9305021", "930503", "930504", "930505", "930506", "930507", "931208",
+            "930601", "930602", "930603", "930604", "930605", "930606", "930607", "930609", "930612", "930613", "930920"]
+}

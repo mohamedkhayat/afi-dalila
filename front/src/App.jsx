@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from 'react'
+import AfiImg from './AfiImg.jsx'
+import AgentPage from './AgentPage.jsx'
+import ChatWidget from './ChatWidget.jsx'
+import MapView from './MapView.jsx'
+import ZonePanel from './ZonePanel.jsx'
+import { getContact, getLot, getZone, getZones } from './api.js'
+import { LANGS, RTL, t } from './i18n.js'
+
+const useHash = () => {
+  const [h, setH] = useState(window.location.hash)
+  useEffect(() => { const f = () => setH(window.location.hash); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }, [])
+  return h
+}
+const savedLang = () => { try { return sessionStorage.getItem('dalila.lang') || 'fr' } catch { return 'fr' } }
+
+export default function App() {
+  const hash = useHash()
+  const [lang, setLangState] = useState(savedLang())
+  const setLang = (l) => { setLangState(l); try { sessionStorage.setItem('dalila.lang', l) } catch { /* private mode */ } }
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr' }, [lang])
+  return hash.startsWith('#/agent') ? <AgentPage /> : <MapPage lang={lang} setLang={setLang} />
+}
+
+function MapPage({ lang, setLang }) {
+  const s = t(lang)
+  const [zones, setZones] = useState([])
+  const [zone, setZone] = useState(null)
+  const [lotId, setLotId] = useState(null)
+  const [focus, setFocus] = useState(null)
+  const [open, setOpen] = useState(window.matchMedia('(min-width: 960px)').matches)
+  const [outbox, setOutbox] = useState(null)
+  const [loadError, setLoadError] = useState(false)
+  const [contact, setContact] = useState(null)
+
+  useEffect(() => { getZones().then(setZones).catch(() => setLoadError(true)); getContact().then(setContact).catch(() => {}) }, [])
+
+  const openZone = useCallback(async (id, fly = true) => {
+    try {
+      const z = await getZone(id)
+      setZone(z); setLotId(null)
+      if (fly && z.lat) setFocus({ lat: z.lat, lon: z.lon, zoom: 15, key: `${id}-${Date.now()}` })
+      return z
+    } catch { return null }
+  }, [])
+
+  const openLot = useCallback(async (id) => {
+    try {
+      const l = await getLot(id)
+      const z = zone?.zone_id === l.zone_id ? zone : await openZone(l.zone_id, false)
+      setLotId(l.lot_id)
+      const poly = z?.lots.find((x) => x.lot_id === l.lot_id)?.polygon || l.polygon
+      if (poly) {
+        const lat = poly.reduce((a, p) => a + p[0], 0) / poly.length, lon = poly.reduce((a, p) => a + p[1], 0) / poly.length
+        setFocus({ lat, lon, zoom: 17, key: `${id}-${Date.now()}` })
+      }
+    } catch { /* unknown lot: nothing to open */ }
+  }, [zone, openZone])
+
+  // the action the service returns with an answer, whatever its exact shape: a zone or lot to show
+  const onAction = useCallback((a) => {
+    const lot = a.lot_id || (a.type === 'lot' && a.id)
+    const z = a.zone_id || (a.type === 'zone' && a.id)
+    if (lot) openLot(lot); else if (z) openZone(z)
+  }, [openLot, openZone])
+
+  const ask = (text, extra) => { setOpen(true); setOutbox({ text, contexte: extra, key: Date.now() }) }
+  const contexte = { zone_id: zone?.zone_id ?? null, lot_id: lotId, ui_lang: lang }
+
+  return (
+    <div className="app">
+      <header className="banner">
+        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
+        <h1>{s.title}</h1>
+        <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <a className="link" href="#/agent">{s.agentLink}</a>
+      </header>
+      <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={openZone} onLot={openLot} />
+      {loadError && <p className="softcard floating" role="alert">{s.network}</p>}
+      {zone && <ZonePanel zone={zone} lotId={lotId} lang={lang} contact={contact} onClose={() => { setZone(null); setLotId(null) }} onLot={openLot} onAsk={ask} />}
+      <button className={`fab ${open ? 'hidden' : ''}`} onClick={() => setOpen(true)} aria-label={s.open}><AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="56" height="56" className="avatar" /></button>
+      <ChatWidget lang={lang} zones={zones} contexte={contexte} onZone={openZone} onLot={openLot} onAction={onAction} outbox={outbox} open={open} onClose={() => setOpen(false)} contact={contact} />
+    </div>
+  )
+}

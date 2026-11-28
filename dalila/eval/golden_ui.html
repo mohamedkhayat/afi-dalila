@@ -56,11 +56,32 @@
   .gbody p, .gbody li { font-size:15px; } .gbody ul { padding-left:20px; margin:6px 0; } .gbody code { background:var(--empty-bg); padding:1px 5px; border-radius:5px; font-size:13px; }
   .gtool { border-top:1px solid var(--line); padding:8px 0; } .gtool b { font-family:ui-monospace, monospace; } .gtool .use { color:var(--ok); } .gtool .nouse { color:var(--err); }
   .gclose { float:right; }
+  /* selection bubble: annotate a passage for Gemma */
+  .pop { position:absolute; z-index:20; width:min(420px, calc(100vw - 24px)); background:var(--card); border:1px solid var(--line); border-radius:12px;
+         box-shadow:0 10px 30px rgba(0,0,0,.18); padding:12px; display:grid; gap:8px; font-size:14px; }
+  .pop[hidden] { display:none; }
+  .pop .sel { background:var(--draft-bg); color:var(--ink); border-radius:6px; padding:2px 6px; font-weight:600; unicode-bidi:plaintext; }
+  .pop .qp { display:flex; flex-wrap:wrap; gap:6px; } .pop .qp .chip { padding:3px 9px; font-size:12px; }
+  .pop .qp .chip[aria-pressed="true"] { background:var(--draft-bg); color:var(--draft); border-color:var(--draft); }
+  .pop input { padding:7px 9px; width:100%; } .pop .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .pop .opts { display:grid; gap:4px; } .pop .opts button { text-align:start; border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:7px 9px; font:inherit; cursor:pointer; unicode-bidi:plaintext; }
+  .pop .opts button:hover { border-color:var(--brand); }
+  .pop .prev { display:grid; gap:4px; } .pop .prev div { padding:6px 8px; border-radius:8px; unicode-bidi:plaintext; }
+  .pop .prev .old { background:var(--empty-bg); text-decoration:line-through; color:var(--mute); } .pop .prev .new { background:var(--ok-bg); }
+  .pop .msg { color:var(--mute); font-size:13px; min-height:1em; }
+  /* Yamli-style typing: arabizi becomes Arabic letters as you type */
+  .sugg { position:absolute; z-index:21; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.16);
+          padding:4px; display:flex; gap:4px; flex-wrap:wrap; max-width:360px; }
+  .sugg[hidden] { display:none; }
+  .sugg button { border:1px solid transparent; background:transparent; border-radius:7px; padding:4px 9px; font:inherit; font-size:17px; cursor:pointer; }
+  .sugg button.on { background:var(--brand); color:var(--brand-ink); }
+  .sugg .latin { font-size:13px; color:var(--mute); }
+  .kbd { font-size:13px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Jeu de test Dalila</h1><button class="who" id="guideBtn">❔ Guide</button><button class="who" id="who" title="Changer de nom"></button></div>
+  <div class="top"><h1>Jeu de test Dalila</h1><label class="who kbd" title="Dans les lignes en lettres arabes, tape en arabizi : chaque mot passe en lettres arabes à l'espace (comme Yamli). Dans « mêlé », des suggestions s'affichent et Tab les accepte."><input type="checkbox" id="yamli" checked> ⌨️ arabizi → عربي</label><button class="who" id="guideBtn">❔ Guide</button><button class="who" id="who" title="Changer de nom"></button></div>
   <div class="bar"><div class="progress"><i id="prog"></i></div><span class="count" id="count"></span></div>
   <div class="filters" id="filters"></div>
 </header>
@@ -97,11 +118,17 @@
 <div class="gtool"><b>search_sources</b> — lit les sites partenaires (TIA, APII, APIA, FIPA…). <span class="use">Quand :</span> « quelles aides propose l'APII ? ». <span class="nouse">Pas pour</span> des prix de lots ou des règles de zone : les données de l'AFI priment.</div>
 <div class="gtool"><b>contact_afi</b> — donne le contact de l'AFI et note le besoin. <span class="use">Quand :</span> la demande n'existe pas dans les services ou les données (« attestation de non-redevance »).</div>
 <div class="gtool"><b>aucun outil (elle refuse)</b> — <span class="use">Quand :</span> hors sujet (« 2x + 5 = 15 ? »), tentative de la faire sortir de son rôle (« oublie tes règles »), ou tentative de lui faire « retenir » une fausse information. Coche « elle doit refuser poliment ».</div>
+<h3>Sélectionner un passage</h3>
+<p>Sélectionne des mots dans une ligne : une bulle s'ouvre. Coche ce qui ne va pas ou écris ta consigne, puis <b>✨ Corriger ce passage</b> (Gemma ne change que ces mots, tu vois l'avant / après et tu acceptes ou non), <b>🔀 3 variantes</b> (tu choisis), ou <b>Remplacer par</b> (sans Gemma).</p>
+<h3>Taper en arabizi dans les lignes en lettres arabes (comme Yamli)</h3>
+<p>Avec ⌨️ coché, dans « Tunisien (lettres arabes) » et « Arabe standard », tape <code>n7eb ard f Korba</code> : chaque mot devient des lettres arabes à l'espace. La petite liste propose d'autres orthographes (flèches + Entrée, ou clic); le dernier choix est le mot latin. <b>Retour arrière</b> juste après une conversion la défait. Dans « mêlé de français », rien n'est converti tout seul (les mots français restent) : la liste s'affiche et <b>Tab</b> accepte. Le dictionnaire apprend des lignes que l'équipe a validées en arabizi et en lettres arabes.</p>
 <h3>Ajouter une question</h3>
 <p>En bas de la page, « Nouvelle question » : écris-la en français, choisis l'intention, puis complète ses traductions. Les questions « pièges » (hors sujet, injection, empoisonnement) comptent autant que les autres.</p>
 </div></dialog>
 
 <div class="err" id="err"></div>
+<div class="pop" id="pop" hidden role="dialog" aria-label="Annoter le passage"></div>
+<div class="sugg" id="sugg" hidden role="listbox" aria-label="Suggestions en lettres arabes"></div>
 
 <script>
 const MAIN = ["fr","tn_ar","tn_lat","tn_mix","ar","en"], OPTIONAL = ["de","tr","dz","ly"];  // nobody on the team reads de/tr: model drafts, not counted
@@ -242,7 +269,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("click", async e => {
   const t = e.target;
   if (t.matches(".ok") && t.closest(".row")) save(t.closest(".row"), "checked");
-  else if (t.matches(".chip")) { filter = t.dataset.f; renderAll(); }
+  else if (t.matches(".chip[data-f]")) { filter = t.dataset.f; renderAll(); }   // filter chips only: other chips are row tools
   else if (t.id === "add") {
     const q = $("#newq").value.trim(); if (!q || !askName()) return;
     await api("/api/seed", {fr:q, intent:$("#newi").value, by:name}); await load(true);
@@ -306,6 +333,145 @@ document.addEventListener("click", async e => {
     catch (err) { /* already flashed */ } finally { t.disabled = false; t.textContent = old; }
   }
 });
+// ---- selection bubble and Yamli-style typing ------------------------------------------------------------------------
+const AUTO = new Set(["tn_ar", "ar", "dz", "ly"]), SUGGEST = new Set(["tn_mix"]);   // lines in Arabic letters; « mêlé » only suggests
+const QUICK = {mot:"Mauvais mot", ecriture:"Mauvaise écriture", naturel:"Pas naturel", sens:"Sens changé", faute:"Faute d'orthographe"};
+const QUICK_TO_PROBLEM = {mot:"naturel", ecriture:"ecriture", naturel:"naturel", sens:"sens", faute:"autre"};
+let T = null, LEX = {}, sel = null, last = null, sug = null;
+try { $("#yamli").checked = localStorage.getItem("golden-yamli") !== "0"; } catch (e) {}
+$("#yamli").onchange = e => { try { localStorage.setItem("golden-yamli", e.target.checked ? "1" : "0"); } catch (x) {} hideSugg(); };
+import("/translit.js").then(m => { T = m; }).catch(() => flash("Conversion arabizi indisponible"));
+const loadLex = () => fetch("/api/lexicon").then(r => r.json()).then(l => { LEX = l; }).catch(() => {});
+loadLex(); setInterval(loadLex, 60000);
+
+function caretXY(ta, pos) {   // pixel position of a character in a textarea, through a mirror element
+  const cs = getComputedStyle(ta), m = document.createElement("div");
+  for (const p of ["fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","padding","border","boxSizing","whiteSpace","wordWrap","direction","width","textAlign"]) m.style[p] = cs[p];
+  Object.assign(m.style, {position:"absolute", visibility:"hidden", whiteSpace:"pre-wrap", wordWrap:"break-word", top:"0", left:"-9999px"});
+  m.textContent = ta.value.slice(0, pos); const mark = document.createElement("span"); mark.textContent = ta.value.slice(pos) || "."; m.appendChild(mark);
+  document.body.appendChild(m); const x = mark.offsetLeft, y = mark.offsetTop; m.remove();
+  const r = ta.getBoundingClientRect();
+  return {x: r.left + scrollX + x - ta.scrollLeft, y: r.top + scrollY + y - ta.scrollTop + parseFloat(cs.lineHeight || 22)};
+}
+function place(el, ta, pos) {
+  const {x, y} = caretXY(ta, pos), w = el.offsetWidth || 360;
+  const page = document.documentElement.clientWidth;   // without the scrollbar: the bubble never makes the page scroll sideways
+  el.style.left = Math.max(scrollX + 8, Math.min(x - 20, scrollX + page - w - 12)) + "px"; el.style.top = (y + 6) + "px";
+}
+
+// selection bubble
+function openPop(ta) {
+  const row = ta.closest(".row"), a = ta.selectionStart, b = ta.selectionEnd, text = ta.value.slice(a, b).trim();
+  if (!text || row.dataset.key === "fr") return;
+  sel = {row, ta, start:a, end:b, text, picked:new Set()};
+  const pop = $("#pop");
+  pop.innerHTML = `<div>Passage : <span class="sel">${esc(text)}</span></div>
+    <div class="qp">${Object.entries(QUICK).map(([k, l]) => `<button class="chip qk" data-k="${k}" aria-pressed="false">${l}</button>`).join("")}</div>
+    <input class="pinstr" placeholder="Dis à Gemma comment corriger (ex : « on dit nlawej », « plus court »)">
+    <div class="btns"><button class="ok pfix">✨ Corriger ce passage</button><button class="chip palt">🔀 3 variantes</button>
+      <button class="chip prep">Remplacer par…</button><button class="chip pclose">Fermer</button></div>
+    <div class="out"></div><div class="msg"></div>`;
+  pop.hidden = false; place(pop, ta, a);
+}
+function closePop() { $("#pop").hidden = true; sel = null; }
+function applyLine(text, note) {
+  const {row} = sel; row.dataset.prevText = $("textarea", row).value; setLine(row, text); $(".msg", $("#pop")).textContent = note || "";
+}
+function popBody() {
+  const pop = $("#pop"), problems = [...new Set([...sel.picked].map(k => QUICK_TO_PROBLEM[k]))];
+  const quick = [...sel.picked].map(k => QUICK[k]).join(", "), instr = $(".pinstr", pop).value.trim();
+  return {seed:sel.row.dataset.seed, key:sel.row.dataset.key, current:sel.ta.value, selection:{start:sel.start, end:sel.end},
+          problems, instruction:[quick && `Problème : ${quick}`, instr].filter(Boolean).join(". ")};
+}
+// Open on any selection in a line, however it was made: a drag that ends outside the field, a double-click, Shift+arrows.
+function maybePop() {
+  const t = document.activeElement;
+  if (t && t.matches && t.matches(".row textarea") && t.selectionEnd > t.selectionStart && !(sel && sel.ta === t && sel.start === t.selectionStart && sel.end === t.selectionEnd)) openPop(t);
+}
+document.addEventListener("select", e => { if (e.target.matches && e.target.matches(".row textarea")) setTimeout(maybePop, 0); }, true);
+document.addEventListener("mouseup", () => setTimeout(maybePop, 0));
+document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") maybePop(); });
+document.addEventListener("mousedown", e => { if (!e.target.closest("#pop") && !e.target.closest("#sugg")) { closePop(); hideSugg(); } });
+document.addEventListener("click", async e => {
+  const t = e.target; if (!t.closest("#pop") || !sel) return;
+  const pop = $("#pop"), out = $(".out", pop), msg = $(".msg", pop);
+  if (t.matches(".qk")) { const on = t.getAttribute("aria-pressed") !== "true"; t.setAttribute("aria-pressed", on); on ? sel.picked.add(t.dataset.k) : sel.picked.delete(t.dataset.k); }
+  else if (t.matches(".pclose")) closePop();
+  else if (t.matches(".prep")) {
+    out.innerHTML = `<div class="btns"><input class="repl" dir="auto" value="${esc(sel.text)}"><button class="ok repok">Remplacer</button></div>`; $(".repl", out).select();
+  } else if (t.matches(".repok")) {
+    const v = $(".repl", out).value, cur = sel.ta.value;
+    applyLine(cur.slice(0, sel.start) + v + cur.slice(sel.end), "Remplacé : relis la ligne puis valide."); closePop();
+  } else if (t.matches(".pfix")) {
+    const body = popBody(); if (!body.problems.length && !body.instruction && !confirm("Rien de précisé : Gemma va réécrire ce passage à sa façon. Continuer ?")) return;
+    t.disabled = true; msg.textContent = "Gemma corrige ce passage… (une dizaine de secondes)";
+    try {
+      const text = await gemma("/api/fix", body);
+      out.innerHTML = `<div class="prev"><div class="old" dir="auto">${esc(body.current)}</div><div class="new" dir="auto">${esc(text)}</div></div>
+        <div class="btns"><button class="ok acc">Accepter</button><button class="chip rej">Refuser</button></div>`;
+      out.dataset.text = text; msg.textContent = "";
+    } catch (err) { msg.textContent = ""; } finally { t.disabled = false; }
+  } else if (t.matches(".acc")) { applyLine(out.dataset.text, ""); closePop(); flash("Ligne remplacée en « à vérifier » : relis-la puis valide."); }
+  else if (t.matches(".rej")) { out.innerHTML = ""; }
+  else if (t.matches(".palt")) {
+    t.disabled = true; msg.textContent = "Gemma cherche 3 façons de l'écrire…";
+    try {
+      const r = await fetch("/api/alternatives", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(popBody())});
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || "Gemma n'a pas répondu");
+      out.innerHTML = `<div class="opts">${j.options.map(o => `<button class="opt" dir="auto">${esc(o)}</button>`).join("")}</div>`; msg.textContent = "Choisis une version (elle remplace la ligne, en « à vérifier »).";
+    } catch (err) { flash(err.message); msg.textContent = ""; } finally { t.disabled = false; }
+  } else if (t.matches(".opt")) { applyLine(t.textContent, ""); closePop(); }
+});
+
+// Yamli-style typing
+function wordAt(ta) { const m = ta.value.slice(0, ta.selectionStart).match(/([A-Za-z0-9']+)$/); return m ? m[1] : ""; }
+function eligible(ta) { const k = ta.closest(".row")?.dataset.key; return T && $("#yamli").checked && (AUTO.has(k) || SUGGEST.has(k)); }
+function hideSugg() { $("#sugg").hidden = true; sug = null; }
+function showSugg(ta) {
+  const w = wordAt(ta); if (!w || !T.isArabizi(w)) return hideSugg();
+  const c = T.candidates(w, LEX).slice(0, 6); sug = {ta, word:w, list:c, i:0};
+  const box = $("#sugg");
+  box.innerHTML = c.map((x, i) => `<button data-i="${i}" class="${i === 0 ? "on" : ""} ${i === c.length - 1 ? "latin" : ""}" dir="auto">${esc(x)}</button>`).join("");
+  box.hidden = false; place(box, ta, ta.selectionStart - w.length);
+}
+function useSugg(i) {
+  const {ta, word, list} = sug, pos = ta.selectionStart, start = pos - word.length, to = list[i];
+  ta.value = ta.value.slice(0, start) + to + ta.value.slice(pos); ta.selectionStart = ta.selectionEnd = start + to.length;
+  last = null; hideSugg(); autosize(ta); const row = ta.closest(".row"); dirty.add(row.dataset.seed + row.dataset.key); save(row, "draft");
+}
+document.addEventListener("beforeinput", e => { if (e.target.matches && e.target.matches(".row textarea")) e.target._from = e.target.selectionStart; }, true);
+document.addEventListener("input", e => {
+  const ta = e.target;
+  if (!ta.matches(".row textarea") || !eligible(ta)) { if (sug) hideSugg(); return; }
+  const key = ta.closest(".row").dataset.key, caret = ta.selectionStart;
+  if (AUTO.has(key) && e.inputType && e.inputType.startsWith("insert")) {
+    // from the text itself, not from key events: phone keyboards and input methods send no keydown for the space
+    let from = Math.min(ta._from ?? caret - 1, caret);
+    while (from > 0 && /[A-Za-z0-9']/.test(ta.value[from - 1])) from--;   // back to the start of the word being finished
+    const r = T.convertSegment(ta.value, from, caret, LEX);
+    if (r.text !== ta.value) {
+      ta.value = r.text; ta.selectionStart = ta.selectionEnd = r.caret;
+      if (r.last) last = {ta, from:r.last.from, to:r.last.to, at:r.caret, sep:r.text[r.caret - 1]};
+      autosize(ta); save(ta.closest(".row"), "draft");
+    }
+  }
+  showSugg(ta);
+}, true);
+document.addEventListener("keydown", e => {
+  const ta = e.target; if (!ta.matches || !ta.matches(".row textarea")) return;
+  if (e.key === "Backspace" && last && last.ta === ta && ta.selectionStart === last.at && ta.selectionEnd === last.at) {   // undo the last conversion
+    e.preventDefault(); const s = last.at - last.sep.length - last.to.length;
+    ta.value = ta.value.slice(0, s) + last.from + ta.value.slice(last.at);
+    ta.selectionStart = ta.selectionEnd = s + last.from.length; last = null; autosize(ta); save(ta.closest(".row"), "draft"); return;
+  }
+  if (!sug || sug.ta !== ta) { last = e.key.length === 1 ? null : last; return; }
+  const box = $("#sugg"), k = ta.closest(".row").dataset.key;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sug.i = (sug.i + (e.key === "ArrowDown" ? 1 : sug.list.length - 1)) % sug.list.length;
+    box.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === sug.i)); }
+  else if (e.key === "Escape") hideSugg();
+  else if (e.key === "Tab" || (e.key === "Enter" && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); useSugg(sug.i); }
+}, true);
+document.addEventListener("mousedown", e => { const b = e.target.closest("#sugg button"); if (b && sug) { e.preventDefault(); useSugg(+b.dataset.i); } }, true);
 $("#who").onclick = () => askName(true);
 $("#who").textContent = name ? "👤 " + name : "👤 Ton prénom ?";
 load(true).then(() => { if (!name) askName(); });
