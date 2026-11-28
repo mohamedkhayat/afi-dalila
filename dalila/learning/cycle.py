@@ -66,7 +66,7 @@ def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | Non
         return fail("source", "aucune source vérifiable (donnée AFI ou URL configurée)")
     passed.append("source")
 
-    body = (c.label + " " + c.text).translate(_ARABIC_DIGITS)
+    body = (c.label + " " + (c.text or "")).translate(_ARABIC_DIGITS)
     if FIGURE.search(body):
         return fail("no_figure", "contient un chiffre (prix, surface, délai…)")
     passed.append("no_figure")

@@ -107,3 +107,32 @@ def test_analyses_and_memory_stubs():
     assert a and set(a[0]) == {"session", "profil", "intention", "stade", "sentiment", "questions_sans_reponse", "besoin"}
     assert learning.analyse_pending() == {"analysed": 0}
     assert resume("p1") == ""
+
+
+def test_etude_analyse_is_figure_guarded_and_silent_when_unavailable():
+    from dalila.agent.client import FakeClient, Reply, Unavailable
+    from dalila.agent.etude import analyse
+    res = {"guide": {"lots": [{"surface_m2": 3000}]}}
+    assert analyse({"secteur": "mer"}, res, client=FakeClient([lambda m: Reply("Le lot de 3000 m² convient.")])) == "Le lot de 3000 m² convient."
+    assert analyse({"secteur": "mer"}, res, client=FakeClient([lambda m: Reply("Le lot de 9999 m² convient.")])) == ""
+    class Down:
+        def chat(self, *a, **k):
+            return Unavailable("x")
+    assert analyse({}, res, client=Down()) == ""
+
+
+def test_fishing_words_reach_the_sea_secteur_and_a_missing_text_no_longer_crashes():
+    from dalila.learning import Candidate
+    from dalila.learning.cycle import evaluate
+    from dalila.ontology import pourquoi
+    assert all(pourquoi(w)["data"]["secteur"] == "mer" for w in ("pêche", "poisson", "fishing", "صيد"))
+    assert evaluate(Candidate(kind="synonym", concept="lot_generique", label="9otta", text=None, source="ontologie:lot_generique"))["failed"] == "support"
+
+
+def test_engines_come_from_the_settings_page_first(monkeypatch):
+    from dalila import settings
+    from dalila.agent.client import config
+    monkeypatch.setenv("AFI_LLM_MAIN", "from-env")
+    assert config()["main"] == "from-env"
+    settings.set("llm_main", "from-settings")
+    assert config()["main"] == "from-settings"

@@ -89,6 +89,8 @@ SECTEURS_EN = {"dattes": "Dates: packing and export", "huiles": "Olive oil and v
 # project concepts: words an investor actually says, each pointing to a secteur
 PROJETS = {
     "projet_sardine": ("mer", {"fr": ["sardine", "conserverie de poisson"], "en": ["sardine", "fish cannery"], "ar": ["سردين"], "aeb": ["سردين"], "aeb-Latn": ["sardine", "sardin", "7out"], "de": ["Sardine"], "tr": ["sardalya"]}),
+    "projet_peche": ("mer", {"fr": ["pêche", "pêcheur", "poisson", "poissons", "produits de la mer"], "en": ["fishing", "fish", "seafood"], "ar": ["صيد", "الصيد البحري", "سمك", "أسماك"],
+                             "aeb": ["صيد", "حوت"], "aeb-Latn": ["peche", "7out", "se9ya"], "de": ["Fischerei", "Fisch"], "tr": ["balıkçılık", "balık"]}),
     "projet_huilerie": ("huiles", {"fr": ["huilerie", "huileries", "moulin à huile", "huile d'olive"], "en": ["oil mill", "olive oil mill"], "ar": ["معصرة زيت", "معصرة"], "aeb": ["معصرة زيت", "معصرة"], "aeb-Latn": ["ma3sra", "ma3sret zit", "zit zitoun"], "de": ["Ölmühle"], "tr": ["zeytinyağı fabrikası"]}),
     "projet_crevettes": ("mer", {"fr": ["crevettes", "aquaculture"], "en": ["shrimp", "aquaculture"], "ar": ["جمبري", "تربية الأحياء المائية"], "aeb-Latn": ["jmbri", "crevettes"], "de": ["Garnelen"], "tr": ["karides"]}),
     "projet_abattoir": ("viandes", {"fr": ["abattoir", "volaille"], "en": ["slaughterhouse", "poultry"], "ar": ["مذبح", "مسلخ"], "aeb-Latn": ["abattoir", "mad'ba7", "djej"], "de": ["Schlachthof"], "tr": ["mezbaha"]}),

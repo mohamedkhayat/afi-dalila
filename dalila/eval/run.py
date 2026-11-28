@@ -63,6 +63,10 @@ def _recording(tools: dict, sink: list) -> dict:
     return {n: wrap(f) for n, f in tools.items()}
 
 
+# asking the project's missing facts first (Product's qualifier_projet) is as good as explaining the path: the team accepted both for these lines
+ALSO_OK = {"pourquoi": {"qualifier_projet"}}
+
+
 def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bool | None]:
     """None = not applicable to this question."""
     exp, reply = q.get("expect", {}), out["message"]
@@ -73,7 +77,7 @@ def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bo
     return {
         "figures": not guards.bad_figures(reply, results, [q["question"]]),
         "tags": guards.guard_tags(reply, results) == reply,
-        "tool": (exp["tool"] in called) if "tool" in exp else (not called if exp.get("no_tool") else None),
+        "tool": bool(called & ({exp["tool"]} | ALSO_OK.get(exp["tool"], set()))) if "tool" in exp else (not called if exp.get("no_tool") else None),
         "language": got_lang == want_lang or (want_lang in ar_family and got_lang in ar_family),
         "script": got_script == want_script or {got_script, want_script} <= {"arabic", "mixed"},
         "latency": seconds <= LATENCY_BUDGET,

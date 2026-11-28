@@ -42,12 +42,24 @@ def _load_dotenv(path: str = ".env") -> None:
 _load_dotenv()
 
 
+def _setting(key: str, env: str, default: str) -> str:
+    """The settings page first (BNF10), then the environment, then the default. A broken settings store never stops the agent."""
+    try:
+        from dalila import settings
+        v = settings.get(key)
+        if v:
+            return str(v)
+    except Exception:
+        pass
+    return os.environ.get(env, default)
+
+
 def config() -> dict:
     return {
         "base_url": os.environ.get("AFI_LLM_BASE_URL", "http://100.80.43.34:8080/v1"),
         "api_key": os.environ.get("AFI_LLM_API_KEY", ""),
-        "main": os.environ.get("AFI_LLM_MAIN", "gemma4-31b"),
-        "judge": os.environ.get("AFI_LLM_JUDGE", "d1-3b"),
+        "main": _setting("llm_main", "AFI_LLM_MAIN", "gemma4-31b"),
+        "judge": _setting("llm_judge", "AFI_LLM_JUDGE", "d1-3b"),
         "fake": os.environ.get("AFI_LLM_FAKE") == "1",
         "timeout": float(os.environ.get("AFI_LLM_TIMEOUT", "35")),
     }
