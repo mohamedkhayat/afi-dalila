@@ -42,6 +42,10 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
             task.cancel()
 
     async def _reread_loop() -> None:
+        try:  # load the embedding model and index the stored pages now, so no visitor waits for it
+            await asyncio.to_thread(sources.search, tools.conn(), "amorce", 1)
+        except Exception:
+            pass
         only_stale = False  # every source at startup (SPEC « Read at startup »), then only the ones older than a week
         while True:
             try:

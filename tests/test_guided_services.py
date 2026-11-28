@@ -146,4 +146,23 @@ def test_every_question_option_and_service_name_exists_in_german_and_turkish(lan
 def test_a_link_without_scheme_becomes_a_clickable_pdf_tag(conn):
     conn.execute("UPDATE fiches SET lien = 'www.afi.example/fr/nos-services/' WHERE service = 'mainlevee'")
     d = tools.fiche_service("mainlevee")["data"]
-    assert d["lien"] == "www.afi.example/fr/nos-services/" and d["tag_pdf"] == "[[PDF:https://www.afi.example/fr/nos-services/]]"
+    assert d["lien"] == "https://www.afi.example/fr/nos-services/"  # the guard keeps a PDF tag only for an https link a tool returned
+    assert d["tag_pdf"] == "[[PDF:https://www.afi.example/fr/nos-services/]]"
+
+
+@pytest.mark.parametrize("faits,service", [
+    ({"objet": "document pour prêt bancaire"}, "attestation_insertion_hypotheque"),
+    ({"but": "la banque me demande un papier pour mon crédit"}, "attestation_insertion_hypotheque"),
+    ({"objet": "وثيقة للقرض من البنك"}, "attestation_insertion_hypotheque"),
+    ({"objet": "wra9a lel kridi mta3 el bank"}, "attestation_insertion_hypotheque"),
+    ({"objet": "j'ai remboursé mon prêt, mainlevée"}, "mainlevee"),
+    ({"objet": "participer à une enchère"}, "enchere"),
+    ({"objet": "acheter un lot", "zdr": True}, "acquisition"),
+])
+def test_facts_in_the_visitors_own_words_reach_the_service(conn, faits, service):
+    assert g(faits)["service_trouve"] == service
+
+
+def test_the_question_hands_the_model_ready_choice_labels(conn):
+    q = g({})["question_suggeree"]
+    assert q["choix"] == "Acheter un lot|Obtenir un document pour un lot que je détiens|Participer à une vente aux enchères"

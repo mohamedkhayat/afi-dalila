@@ -67,3 +67,10 @@ describe("the Brain's tag forms", () => {
     expect(parseTags('[[PDF:https://x.test/f.pdf|Fiche de service]]')[0]).toEqual({ type: 'pdf', value: 'https://x.test/f.pdf', label: 'Fiche de service' })
   })
 })
+
+describe('bold that straddles a tag', () => {
+  it('drops a ** left alone once a tag split the bold run', () => {
+    expect(parseInline('**في قليبية ')).toEqual([{ b: false, t: 'في قليبية ' }])
+    expect(parseInline(':**')).toEqual([{ b: false, t: ':' }])
+  })
+})

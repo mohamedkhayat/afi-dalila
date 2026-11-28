@@ -139,3 +139,20 @@ def test_service_startup_reads_every_source_even_fresh_ones(conn, monkeypatch):
                 break
             time.sleep(0.02)
     assert len(seen) == 6
+
+
+def test_passages_are_embedded_once_not_on_every_search(conn):
+    seen = []
+
+    def counting(texts):
+        seen.extend(texts)
+        return fake_embed(texts)
+
+    sources.set_embedder(counting)
+    try:
+        tools.search_sources("activité halieutique")
+        first = len(seen)
+        tools.search_sources("aide à l'investissement")
+        assert len(seen) - first == 1  # only the new query
+    finally:
+        sources.set_embedder(None)

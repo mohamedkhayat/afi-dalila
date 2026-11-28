@@ -11,6 +11,7 @@ def isolated_brain(tmp_path, monkeypatch):
     monkeypatch.setenv("AFI_LEARNING_DB", str(tmp_path / "learning.db"))
     monkeypatch.delenv("AFI_LLM_API_KEY", raising=False)
     monkeypatch.delenv("AFI_LLM_FAKE", raising=False)
+    monkeypatch.setenv("AFI_EMBED_MODEL", "off")  # the embedding model is tested with a fake; never downloaded by a test
 
 
 @pytest.fixture

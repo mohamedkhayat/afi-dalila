@@ -15,6 +15,8 @@ SORTS = {
     "surface_desc": lambda r: (r["surface_m2"] is None, -(r["surface_m2"] or 0)),
     "distance_asc": lambda r: (r.get("distance_km") is None, r.get("distance_km") or 0),
 }
+SORT_ALIASES = {"prix_asc": "prix_m2_asc", "prix_desc": "prix_m2_desc", "price_asc": "prix_m2_asc", "distance": "distance_asc"}  # the names the Brain shows the model
+NEAR_MAX_KM = 30.0  # « près d'un port » without a distance: a port 129 km away is not near
 NEAR_ALIASES = {
     "port": "port", "ports": "port", "ميناء": "port", "aeroport": "aeroport", "airport": "aeroport", "مطار": "aeroport",
     "autoroute": "autoroute", "highway": "autoroute", "طريق سيارة": "autoroute", "gare": "gare", "station": "gare", "محطة": "gare",
@@ -41,7 +43,7 @@ def _near(near) -> tuple[str | None, float | None]:
     else:
         t, mx = near, None
     t = NEAR_ALIASES.get(norm(t), norm(t))
-    return t, float(mx) if mx is not None else None
+    return t, float(mx) if mx is not None else NEAR_MAX_KM
 
 
 def search_lots(gouvernorat=None, zone=None, surface_min=None, surface_max=None, secteur=None, near=None,
@@ -84,9 +86,9 @@ def search_lots(gouvernorat=None, zone=None, surface_min=None, surface_max=None,
         wanted = norm(secteur)
         keep = {r["zone_id"] for r in c.execute("SELECT DISTINCT zone_id FROM lots WHERE lower(secteur) = ?", (wanted,))}
         rows = [r for r in rows if r["zone_id"] in keep]
-    key = SORTS.get(sort, SORTS["prix_m2_asc"])
-    rows.sort(key=key)
-    return {"data": {"total": len(rows), "lots": rows[: max(1, int(limit))], "tri": sort if sort in SORTS else "prix_m2_asc"},
+    sort = SORT_ALIASES.get(sort, sort) if sort in SORTS or sort in SORT_ALIASES else "prix_m2_asc"
+    rows.sort(key=SORTS[sort])
+    return {"data": {"total": len(rows), "lots": rows[: max(1, int(limit))], "tri": sort},
             "source": "dump: lots, zones, commodites"}
 
 

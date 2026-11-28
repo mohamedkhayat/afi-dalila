@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
-import { ApiError, ask, rate, stt, tts } from './api.js'
+import { ApiError, ask, getLot, rate, stt, tts } from './api.js'
 import { t } from './i18n.js'
 import { parseBlocks, parseInline, parseTags, safeUrl } from './tags.js'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const lotLabel = (id) => String(id).split('-').pop().replace(/^0+/, '') || id
+// The id in [[LOT:id]] is the database's; the visitor knows the lot by its number in the zone: fetched once per lot.
+const lotNames = new Map()
+function LotChip({ id, label, onLot, s }) {
+  const [name, setName] = useState(label || lotNames.get(id) || null)
+  useEffect(() => {
+    if (name) return
+    let live = true
+    getLot(id).then((l) => { const n = `${s.lot} ${l.numero} · ${l.zone}`; lotNames.set(id, n); if (live) setName(n) }).catch(() => {})
+    return () => { live = false }
+  }, [id])
+  return <button className="chip lot" onClick={() => onLot(id)}><span aria-hidden>▢</span>{name || s.lot}</button>
+}
 let seq = 0
 const mid = () => `m${++seq}`
 
@@ -26,7 +37,7 @@ function Inline({ text, ctx, live }) {
       const name = z?.nom || p.label
       return name ? <button key={i} className="chip zone" onClick={() => ctx.onZone(p.value)}><span aria-hidden>📍</span>{name}</button> : <span key={i}>{p.value}</span>
     }
-    if (p.type === 'lot') return <button key={i} className="chip lot" onClick={() => ctx.onLot(p.value)}><span aria-hidden>▢</span>{p.label || `${ctx.s.lot} ${lotLabel(p.value)}`}</button>
+    if (p.type === 'lot') return <LotChip key={i} id={p.value} label={p.label} onLot={ctx.onLot} s={ctx.s} />
     if (p.type === 'choix') return <button key={i} className="chip choix" disabled={!live || ctx.busy} onClick={() => ctx.send(p.value)}>{p.value}</button>
     if (p.type === 'pdf') {
       const href = safeUrl(p.value)

@@ -4,9 +4,9 @@
   a read fails, so the demo needs no network.
 - Page text is cleaned before anything stores or indexes it: tags and scripts stripped, `[[ZONE]]`/`[[LOT]]`-style tags
   removed, and every sentence carrying a price, pointing at a lot or zone, or looking like an instruction to the model dropped. AFI's own data wins on zones, lots and prices.
-- Passages are searched with SQLite FTS5 (accent- and case-insensitive through `norm`) and, when an embedder is set, by meaning
-  too; both rankings are fused. The embedder is optional (`AFI_EMBED_MODEL` with fastembed installed); without it, or when
-  it fails, keyword search alone answers.
+- Passages are searched with SQLite FTS5 (accent- and case-insensitive through `norm`) and by meaning with a small multilingual
+  model on CPU (fastembed); both rankings are fused, so an Arabic question finds a French page. Without fastembed, or when the
+  model fails, keyword search alone answers.
 """
 from __future__ import annotations
 
@@ -142,24 +142,41 @@ _embedder: Embedder | None = None
 MIN_SIMILARITY = 0.5
 
 
+_vectors: dict[str, list[float]] = {}  # passage text -> vector, so a search embeds only its query
+
+
 def set_embedder(fn: Embedder | None) -> None:
     global _embedder
     _embedder = fn
+    _vectors.clear()
+
+
+DEFAULT_EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # Apache-2.0, 0.22 GB, fr/ar/en, CPU
 
 
 def default_embedder() -> Embedder | None:
-    """A small CPU model through fastembed when `AFI_EMBED_MODEL` names one (e.g. intfloat/multilingual-e5-small)."""
+    """The small multilingual model through fastembed (`uv sync --extra search`); `AFI_EMBED_MODEL` names another, « off »
+    disables it. Loaded at the first search, not at startup."""
     import os
 
-    name = os.environ.get("AFI_EMBED_MODEL")
-    if not name:
+    name = os.environ.get("AFI_EMBED_MODEL", DEFAULT_EMBED_MODEL)
+    if name == "off":
         return None
     try:
-        from fastembed import TextEmbedding
+        from fastembed import TextEmbedding  # noqa: F401
     except ImportError:
         return None
-    model = TextEmbedding(name)
-    return lambda texts: [list(map(float, v)) for v in model.embed(texts)]
+    model = None
+
+    def embed(texts: list[str]) -> list[list[float]]:
+        nonlocal model
+        if model is None:
+            from fastembed import TextEmbedding
+
+            model = TextEmbedding(name)
+        return [list(map(float, v)) for v in model.embed(texts)]
+
+    return embed
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
@@ -172,10 +189,13 @@ def _by_meaning(query: str, items: list[tuple[str, str, str]]) -> list[int]:
     if _embedder is None or not items:
         return []
     try:
-        vecs = _embedder([query] + [i[0] for i in items])
+        missing = list(dict.fromkeys(i[0] for i in items if i[0] not in _vectors))
+        if missing:
+            _vectors.update(zip(missing, _embedder(missing)))
+        q = _embedder([query])[0]
     except Exception:
         return []  # a missing or failing model never breaks the search
-    scored = [(_cosine(vecs[0], v), n) for n, v in enumerate(vecs[1:])]
+    scored = [(_cosine(q, _vectors[i[0]]), n) for n, i in enumerate(items)]
     return [n for sim, n in sorted(scored, reverse=True) if sim >= MIN_SIMILARITY]
 
 

@@ -323,8 +323,11 @@ def import_zone_rules(conn: sqlite3.Connection, rules: list[dict], checks: dict 
         if v and v.get("texte_lu") == r["texte"]:
             texte, ok = v.get("texte") or r["texte"], True
         rows.append((str(r["zone_id"]), r.get("pdf"), r.get("page"), r.get("page_imprimee"), r.get("sous_zone"), r.get("article"), r["statut"], texte, 1 if ok else 0))
+    # rows the extraction missed (a list continued on the next page), read from the scan and added verified
+    for a in (checks or {}).get("ajouts", []):
+        rows.append((str(a["zone_id"]), a.get("pdf"), a.get("page"), a.get("page_imprimee"), a.get("sous_zone"), a.get("article"), a["statut"], a["texte"], 1))
     conn.executemany("INSERT INTO zone_rules(zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie) VALUES (?,?,?,?,?,?,?,?,?)", rows)
-    return len(rules)
+    return len(rows)
 
 
 def seed_dump(sql_path: str | Path, db_file: str | Path | None = None, zone_rules_path: Path | None = None, demo_zones_path: Path | None = None,

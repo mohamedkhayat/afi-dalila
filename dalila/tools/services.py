@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ._ctx import conn
-from ._text import DIALECTS
+from ._text import DIALECTS, norm
 
 TREE_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "services_tree.json"
 LANGS = ("fr", "en", "ar", "de", "tr")  # tn, dz, ly are answered with the Arabic labels
@@ -46,6 +46,28 @@ def _infer_region(faits: dict) -> tuple[dict, dict]:
     return faits, infere
 
 
+def _resolve(faits: dict) -> dict:
+    """Facts as the tree knows them. A value already in the tree is kept; anything else (the visitor's own words, as the model
+    passes them) is matched against each option's `mots`, over all the free text given. `zdr: true/false` gives the region."""
+    t = tree()
+    out = dict(faits)
+    text = " " + norm(" ".join(str(v) for v in faits.values() if isinstance(v, str))) + " "
+    if isinstance(faits.get("zdr"), bool) and "region" not in faits:
+        out["region"] = "zdr" if faits["zdr"] else "littoral_grand_tunis"
+    for fait, q in t["questions"].items():
+        values = {o["valeur"] for o in q["options"]} | {s["quand"][fait] for s in t["services"] if fait in s["quand"]}
+        if out.get(fait) in values:
+            continue
+        out.pop(fait, None)
+        scores = [(sum(1 for m in o.get("mots", []) if norm(m) in text), o["valeur"]) for o in q["options"]]
+        best = max(scores, default=(0, None))
+        if best[0]:
+            out[fait] = best[1]
+    if out.get("but") and "objet" not in out:
+        out["objet"] = "document"  # a purpose is only asked for a document
+    return out
+
+
 def _compatible(service: dict, faits: dict) -> bool:
     # a known fact the service does not depend on rules it out too: « prêt bancaire » is never an acquisition or an enchère
     return all(faits.get(k) is None or service["quand"].get(k) == faits[k] for k in ("objet", "but"))
@@ -55,15 +77,17 @@ def _choix(fait: str, lang: str, candidates: list[dict]) -> dict:
     q = tree()["questions"][fait]
     valid = {v for s in candidates for k, v in s["quand"].items() if k == fait}
     opts = [o for o in q["options"] if not valid or o["valeur"] in valid or fait == "region"]
-    return {"fait": fait, "texte": _label(q, lang), "options": [
-        {"valeur": o["valeur"], "label": _label(o, lang), "tag": f"[[CHOIX:{_label(o, lang)}]]"} for o in opts]}
+    labels = [_label(o, lang) for o in opts]
+    return {"fait": fait, "texte": _label(q, lang),
+            "options": [{"valeur": o["valeur"], "label": lab, "tag": f"[[CHOIX:{lab}]]"} for o, lab in zip(opts, labels)],
+            "choix": "|".join(labels)}  # write it as [[CHOIX:…]] with exactly this content: one button per label
 
 
 def guide_service(faits: dict | None = None) -> dict:
     """Services still possible, facts still missing, and a suggested next question with `[[CHOIX:…]]` options (BF22)."""
     faits = dict(faits or {})
     lang = _lang(faits)
-    faits, infere = _infer_region(faits)
+    faits, infere = _infer_region(_resolve(faits))
     t = tree()
     valid = {k: {o["valeur"] for o in q["options"]} | {s["quand"][k] for s in t["services"] if k in s["quand"]} for k, q in t["questions"].items()}
     known = {k: faits[k] for k in t["ordre"] if faits.get(k) in valid[k]}  # only the tree's own values: nothing invented is echoed
@@ -94,7 +118,7 @@ def fiche_service(service: str, faits: dict | None = None) -> dict:
     """The fiche of a service, quoted verbatim (conditions, étapes, pièces, frais, lieu, lien). Refuses until the tree's distinguishing facts are known."""
     faits = dict(faits or {})
     lang = _lang(faits)
-    faits, infere = _infer_region(faits)
+    faits, infere = _infer_region(_resolve(faits))
     node = next((s for s in tree()["services"] if s["id"] == service), None)
     if node is None:
         return {"data": {"refus": True, "raison": "service_inconnu", "services": [s["id"] for s in tree()["services"]]}, "source": "arbre des services"}
@@ -111,7 +135,7 @@ def fiche_service(service: str, faits: dict | None = None) -> dict:
     return {"data": {
         "refus": False, "service": service, "nom": _label(node["nom"], lang), "variante": variante or None, "faits_infere": infere,
         "conditions": f["conditions"], "etapes": f["etapes"], "pieces": f["pieces"], "frais": f["frais"], "lieu": f["lieu"],
-        "lien": f["lien"], "tag_pdf": f"[[PDF:{href(f['lien'])}]]" if f["lien"] else None, "verifie": bool(f["verifie"]),
+        "lien": href(f["lien"]), "tag_pdf": f"[[PDF:{href(f['lien'])}]]" if f["lien"] else None, "verifie": bool(f["verifie"]),
     }, "source": f["source"]}
 
 

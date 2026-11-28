@@ -28,10 +28,9 @@ def test_search_lots_by_gouvernorat_surface_and_price(conn):
 
 def test_one_sentence_is_enough_for_a_lot_near_a_port_the_cheapest(conn):
     d = shape(tools.search_lots(surface_min=3000, near="port", sort="prix_m2_asc"))
-    assert d["lots"][0]["lot_id"] == f"{SOLIMAN}-02" and d["lots"][0]["distance_km"] == 38  # cheapest with a port commodité
+    assert d["lots"][0]["lot_id"] == f"{KORBA}-02" and d["lots"][0]["distance_km"] == 6  # cheapest within 30 km of a port
     near = shape(tools.search_lots(surface_min=3000, near={"type": "port", "max_km": 10}, sort="prix_m2_asc"))
     assert {l["zone_id"] for l in near["lots"]} == {SFAX, SOUSSE, KORBA}
-
 
 def test_search_lots_sorts_and_understands_arabic_and_accents(conn):
     d = shape(tools.search_lots(near="ميناء", sort="distance_asc"))
@@ -113,3 +112,11 @@ def test_no_holder_anywhere_in_the_database(conn):
 def test_inconnu_carries_the_afi_contact(conn):
     d = shape(tools.zone_rules(KORBA, "piscine olympique"))
     assert d["statut"] == "inconnu" and d["contact"]["email"] == "contact@afi.example"
+
+
+def test_near_a_port_means_near_by_default_and_the_brains_sort_names_work(conn):
+    d = shape(tools.search_lots(surface_min=3000, near="port", sort="prix_asc"))
+    assert d["lots"] and all(l["distance_km"] <= 30 for l in d["lots"])  # Soliman's port at 38 km is not « près d'un port »
+    assert d["tri"] == "prix_m2_asc"
+    assert shape(tools.search_lots(sort="prix_desc"))["tri"] == "prix_m2_desc"
+    assert shape(tools.search_lots(near={"type": "port", "max_km": 50}, surface_min=3000))["total"] > d["total"]

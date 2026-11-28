@@ -80,5 +80,6 @@ export function parseInline(text) {
     last = m.index + m[0].length
   }
   if (last < text.length) out.push({ b: false, t: text.slice(last) })
-  return out
+  // a tag inside **…** splits the run: the lone ** left on either side is markup, not text
+  return out.map((r) => (r.b ? r : { b: false, t: r.t.replace(/\*\*/g, '') })).filter((r) => r.t)
 }

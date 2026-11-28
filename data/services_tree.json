@@ -1,5 +1,5 @@
 {
-  "_comment": "Decision tree of the AFI's services, hand-written from connaissances 13-26 (SPEC « Guided services »). Structure only: the fiche text lives in the fiches table, copied verbatim and checked by a person. To add a service: one node in `services` (and its fiche). Nothing else changes.",
+  "_comment": "Decision tree of the AFI's services, hand-written from connaissances 13-26 (SPEC « Guided services »). Structure only: the fiche text lives in the fiches table, copied verbatim and checked by a person. To add a service: one node in `services` (and its fiche). Nothing else changes. Each option's `mots` let a fact given in the visitor's own words (fr, ar, arabizi) reach the tree's value.",
   "version": 1,
   "ordre": [
     "objet",
@@ -18,7 +18,24 @@
           "en": "Buy a lot",
           "ar": "شراء قطعة أرض",
           "de": "Ein Grundstück kaufen",
-          "tr": "Bir parsel satın almak"
+          "tr": "Bir parsel satın almak",
+          "mots": [
+            "acheter",
+            "achat",
+            "acquerir",
+            "acquisition",
+            "reserver",
+            "buy",
+            "kaufen",
+            "satin",
+            "شراء",
+            "نشري",
+            "نشريو",
+            "nechri",
+            "nechriw",
+            "ncheri",
+            "acheté"
+          ]
         },
         {
           "valeur": "document",
@@ -26,7 +43,22 @@
           "en": "Get a document for a lot I already hold",
           "ar": "الحصول على وثيقة لقطعة أرض أملكها",
           "de": "Ein Dokument für mein Grundstück erhalten",
-          "tr": "Sahip olduğum parsel için belge almak"
+          "tr": "Sahip olduğum parsel için belge almak",
+          "mots": [
+            "document",
+            "papier",
+            "attestation",
+            "certificat",
+            "wra9a",
+            "war9a",
+            "wraka",
+            "وثيقة",
+            "ورقة",
+            "شهادة",
+            "paper",
+            "copie",
+            "mainlevee"
+          ]
         },
         {
           "valeur": "enchere",
@@ -34,7 +66,16 @@
           "en": "Take part in an auction",
           "ar": "المشاركة في بيع بالمزاد العلني",
           "de": "An einer Versteigerung teilnehmen",
-          "tr": "Bir açık artırmaya katılmak"
+          "tr": "Bir açık artırmaya katılmak",
+          "mots": [
+            "enchere",
+            "encheres",
+            "adjudication",
+            "auction",
+            "مزاد",
+            "mzed",
+            "mazad"
+          ]
         }
       ],
       "de": "Was möchten Sie tun?",
@@ -51,7 +92,22 @@
           "en": "A bank loan",
           "ar": "قرض بنكي",
           "de": "Ein Bankkredit",
-          "tr": "Banka kredisi"
+          "tr": "Banka kredisi",
+          "mots": [
+            "pret",
+            "credit",
+            "kridi",
+            "credi",
+            "banque",
+            "bancaire",
+            "bank",
+            "hypotheque",
+            "قرض",
+            "كريدي",
+            "بنك",
+            "البنك",
+            "رهن"
+          ]
         },
         {
           "valeur": "pret_rembourse",
@@ -59,7 +115,18 @@
           "en": "A repaid loan",
           "ar": "قرض تم تسديده",
           "de": "Ein zurückgezahlter Kredit",
-          "tr": "Geri ödenmiş kredi"
+          "tr": "Geri ödenmiş kredi",
+          "mots": [
+            "rembourse",
+            "remboursement",
+            "mainlevee",
+            "solde",
+            "sallekt",
+            "khallast",
+            "خلصت",
+            "سددت",
+            "رفع اليد"
+          ]
         },
         {
           "valeur": "titre_foncier_separe",
@@ -67,7 +134,15 @@
           "en": "A separate land title",
           "ar": "رسم عقاري مستقل",
           "de": "Ein eigener Grundbuchtitel",
-          "tr": "Ayrı tapu"
+          "tr": "Ayrı tapu",
+          "mots": [
+            "titre foncier",
+            "titre separe",
+            "precision",
+            "acte definitif",
+            "رسم عقاري",
+            "titre"
+          ]
         },
         {
           "valeur": "revente_leasing",
@@ -75,7 +150,14 @@
           "en": "Resell through leasing",
           "ar": "إعادة البيع عن طريق الإيجار المالي",
           "de": "Weiterverkauf über Leasing",
-          "tr": "Leasing yoluyla yeniden satış"
+          "tr": "Leasing yoluyla yeniden satış",
+          "mots": [
+            "leasing",
+            "revente",
+            "revendre",
+            "ليزينغ",
+            "إيجار مالي"
+          ]
         },
         {
           "valeur": "statut_terrain",
@@ -83,7 +165,14 @@
           "en": "Prove the land's status",
           "ar": "إثبات الوضعية العقارية للأرض",
           "de": "Den Status des Grundstücks nachweisen",
-          "tr": "Arazinin durumunu kanıtlamak"
+          "tr": "Arazinin durumunu kanıtlamak",
+          "mots": [
+            "situation fonciere",
+            "statut du terrain",
+            "statut",
+            "وضعية عقارية",
+            "الوضعية العقارية"
+          ]
         },
         {
           "valeur": "copie",
@@ -91,7 +180,14 @@
           "en": "A certified copy",
           "ar": "نسخة مطابقة للأصل",
           "de": "Eine beglaubigte Kopie",
-          "tr": "Onaylı suret"
+          "tr": "Onaylı suret",
+          "mots": [
+            "copie conforme",
+            "copie",
+            "duplicata",
+            "نسخة مطابقة",
+            "نسخة"
+          ]
         }
       ],
       "de": "Wofür brauchen Sie das Dokument?",
@@ -108,7 +204,13 @@
           "en": "ZDR",
           "ar": "منطقة تنمية جهوية",
           "de": "ZDR",
-          "tr": "ZDR (bölgesel kalkınma)"
+          "tr": "ZDR (bölgesel kalkınma)",
+          "mots": [
+            "zdr",
+            "developpement regional",
+            "تنمية جهوية",
+            "interieur"
+          ]
         },
         {
           "valeur": "littoral_grand_tunis",
@@ -116,7 +218,14 @@
           "en": "Coast / Greater Tunis",
           "ar": "الساحل / تونس الكبرى",
           "de": "Küste / Großraum Tunis",
-          "tr": "Kıyı / Büyük Tunus"
+          "tr": "Kıyı / Büyük Tunus",
+          "mots": [
+            "littoral",
+            "grand tunis",
+            "cote",
+            "الساحل",
+            "تونس الكبرى"
+          ]
         }
       ],
       "de": "Liegt das Grundstück in einer regionalen Entwicklungszone (ZDR) oder an der Küste / im Großraum Tunis?",

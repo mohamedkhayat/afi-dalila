@@ -182,3 +182,14 @@ def test_a_verification_for_a_rule_that_changed_since_is_not_applied(tmp_path):
     checks = {"verifications": [{"zone_id": "880001", "page": 10, "article": "Article 7", "texte_lu": "une gêne", "par": "x"}]}
     seed.import_zone_rules(conn, rules, checks)
     assert conn.execute("SELECT verifie FROM zone_rules").fetchone()[0] == 0
+
+
+def test_a_rule_the_extraction_missed_can_be_added_verified_beside_the_brains_file():
+    conn = db.connect(":memory:")
+    db.init_schema(conn)
+    rules = [{"zone_id": "880001", "page": 27, "sous_zone": "UIb", "article": "Article 2", "statut": "sous_conditions", "texte": "catégories", "verifie": False}]
+    checks = {"ajouts": [{"zone_id": "880001", "pdf": "x.pdf", "page": 27, "page_imprimee": "26", "sous_zone": "UIb", "article": "Article 1",
+                          "statut": "interdite", "texte": "les centrales à béton, tannerie et huileries.", "par": "x"}]}
+    assert seed.import_zone_rules(conn, rules, checks) == 2
+    got = conn.execute("SELECT statut, texte, verifie FROM zone_rules WHERE article = 'Article 1'").fetchone()
+    assert tuple(got) == ("interdite", "les centrales à béton, tannerie et huileries.", 1)
