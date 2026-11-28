@@ -2553,28 +2553,28 @@
    "variants": {
     "fr": {
      "text": "Je recherche un terrain industriel près de Sousse, quel est le prix ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "tn_ar": {
      "text": "نلوج على أرض صناعية قريب من سوسة، قداش السوم؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "tn_lat": {
-     "text": "nlawej 3la terrain industriel 7da Sousse, 9adeh es-som ?",
-     "status": "draft",
-     "by": ""
+     "text": "nlawej 3la terrain industriel 7tha Sousse, 9adeh es-som ?",
+     "status": "checked",
+     "by": "kousay"
     },
     "tn_mix": {
      "text": "نلوج على lot industriel قريب من Sousse, قداش السوم؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "ar": {
      "text": "أبحث عن قطعة أرض صناعية بالقرب من Sousse، ما هو السعر؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "en": {
      "text": "I am looking for an industrial plot near Sousse, what is the price?",
@@ -2612,33 +2612,33 @@
    "variants": {
     "fr": {
      "text": "Je cherche un terrain pour une usine à Sfax, combien cela coûte-t-il ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "tn_ar": {
      "text": "نحب أرض باش نعمل معمل في صفاقس، قداش سومها؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "kousay"
     },
     "tn_lat": {
      "text": "nlawej 3la terrain l usine f Sfax, b 9adeh?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_mix": {
      "text": "نلوج على lot باش نعمل usine في Sfax, قداش سومو؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "ar": {
      "text": "أبحث عن أرض لمصنع في Sfax، كم تكلفتها؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "en": {
      "text": "I'm looking for land for a factory in Sfax, how much does it cost?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "de": {
      "text": "Ich suche ein Grundstück für eine Fabrik in Sfax, wie viel kostet es?",
@@ -2671,33 +2671,33 @@
    "variants": {
     "fr": {
      "text": "Je cherche un terrain à Sfax pour installer une usine, quel est le prix ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_ar": {
      "text": "نحب أرض في صفاقس باش نحل معمل، قداش السوم؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_lat": {
      "text": "Nlawaj 3ala terrain f Sfax bech na3mel usine, 9adeh el soum?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_mix": {
      "text": "نلوج على lot في Sfax باش نصب usine، قداش السوم؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "ar": {
      "text": "أبحث عن قطعة أرض في صفاقس لإقامة مصنع، ما هو السعر؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "en": {
      "text": "I'm looking for a plot of land in Sfax to set up a factory, what is the price?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "de": {
      "text": "Ich suche ein Grundstück in Sfax für eine Fabrik, wie hoch ist der Preis?",
@@ -2730,23 +2730,23 @@
    "variants": {
     "fr": {
      "text": "Je recherche un terrain pour installer une usine à Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_ar": {
      "text": "نحب أرض باش نحل معمل في صفاقس.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_lat": {
      "text": "nlawaj 3la terrain bech na3mel usine f Sfax",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_mix": {
      "text": "نلوج على lot باش نعمل usine في Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "ar": {
      "text": "أريد قطعة أرض لإقامة مصنع في صفاقس",
@@ -2755,8 +2755,8 @@
     },
     "en": {
      "text": "I am looking for a plot of land to set up a factory in Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "de": {
      "text": "Ich suche ein Grundstück in Sfax, um eine Fabrik zu errichten.",
@@ -2766,65 +2766,6 @@
     "tr": {
      "text": "Sfax'ta bir fabrika kurmak için arazi arıyorum.",
      "status": "draft",
-     "by": ""
-    },
-    "dz": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "ly": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    }
-   }
-  },
-  {
-   "id": "g018",
-   "intent": "zone_rules",
-   "expect": {
-    "tool": "zone_rules"
-   },
-   "variants": {
-    "fr": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "tn_ar": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "tn_lat": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "tn_mix": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "ar": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "en": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "de": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "tr": {
-     "text": "",
-     "status": "empty",
      "by": ""
     },
     "dz": {
@@ -2907,13 +2848,13 @@
    "variants": {
     "fr": {
      "text": "Je voudrais un terrain à Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_ar": {
      "text": "نحب أرض في صفاقس",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_lat": {
      "text": "n7eb terrain f Sfax",
@@ -2922,18 +2863,18 @@
     },
     "tn_mix": {
      "text": "نحب lot في Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "ar": {
      "text": "أود الحصول على قطعة أرض في صفاقس.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "en": {
      "text": "I would like a plot of land in Sfax.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "de": {
      "text": "Ich hätte gerne ein Grundstück in Sfax.",
@@ -2976,8 +2917,8 @@
     },
     "tn_lat": {
      "text": "3andi projet sardine",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_mix": {
      "text": "عندي projet متاع sardines.",
@@ -3025,13 +2966,13 @@
    "variants": {
     "fr": {
      "text": "Et le lot précédent, qui sont ses voisins ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_ar": {
      "text": "واللو اللي قبل، شكون جيرانو؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_lat": {
      "text": "w el lot elli 9bal, chkoun jiranou ?",
@@ -3040,18 +2981,18 @@
     },
     "tn_mix": {
      "text": "و الـ lot اللي فات، شكون جيرانو؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "ar": {
      "text": "والقطعة السابقة، من هم جيرانها؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "en": {
      "text": "And the previous lot, who are its neighbors?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "de": {
      "text": "Und das vorherige Grundstück, wer sind seine Nachbarn?",

@@ -145,3 +145,14 @@ def test_data_endpoint_gives_the_editor_its_script_rules_and_problem_list(ed):
     d = json.load(urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/data"))
     srv.shutdown()
     assert "LATINES" in d["scriptRules"]["tn_lat"] and "ecriture" in d["problems"]
+
+
+def test_an_empty_card_can_be_deleted_but_not_one_with_checked_work(ed):
+    s = ed.add_seed("Question de test", "lot_search", "Aya")
+    ed.set_variant(s["id"], "fr", "", "draft", "")            # the card is now completely empty
+    assert ed.delete_seed(s["id"]) == {"deleted": s["id"]} and s["id"] not in {x["id"] for x in ed.load()["seeds"]}
+    assert s["id"] not in {q["id"] for q in lines(ed)}
+    keep = ed.load()["seeds"][0]["id"]
+    with pytest.raises(ValueError):
+        ed.delete_seed(keep)                                   # its French line is checked
+    assert keep in {x["id"] for x in ed.load()["seeds"]}

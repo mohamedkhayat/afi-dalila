@@ -137,6 +137,18 @@ def set_expect(sid: str, tool: str | None, refuse: bool, intent: str) -> dict:
         return s
 
 
+def delete_seed(sid: str) -> dict:
+    """Remove a whole card. Refused while any line on it was checked by a person: that work is not thrown away by a click."""
+    with LOCK:
+        data = load()
+        s = _seed(data, sid)
+        if any(v["status"] == "checked" for v in s["variants"].values()):
+            raise ValueError("this card has lines a person checked; clear them first")
+        data["seeds"].remove(s)
+        save(data)
+        return {"deleted": sid}
+
+
 def add_seed(fr: str, intent: str, by: str) -> dict:
     with LOCK:
         data = load()
@@ -247,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                     msgs = gd.translit_messages(body["text"], body["to"])
                 r = gd.ask_model(model_client(), msgs, gpu_check)
                 return self._send(200 if "text" in r else 503, json.dumps(r, ensure_ascii=False).encode())
+            elif self.path == "/api/seed-delete":
+                r = delete_seed(body["seed"])
             elif self.path == "/api/seed":
                 r = add_seed(body["fr"], body.get("intent", ""), body.get("by", ""))
             else:
