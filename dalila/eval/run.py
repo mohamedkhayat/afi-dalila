@@ -27,15 +27,19 @@ LATENCY_BUDGET = 35.0  # BNF2, p95
 GOLDEN = Path(__file__).resolve().parents[2] / "tests" / "golden" / "golden.jsonl"
 
 
+FLOWS = GOLDEN.with_name("flows.jsonl")  # the qualification, study and request flows (v2): kept apart so the team's editor never rewrites them
+
+
 def load(path: Path = GOLDEN) -> list[dict]:
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    paths = [path] + ([FLOWS] if path == GOLDEN and FLOWS.exists() else [])
+    return [json.loads(l) for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
     """True only if the main model (and at most the judge) is loaded: anything else, nothing, or no answer is « busy ».
 
     llama-swap unloads an idle model after its ttl, so « nothing loaded » is common. AFI_GPU_ALLOW_COLD=1 (the GPU's owner says so) lets the
-    first request load the main model; anything else loaded still counts as busy.
+    first request load the main model (and swap out its no-think variant); anything else loaded still counts as busy.
     """
     cfg = cfg or config()
     try:
@@ -46,6 +50,8 @@ def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
         return False, f"no answer from /running ({type(e).__name__})"
     if not names and os.environ.get("AFI_GPU_ALLOW_COLD") == "1":
         return True, "nothing loaded, cold start allowed"
+    if os.environ.get("AFI_GPU_ALLOW_COLD") == "1" and names <= {cfg["main"] + "-no-think", cfg["judge"]}:
+        return True, "only the no-think variant of the main model is loaded: the first request swaps it out (owner allowed it)"
     if cfg["main"] not in names or names - {cfg["main"], cfg["judge"]}:
         return False, f"loaded: {sorted(n for n in names if n) or 'nothing'}"
     return True, "ok"
@@ -61,6 +67,10 @@ def _recording(tools: dict, sink: list) -> dict:
     return {n: wrap(f) for n, f in tools.items()}
 
 
+# asking the project's missing facts first (Product's qualifier_projet) is as good as explaining the path: the team accepted both for these lines
+ALSO_OK = {"pourquoi": {"qualifier_projet"}}
+
+
 def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bool | None]:
     """None = not applicable to this question."""
     exp, reply = q.get("expect", {}), out["message"]
@@ -71,7 +81,7 @@ def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bo
     return {
         "figures": not guards.bad_figures(reply, results, [q["question"]]),
         "tags": guards.guard_tags(reply, results) == reply,
-        "tool": (exp["tool"] in called) if "tool" in exp else (not called if exp.get("no_tool") else None),
+        "tool": bool(called & ({exp["tool"]} | ALSO_OK.get(exp["tool"], set()))) if "tool" in exp else (not called if exp.get("no_tool") else None),
         "language": got_lang == want_lang or (want_lang in ar_family and got_lang in ar_family),
         "script": got_script == want_script or {got_script, want_script} <= {"arabic", "mixed"},
         "latency": seconds <= LATENCY_BUDGET,

@@ -36,6 +36,7 @@ class ChatRequest(BaseModel):
 
 
 SESSION_COOKIE = "dalila_session"
+SERVER_KEYS = ("session_id", "promoteur_id")
 
 
 class Avis(BaseModel):
@@ -88,7 +89,9 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
     if not (len(session) == 32 and session.isalnum()):
         session = uuid.uuid4().hex
     response.set_cookie(SESSION_COOKIE, session, httponly=True, samesite="lax", max_age=60 * 60 * 24)
-    contexte = {**(req.contexte or {}), "session_id": session}
+    # session_id and promoteur_id belong to the server: the browser's copy is dropped. The promoteur id (memory across conversations) is set here
+    # from the signed-in session when the promoteur login exists, never from the request body.
+    contexte = {**{k: v for k, v in (req.contexte or {}).items() if k not in SERVER_KEYS}, "session_id": session}
     try:
         out = await asyncio.wait_for(_call(state.respond, req, contexte), timeout=timeout)
         if not isinstance(out, dict) or not str(out.get("message") or "").strip():

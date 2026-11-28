@@ -90,3 +90,14 @@ def test_the_verified_korba_text_reaches_the_model_and_unverified_text_is_never_
                      lambda m: Reply(" | ".join(f"{x['sous_zone']}: {x['texte_verbatim']}" for x in last_tool(m)["data"]["matches"]))])
     msg = ask(make_client(respond=respond), "huileries à Korba ?")["message"]
     assert "UIb: les huileries" in msg
+
+
+def test_a_browser_cannot_choose_the_promoteur_whose_memory_the_agent_reads(make_client):
+    seen = []
+
+    def spy(message, history, lang, contexte):
+        seen.append(dict(contexte or {}))
+        return {"message": "Bonjour.", "source": "", "action": None, "log_id": "l1", "tool_calls": [], "lang_detected": "fr", "script": "latin"}
+
+    ask(make_client(respond=spy), "bonjour", contexte={"promoteur_id": "someone-else", "session_id": "forged", "zone_id": "Z1"})
+    assert "promoteur_id" not in seen[0] and seen[0]["zone_id"] == "Z1" and seen[0]["session_id"] != "forged"

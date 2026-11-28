@@ -20,14 +20,18 @@ Si le visiteur corrige une valeur, refais la recherche. Si on te demande un tabl
 pose au plus une question à la fois."""
 
 
-def system_prompt(lang: str, script: str, contexte: dict | None, knowledge: str = "", concepts: str = "") -> str:
-    parts = [SYSTEM, reply_rule(lang, script)]
+def system_prompt(lang: str, script: str, contexte: dict | None, knowledge: str = "", concepts: str = "", memoire: str = "") -> str:
+    parts = [SYSTEM]
     if concepts:
         parts.append("Concepts de l'ontologie reconnus dans la question (id: libellé): " + concepts)
     if contexte:
-        parts.append("Contexte de la carte (ce que le visiteur regarde): " + json.dumps(contexte, ensure_ascii=False))
+        shown = {k: v for k, v in contexte.items() if k not in ("session_id", "promoteur_id")}  # identifiers of the visitor never reach the model
+        parts.append("Contexte de la carte (ce que le visiteur regarde): " + json.dumps(shown, ensure_ascii=False))
+    if memoire:
+        parts.append(memoire)
     if knowledge:
         parts.append(knowledge)
+    parts.append("Langue de ta réponse, quelle que soit la langue de ce prompt: " + reply_rule(lang, script))  # last: the model weighs the end of the prompt most
     return "\n\n".join(parts)
 
 
@@ -53,9 +57,10 @@ SAFE = {
 }
 SAFE["tn"] = SAFE["dz"] = SAFE["ly"] = SAFE["ar"]
 
-# the asker writes arabizi: answer in arabizi too (the script check, and the asker, expect the same letters back)
-UNAVAILABLE_ARABIZI = "Dalila mouch mawjouda tawa. 3awed ba3d chwaya wala ittasel bel wakala."
-SAFE_ARABIZI = "Ma n7ebch na3tik raqm ma n9drech nthabet menou. Ittasel bel wakala"
+# the asker writes arabizi: answer in arabizi too (the script check, and the asker, expect the same letters back); no digit-letters (3, 7, 9):
+# the figure guard reads them as figures
+UNAVAILABLE_ARABIZI = "Dalila mouch mawjouda tawa. Aawed baad chwaya wala ittasel bel wakala."
+SAFE_ARABIZI = "Ma nheb-ch naati raqm ma nnajem-ch nthabet menou tawa. Ittasel bel wakala"
 
 
 def by_script(table: dict, arabizi: str, lang: str, script: str) -> str:

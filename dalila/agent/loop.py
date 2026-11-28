@@ -6,7 +6,7 @@ import json
 import uuid
 from typing import Callable
 
-from dalila.agent import guards, prompts
+from dalila.agent import guards, memory, prompts
 from dalila.agent.client import Client, Reply, Unavailable
 from dalila.agent.lang import detect
 from dalila.agent.toolspecs import TOOL_SPECS
@@ -70,7 +70,7 @@ def _knowledge(message: str) -> tuple[str, str]:
 def _log(log_id, contexte, lang, script, message, understood):
     try:
         from dalila.learning import store
-        store.log_turn(log_id, (contexte or {}).get("session_id", ""), lang, script, message, understood)
+        store.log_turn(log_id, (contexte or {}).get("session_id", ""), lang, script, message, understood, (contexte or {}).get("promoteur_id"))
     except Exception:
         pass
 
@@ -90,10 +90,11 @@ def _run(message, history, lang, contexte, client, tools):
         lang_d, script = detect(last)
     log_id = uuid.uuid4().hex
     knowledge, concepts = _knowledge(message)
-    msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge, concepts)}]
+    memoire = memory.resume((contexte or {}).get("promoteur_id"))
+    msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge, concepts, memoire)}]
     msgs += [{"role": h["role"], "content": h["content"]} for h in history if h.get("role") in ("user", "assistant") and h.get("content")]
     msgs.append({"role": "user", "content": message})
-    visitor = [message] + [h["content"] for h in history if h.get("role") == "user" and h.get("content")]
+    visitor = [message, memoire] + [h["content"] for h in history if h.get("role") == "user" and h.get("content")]
 
     results: list[dict] = []
     used: list[dict] = []

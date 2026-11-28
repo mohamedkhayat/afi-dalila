@@ -70,3 +70,11 @@ def test_gpu_busy_unless_only_the_main_model_is_loaded(monkeypatch):
 def test_runner_refuses_to_call_a_busy_gpu(monkeypatch, capsys):
     monkeypatch.setattr(run, "gpu_free", lambda: (False, "loaded: ['other']"))
     assert run.main([]) == 2 and "busy" in capsys.readouterr().err
+
+
+def test_the_flow_lines_are_loaded_and_kept_out_of_training():
+    from dalila.eval import leakage, run
+    flows = [q for q in run.load() if q["intent"] in ("qualification", "etude", "demande")]
+    assert len(flows) == 24 and {q["lang"] for q in flows} == {"fr", "en", "de", "tr", "ar", "tn"}
+    assert {q["expect"]["tool"] for q in flows} == {"qualifier_projet", "etude_projet", "preparer_demande"}
+    assert all(q["question"] in leakage.golden_texts() for q in flows)

@@ -98,3 +98,11 @@ def test_canned_texts_follow_the_askers_script():
         assert prompts.by_script(table, arabizi, "tn", "arabizi") == arabizi
         assert prompts.by_script(table, arabizi, "tn", "arabic") == table["tn"]
         assert prompts.by_script(table, arabizi, "fr", "latin") == table["fr"]
+
+
+def test_arabizi_canned_texts_have_no_figure_and_read_as_arabizi():
+    from dalila.agent import guards, prompts
+    from dalila.agent.lang import detect
+    for t in (prompts.UNAVAILABLE_ARABIZI, prompts.SAFE_ARABIZI):
+        assert guards.bad_figures(t, [], ["x"]) == []
+        assert detect(t) == ("tn", "arabizi")
