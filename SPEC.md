@@ -115,7 +115,7 @@ A thin map with Dalila at its centre, which has to look and feel good: the jury 
 The 23 cahiers des charges are scans. `gemma4-31b-no-think` read every page (818) and copied, word for word, the passages about activities.
 
 - **Scripts (committed):** `scripts/cahiers/extract.py` (resumable; key from `AFI_LLM_API_KEY`), `prompt.txt` and `consolidate.py`, with a test of the sous-zone parsing.
-- **Outputs (gitignored, `data/afi/`):** they quote AFI files, so they follow the same rule as the files. The teammate gets them by hand, like the dump.
+- **Outputs (gitignored, `data/afi/`):** they quote AFI files, so they follow the same rule as the files. The teammate copies them with `scp` over SSH from the lead's computer, like the dump (README, « Getting the sensitive files »).
   - `cahiers_extraits.jsonl`: the raw page reads.
   - `zone_rules.json`: 410 rows `{zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie}`. `zone_id` is the PDF's prefix, the same id as in `lots_kml`. 251 rows have a sous-zone (UIa, UIb, UVa, Ucv, NAs, or « zone A–D » in older cahiers).
   - `zone_rules_review.md`: the same rows per PDF, for a person to check.
