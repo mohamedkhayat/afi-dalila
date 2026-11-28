@@ -172,3 +172,19 @@ The decision tree guides Dalila; it does not script her.
   3. about 2k pairs from `Syrinesmati/tunisian-question-response-dataset` (CC-BY-4.0), filtered by the 31B, for general derja fluency. Other open sources if needed: `linagora/Tunisian_Derja_Dataset` (CC-BY-SA), `tunis-ai/tunisian-msa-parallel-corpus` (CC-BY), `abdouuu/tunisian_chatbot_data` (Apache-2.0).
 - **Format:** chat JSONL `{messages, tools}` with tool calls, the same shape as Project 2's traces (its SPEC module 25), so one training script reads both.
 - **GPU:** generation shares the 31B with both teams' development, one request at a time, and pauses when anyone needs the model for a demo or a test. No dedicated slot before H14.
+
+## Timeline (agreed 28/11)
+
+Merges at H4, H8, H14 and H18 (product merges). Feature freeze at H22: after it, only fixes and rehearsal.
+
+| By | Brain | Product |
+|---|---|---|
+| H1 | stubs of every tool (agreed shapes, canned data); model client with a fake mode; seed questions started | FastAPI skeleton, `POST /carte/chatbot` returning a canned tagged answer; React shell, map drawing the zones from the dump |
+| H4 | agent loop over the stubs; language and script detection; tag guard; derja data generation running in the background | real `search_lots`, `get_zone`, `voisinage`; widget rendering the tags; ZONE/LOT tags move the map |
+| H8 | `zone_rules` over the checked demo zones; ontology with SPARQL `pourquoi`; golden set v1 with its checks | `guide_service`, `fiche_service` and the tree; sources with their fallback; STT; design pass done on the main screen |
+| H14 | learning cycle end to end (candidate, checks, publish, undo); measurement table v1; trace generation starts | TTS; agent de l'AFI page (journal with undo, needs analysis); mobile and RTL; every state designed |
+| H18 | 12B trained; the gate; measurement table v2 | polish; offline tiles; demo rehearsed twice |
+| H18–H24 | model choice locked; pitch and its numbers; Could items | Could items in order; freeze at H22 |
+
+- **Cut order if a checkpoint slips:** 1 the 12B (demo stays on the 31B); 2 polish of the agent de l'AFI page; 3 ontology depth (`pourquoi` on 3–4 secteurs); 4 learning-cycle breadth (synonyms only, still checked and reversible).
+- **Never cut:** figures from tools only (BNF1), the tag guard, consent, the fiche guardrails, the golden-set checks.
