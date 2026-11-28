@@ -27,6 +27,21 @@ class Client(Protocol):
     def chat(self, messages: list[dict], tools: list[dict] | None = None, model: str | None = None) -> Reply | Unavailable: ...
 
 
+def _load_dotenv(path: str = ".env") -> None:
+    """Read KEY=VALUE lines from a gitignored .env into the environment, never overriding what the shell already set."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                k, sep, v = line.strip().partition("=")
+                if sep and not k.startswith("#"):
+                    os.environ.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+
+
+_load_dotenv()
+
+
 def config() -> dict:
     return {
         "base_url": os.environ.get("AFI_LLM_BASE_URL", "http://100.80.43.34:8080/v1"),

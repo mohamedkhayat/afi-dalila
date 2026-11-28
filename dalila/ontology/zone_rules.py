@@ -21,6 +21,8 @@ from dalila.ontology.build import AFI, norm
 DEFAULT_PATH = "data/afi/zone_rules.json"
 ALL_INDUSTRY = re.compile(r"\btoutes? les activites industrielles\b")
 PERMISSIVE = {"autorisée", "sous_conditions"}
+# « établissements industriels de 1ère, 2ème et 3ème catégorie »: every établissement classé, so any industrial activité
+ALL_CATEGORIES = re.compile(r"etablissements? industriels? de 1\w* 2\w* et (?:de )?3\w* categorie")
 
 
 @lru_cache(maxsize=2)
@@ -63,7 +65,8 @@ def matches(zone_id: str, activite: str, rows: list[dict] | None = None) -> list
         if str(r["zone_id"]) != str(zone_id):
             continue
         text = norm(r["texte"])
-        via = "mot" if any(_hit(text, t) for t in ts) else ("catégorie" if industrial and r["statut"] == "interdite" and ALL_INDUSTRY.search(text) else None)
+        via = "mot" if any(_hit(text, t) for t in ts) else (
+            "catégorie" if industrial and ((r["statut"] == "interdite" and ALL_INDUSTRY.search(text)) or (r["statut"] in PERMISSIVE and ALL_CATEGORIES.search(text))) else None)
         if via:  # a vocation passage can only match by word
             out.append({"sous_zone": r["sous_zone"], "article": r["article"], "page": r["page"], "page_imprimee": r.get("page_imprimee"), "pdf": r["pdf"],
                         "statut": "autorisée" if r["statut"] == "vocation" else r["statut"], "via": via if r["statut"] != "vocation" else "vocation",

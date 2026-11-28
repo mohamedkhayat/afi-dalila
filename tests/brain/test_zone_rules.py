@@ -56,6 +56,13 @@ def test_unknown_zone_is_inconnu():
     assert zr.lookup("NOPE", "huilerie", ROWS)["data"]["statut"] == "inconnu"
 
 
+def test_all_three_categories_allowed_under_conditions_covers_an_industrial_project():
+    rows = [row("Z6", "UIb", "sous_conditions", "Les types d'activités autorisées sous conditions dans la zone UIb: - les établissements industriels de 1ère, 2ème et de 3ème catégorie et non classés.")]
+    r = zr.lookup("Z6", "huilerie", rows)["data"]
+    assert r["statut"] == "sous_conditions" and r["matches"][0]["via"] == "catégorie"
+    assert zr.lookup("Z6", "station de service", rows)["data"]["statut"] == "inconnu"  # not an industrial project
+
+
 def test_vocation_match_counts_as_allowed():
     assert zr.lookup("Z4", "huilerie", ROWS)["data"]["matches"][0]["via"] == "vocation"
 

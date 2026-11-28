@@ -13,10 +13,12 @@ from rdflib import Graph
 
 def _hermit(g: Graph) -> tuple[bool, list[str]]:
     import owlready2
-    with tempfile.TemporaryDirectory() as d:
+    import owlready2.reasoning
+    owlready2.reasoning.JAVA_MEMORY = 512  # the default 2000 MB fails on a 32-bit JVM; this ontology is tiny
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         p = Path(d) / "o.owl"
         g.serialize(p, format="xml")
-        onto = owlready2.get_ontology(p.as_uri()).load()
+        onto = owlready2.get_ontology("file://" + p.as_posix()).load()  # as_uri() breaks on Windows paths
         with onto:
             try:
                 owlready2.sync_reasoner_hermit(infer_property_values=False)
