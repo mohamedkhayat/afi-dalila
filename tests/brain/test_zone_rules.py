@@ -63,6 +63,13 @@ def test_all_three_categories_allowed_under_conditions_covers_an_industrial_proj
     assert zr.lookup("Z6", "station de service", rows)["data"]["statut"] == "inconnu"  # not an industrial project
 
 
+def test_a_forbidden_word_beats_a_category_permission_in_the_same_sous_zone():
+    rows = [row("Z7", "UIb", "interdite", "Les centrales à béton, tannerie et huileries."),
+            row("Z7", "UIb", "sous_conditions", "Sont autorisés: les établissements industriels de 1ère, 2ème et de 3ème catégorie.", page=8)]
+    r = zr.lookup("Z7", "huilerie", rows)["data"]
+    assert r["statut"] == "interdite" and [m["via"] for m in r["matches"]] == ["mot"]
+
+
 def test_vocation_match_counts_as_allowed():
     assert zr.lookup("Z4", "huilerie", ROWS)["data"]["matches"][0]["via"] == "vocation"
 

@@ -71,7 +71,9 @@ def matches(zone_id: str, activite: str, rows: list[dict] | None = None) -> list
             out.append({"sous_zone": r["sous_zone"], "article": r["article"], "page": r["page"], "page_imprimee": r.get("page_imprimee"), "pdf": r["pdf"],
                         "statut": "autorisée" if r["statut"] == "vocation" else r["statut"], "via": via if r["statut"] != "vocation" else "vocation",
                         "verifie": bool(r["verifie"]), "extrait": r["texte"], "texte_verbatim": r["texte"] if r["verifie"] else None})
-    return out
+    # a forbidden word beats a permission by category in the same sous-zone (« huileries » interdites, établissements de 1ère à 3ème catégorie autorisés)
+    banned = {m["sous_zone"] for m in out if m["via"] == "mot" and m["statut"] == "interdite"}
+    return [m for m in out if not (m["via"] == "catégorie" and m["statut"] in PERMISSIVE and m["sous_zone"] in banned)]
 
 
 def lookup(zone_id: str, activite: str, rows: list[dict] | None = None) -> dict:
