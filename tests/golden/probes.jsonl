@@ -1,0 +1,20 @@
+{"text": "n7eb terrain f Sfax", "concept": "lot_generique", "lang": "tn", "script": "arabizi"}
+{"text": "3andi projet sardine", "concept": "mer", "via": "projet_sardine", "lang": "tn", "script": "arabizi"}
+{"text": "عندي مشروع سردين", "concept": "projet_sardine", "lang": "tn", "script": "arabic"}
+{"text": "نحب أرض باش نحل معصرة زيت قريب من نابل", "concept": "projet_huilerie", "lang": "tn", "script": "arabic"}
+{"text": "نحب أرض باش نحل معصرة زيت قريب من نابل", "concept": "nabeul", "lang": "tn", "script": "arabic"}
+{"text": "n7eb na3mel ma3sra f korba", "concept": "projet_huilerie", "lang": "tn", "script": "arabizi"}
+{"text": "n7eb na3mel ma3sra f korba", "concept": "korba", "lang": "tn", "script": "arabizi"}
+{"text": "un terrain pour une huilerie près de Korba", "concept": "projet_huilerie", "lang": "fr", "script": "latin"}
+{"text": "un terrain pour une huilerie près de Korba", "concept": "korba", "lang": "fr", "script": "latin"}
+{"text": "I need a plot near the port", "concept": "lot_generique", "lang": "en", "script": "latin"}
+{"text": "I need a plot near the port", "concept": "port", "lang": "en", "script": "latin"}
+{"text": "Ich suche ein Grundstück nahe dem Hafen", "concept": "port", "lang": "de", "script": "latin"}
+{"text": "Liman yakınında arsa arıyorum", "concept": "port", "lang": "tr", "script": "latin"}
+{"text": "أريد قطعة أرض قرب الميناء", "concept": "port", "lang": "ar", "script": "arabic"}
+{"text": "la banque me demande une attestation d'hypothèque", "concept": "hypotheque", "lang": "fr", "script": "latin"}
+{"text": "mazad lot f sousse", "concept": "enchere", "lang": "tn", "script": "arabizi"}
+{"text": "je veux un terrain à Sousse avec la fibre", "concept": "sousse", "lang": "fr", "script": "latin"}
+{"text": "je veux un terrain à Sousse avec la fibre", "concept": "fibre", "lang": "fr", "script": "latin"}
+{"text": "projet de recyclage à Sfax", "concept": "projet_recyclage", "lang": "fr", "script": "latin"}
+{"text": "usine de textile à Monastir", "concept": "projet_couture", "lang": "fr", "script": "latin"}

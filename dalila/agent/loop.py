@@ -53,13 +53,41 @@ def _safe_answer(lang: str, tools: Tools) -> str:
     return f"{text} : {contact}" if contact else f"{text}."
 
 
-def run(message: str, history: list[dict] | None, lang: str | None, contexte: dict | None, client: Client, tools: Tools | None = None,
-        knowledge: str = "") -> dict:
+def _knowledge(message: str) -> tuple[str, str]:
+    """The current version de connaissance, read on every call so an undo takes effect on the very next answer."""
+    try:
+        from dalila.learning import store
+        from dalila.ontology import find_concepts, graph, _label
+        extra = store.extra_labels()
+        g, _ = graph(extra)
+        from dalila.ontology.build import AFI
+        concepts = ", ".join(f"{c}: {_label(g, AFI[c])}" for c in find_concepts(message, extra))
+        return store.knowledge_text(), concepts
+    except Exception:  # learning must never break an answer
+        return "", ""
+
+
+def _log(log_id, contexte, lang, script, message, understood):
+    try:
+        from dalila.learning import store
+        store.log_turn(log_id, (contexte or {}).get("session_id", ""), lang, script, message, understood)
+    except Exception:
+        pass
+
+
+def run(message: str, history: list[dict] | None, lang: str | None, contexte: dict | None, client: Client, tools: Tools | None = None) -> dict:
+    out = _run(message, history, lang, contexte, client, tools)
+    _log(out["log_id"], contexte, out["lang_detected"], out["script"], message, out["source"] != "agent_indisponible" and bool(out["tool_calls"]))
+    return out
+
+
+def _run(message, history, lang, contexte, client, tools):
     tools = default_tools() if tools is None else tools
     history = history or []
     lang_d, script = detect(message)
     log_id = uuid.uuid4().hex
-    msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge)}]
+    knowledge, concepts = _knowledge(message)
+    msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge, concepts)}]
     msgs += [{"role": h["role"], "content": h["content"]} for h in history if h.get("role") in ("user", "assistant") and h.get("content")]
     msgs.append({"role": "user", "content": message})
     visitor = [message] + [h["content"] for h in history if h.get("role") == "user" and h.get("content")]

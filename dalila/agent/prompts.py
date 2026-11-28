@@ -19,8 +19,10 @@ Si le visiteur corrige une valeur, refais la recherche. Si on te demande un tabl
 pose au plus une question à la fois."""
 
 
-def system_prompt(lang: str, script: str, contexte: dict | None, knowledge: str = "") -> str:
+def system_prompt(lang: str, script: str, contexte: dict | None, knowledge: str = "", concepts: str = "") -> str:
     parts = [SYSTEM, reply_rule(lang, script)]
+    if concepts:
+        parts.append("Concepts de l'ontologie reconnus dans la question (id: libellé): " + concepts)
     if contexte:
         parts.append("Contexte de la carte (ce que le visiteur regarde): " + json.dumps(contexte, ensure_ascii=False))
     if knowledge:

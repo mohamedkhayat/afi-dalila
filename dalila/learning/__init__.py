@@ -1,22 +1,38 @@
-"""Learning cycle. H1 stubs: canned rows with the shapes the agent de l'AFI page reads."""
+"""Learning cycle: the functions Product's agent de l'AFI page calls (SPEC: The two tracks).
+
+`journal`, `undo`, `candidates`, `needs`, `misunderstood` keep the shapes of the H1 stubs.
+"""
+from dalila.learning import store
+from dalila.learning.cycle import Candidate, run_cycle, submit, undo as _undo
+from dalila.learning.store import log_turn, rate, record_need
 
 
 def journal() -> list[dict]:
-    return [{"version": 1, "what": "synonyme « 9at3a » = terrain", "why": "3 sessions", "support": 3, "source": "dump:lots",
-             "date": "2026-11-28", "checks": ["support", "source", "no_figure", "ontology", "golden"], "status": "publiée"}]
+    """Every published, undone and rejected addition, newest first: what, why, support, source, date, checks."""
+    rows = [store.entry(r, "publiée" if r["status"] == "active" else "annulée") for r in store.rows("SELECT * FROM additions")]
+    rows += [store.entry(r, "rejetée") for r in store.rows("SELECT * FROM rejected")]
+    return sorted(rows, key=lambda e: e["date"], reverse=True)
 
 
 def undo(version: int) -> dict:
-    return {"undone": version, "active_version": max(version - 1, 0)}
+    """Restore the previous state; the next answer no longer uses the addition."""
+    return _undo(version)
 
 
 def candidates() -> list[dict]:
-    return [{"id": "c1", "what": "synonyme « 5edma » = service", "support": 1, "status": "rejetée", "failed_check": "support"}]
+    """Rejected candidates with the check that failed (story 78)."""
+    return [store.entry(r, "rejetée") for r in store.rows("SELECT * FROM rejected ORDER BY id DESC")]
 
 
 def needs() -> list[dict]:
-    return [{"besoin": "attestation de non-redevance", "count": 2, "last_seen": "2026-11-28"}]
+    """Requests with no matching service or no data (BF24)."""
+    return store.rows("SELECT besoin, COUNT(*) AS count, MAX(ts) AS last_seen FROM needs GROUP BY besoin ORDER BY count DESC")
 
 
 def misunderstood() -> list[dict]:
-    return [{"question": "n7eb na3mel 9otta", "lang": "tn", "script": "arabizi", "count": 4}]
+    """Badly understood dialect questions (BF12)."""
+    return store.rows("SELECT text AS question, lang, script, COUNT(*) AS count FROM turns WHERE understood=0 AND lang IN ('tn','dz','ly') "
+                      "GROUP BY text, lang, script ORDER BY count DESC")
+
+
+__all__ = ["journal", "undo", "candidates", "needs", "misunderstood", "log_turn", "rate", "record_need", "Candidate", "submit", "run_cycle"]

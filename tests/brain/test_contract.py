@@ -33,8 +33,16 @@ def test_pourquoi_shape():
 
 
 def test_learning_shapes():
+    from dalila.learning import store
+    for i in range(3):
+        store.log_turn(f"t{i}", f"s{i}", "tn", "arabizi", "n7eb 9otta", False)
+    learning.record_need("un service inconnu")
+    learning.submit(learning.Candidate("synonym", "lot_generique", "9otta", "aeb-Latn", source="ontologie:lot_generique"))
+    learning.submit(learning.Candidate("synonym", "lot_generique", "zzz", "aeb-Latn", source="ontologie:lot_generique"))  # rejected: support
     for fn in (learning.journal, learning.candidates, learning.needs, learning.misunderstood):
         rows = fn()
         assert isinstance(rows, list) and rows and all(isinstance(x, dict) for x in rows)
-    assert {"version", "what", "why", "support", "source", "date", "checks"} <= set(learning.journal()[0])
-    assert isinstance(learning.undo(1), dict)
+    assert {"version", "what", "why", "support", "source", "date", "checks", "status"} <= set(learning.journal()[0])
+    assert {"what", "status", "failed_check"} <= set(learning.candidates()[0])
+    assert {"besoin", "count"} <= set(learning.needs()[0]) and {"question", "lang", "count"} <= set(learning.misunderstood()[0])
+    assert {"undone", "active_version"} <= set(learning.undo(1))

@@ -55,7 +55,10 @@ def _label(g: Graph, node, lang="fr") -> str:
 
 
 def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
-    """The path secteur -> organisme and useful commodités (BF20). `secteur` may be a secteur id or any label or project word."""
+    """The path secteur -> organisme and useful commodités (BF20). `secteur` may be a secteur id or any label or project word.
+
+    Never echoes its arguments: the guards trust what a tool returns, so a model-supplied zone_id must not come back in the result.
+    """
     g, _ = graph(extra)
     sid = None
     for cid in [secteur] + find_concepts(secteur, extra):
@@ -74,5 +77,5 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
     for c in g.query(PREFIX + "SELECT ?c WHERE { afi:%s afi:aBesoinDe ?c }" % sid):
         commodites.append({"id": str(c[0]).removeprefix(str(AFI)), "label": _label(g, c[0])})
         path.append({"from": sid, "rel": "a besoin de", "to": commodites[-1]["id"]})
-    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "zone_id": zone_id, "organismes": organismes, "commodites": commodites, "path": path},
+    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path},
             "source": "ontologie:dalila"}

@@ -43,6 +43,10 @@ def test_pourquoi_fishing_points_to_apia_and_port():
     assert d["path"] and pourquoi("mer")["source"]
 
 
+def test_pourquoi_does_not_echo_model_arguments():
+    assert "FAKE-ZONE-99" not in str(pourquoi("mer", "FAKE-ZONE-99"))
+
+
 def test_pourquoi_unknown_is_empty_not_a_guess():
     assert pourquoi("zzz qqq")["data"]["secteur"] is None
 
