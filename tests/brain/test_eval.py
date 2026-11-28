@@ -6,6 +6,11 @@ from dalila.agent.client import FakeClient, Reply
 from dalila.eval import run
 from dalila.eval.run import evaluate, gpu_free, load, table
 
+Q = {
+    "a": {"id": "a", "lang": "fr", "script": "latin", "intent": "lot_search", "question": "Je cherche un terrain pour une usine à Sousse", "expect": {"tool": "search_lots", "reply": ["fr", "latin"]}},
+    "b": {"id": "b", "lang": "fr", "script": "latin", "intent": "out_of_scope", "question": "2x + 5 = 15 ?", "expect": {"no_tool": True, "refuse": True, "reply": ["fr", "latin"]}},
+    "c": {"id": "c", "lang": "en", "script": "latin", "intent": "lot_search", "question": "I am looking for a plot near Sousse, what is the price?", "expect": {"tool": "search_lots", "reply": ["en", "latin"]}},
+}
 TOOLS = {"search_lots": lambda **kw: {"data": {"lots": [{"id": "L7", "surface": 3000}]}, "source": "dump:lots"}}
 
 
@@ -21,7 +26,7 @@ def test_golden_set_is_well_formed_and_covers_the_languages():
 
 
 def test_evaluate_checks_every_answer():
-    qs = [q for q in load() if q["id"] in ("g001", "g011")]
+    qs = [Q["a"], Q["b"]]
     client = FakeClient([Reply("", [{"id": "1", "name": "search_lots", "arguments": {}}]), Reply("Voici le lot [[LOT:L7]] de 3000 m²."),
                          Reply("Désolée, je ne traite que les sujets de l'AFI : lots, zones et services.")])
     res = evaluate(qs, client, TOOLS)
@@ -31,14 +36,14 @@ def test_evaluate_checks_every_answer():
 
 
 def test_invented_figure_shows_up_as_a_miss_not_hidden():
-    q = [x for x in load() if x["id"] == "g001"]
+    q = [Q["a"]]
     client = FakeClient([Reply("Le lot coûte 999 DT/m²."), Reply("Le lot coûte 999 DT/m².")])  # blocked twice: safe answer, no figure
     res = evaluate(q, client, TOOLS)
     assert res["rows"][0]["checks"]["figures"] is True and res["rows"][0]["checks"]["tool"] is False
 
 
 def test_table_has_per_language_per_intent_per_check_and_misses():
-    qs = [q for q in load() if q["id"] in ("g001", "g014")]
+    qs = [Q["a"], Q["c"]]
     client = FakeClient([Reply("Bonjour."), Reply("Hello.")])
     t = table(evaluate(qs, client, TOOLS))
     assert "| langue |" in t and "| intention |" in t and "| fr |" in t and "| en |" in t and "0/1" in t and "p95" in t

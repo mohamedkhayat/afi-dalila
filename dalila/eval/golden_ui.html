@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu de test Dalila</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mute:#6b7685; --line:#e2e6ec; --brand:#0b6b57; --brand-ink:#fff;
+          --draft:#b26a00; --draft-bg:#fff3dc; --ok:#0b6b57; --ok-bg:#dff3ec; --empty:#8a93a0; --empty-bg:#eef0f3; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12161c; --card:#1b212a; --ink:#e8ecf1; --mute:#93a0b1; --line:#2b3340; --brand:#3fbf9f; --brand-ink:#06251d;
+          --draft:#f0b45a; --draft-bg:#3a2d13; --ok:#6fd8b8; --ok-bg:#12332b; --empty:#93a0b1; --empty-bg:#232a35; --err:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; }
+  .top { display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:980px; margin:0 auto; }
+  h1 { font-size:22px; margin:0; flex:1 1 auto; }
+  .who { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:999px; padding:6px 14px; font:inherit; cursor:pointer; }
+  .bar { max-width:980px; margin:10px auto 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .progress { flex:1 1 220px; height:10px; background:var(--empty-bg); border-radius:99px; overflow:hidden; }
+  .progress > i { display:block; height:100%; width:100%; background:var(--brand); transform:scaleX(0); transform-origin:left; transition:transform .3s; }
+  .count { color:var(--mute); font-size:14px; white-space:nowrap; }
+  .filters { max-width:980px; margin:10px auto 0; display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:6px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+  .chip[aria-pressed="true"] { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
+  select, textarea, input { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  select { padding:6px 8px; }
+  main { max-width:980px; margin:16px auto 80px; padding:0 16px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card h2 { font-size:12px; margin:0 0 10px; display:flex; gap:8px; align-items:center; color:var(--mute); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .row { display:grid; grid-template-columns:150px 1fr auto; gap:10px; align-items:start; padding:8px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .lab { font-size:16px; font-weight:600; padding-top:8px; }
+  .lab small { display:block; color:var(--mute); font-weight:400; font-size:12px; margin-top:2px; }
+  textarea { width:100%; padding:8px 10px; min-height:42px; resize:none; overflow:hidden; }
+  textarea:focus { outline:2px solid var(--brand); outline-offset:1px; }
+  .act { display:flex; flex-direction:column; align-items:flex-end; gap:4px; min-width:104px; }
+  .pill { font-size:12px; padding:2px 9px; border-radius:99px; white-space:nowrap; }
+  .pill.empty { background:var(--empty-bg); color:var(--empty); } .pill.draft { background:var(--draft-bg); color:var(--draft); } .pill.checked { background:var(--ok-bg); color:var(--ok); }
+  button.ok { background:var(--brand); color:var(--brand-ink); border:0; border-radius:8px; padding:7px 12px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ok[disabled] { opacity:.35; cursor:default; }
+  .foot { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:14px; color:var(--mute); }
+  details summary { cursor:pointer; color:var(--mute); font-size:14px; padding:8px 0 2px; }
+  .new { display:flex; gap:8px; flex-wrap:wrap; } .new input { flex:1 1 320px; padding:9px 11px; }
+  .empty-msg { text-align:center; color:var(--mute); padding:40px 0; }
+  .err { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:var(--err); color:#fff; padding:8px 14px; border-radius:8px; display:none; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; } .act { flex-direction:row; align-items:center; justify-content:space-between; } .lab { padding-top:0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Jeu de test Dalila</h1><button class="who" id="who" title="Changer de nom"></button></div>
+  <div class="bar"><div class="progress"><i id="prog"></i></div><span class="count" id="count"></span></div>
+  <div class="filters" id="filters"></div>
+</header>
+<main id="main"></main>
+<div class="err" id="err"></div>
+
+<script>
+const MAIN = ["fr","tn_ar","tn_lat","tn_mix","ar","en","de","tr"], OPTIONAL = ["dz","ly"];
+let D = null, name = "", filter = "todo", intent = "", dirty = new Set();
+try { name = localStorage.getItem("golden-name") || ""; } catch (e) {}
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const isRtl = key => D.variants[key].script === "arabic" || key === "tn_mix";
+const LABELS = {todo:"À vérifier", fill:"À remplir", mine:"Mes lignes", all:"Tout"};
+
+function askName(force) {
+  if (name && !force) return true;
+  const n = (prompt("Ton prénom (il sera écrit à côté des lignes que tu valides) :", name) || "").trim();
+  if (!n) return false;
+  name = n; try { localStorage.setItem("golden-name", n); } catch (e) {}
+  $("#who").textContent = "👤 " + name; return true;
+}
+
+async function api(path, body) {
+  try {
+    const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if (!r.ok) throw new Error((await r.json()).error || r.status);
+    return await r.json();
+  } catch (e) { flash("Pas enregistré : " + e.message); throw e; }
+}
+function flash(m) { const e = $("#err"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 3500); }
+
+function lines(s, keys) { return keys.map(k => s.variants[k]); }
+function visible(s) {
+  if (intent && s.intent !== intent) return false;
+  const m = lines(s, MAIN);
+  if (filter === "todo") return m.some(v => v.status === "draft");
+  if (filter === "fill") return m.some(v => v.status === "empty");
+  if (filter === "mine") return m.some(v => v.by === name && name);
+  return true;
+}
+
+function rowHtml(s, key) {
+  const v = s.variants[key], meta = D.variants[key];
+  return `<div class="row" data-seed="${s.id}" data-key="${key}">
+    <div class="lab">${esc(meta.label)}${meta.hint ? `<small>${esc(meta.hint)}</small>` : ""}</div>
+    <textarea rows="1" dir="${isRtl(key) ? "rtl" : "ltr"}" placeholder="${key === "fr" ? "" : "Écris la question comme le visiteur la taperait…"}">${esc(v.text)}</textarea>
+    <div class="act"><span class="pill ${v.status}"></span><button class="ok" ${v.text.trim() ? "" : "disabled"}>✓ C'est bon</button></div></div>`;
+}
+
+function cardHtml(s) {
+  const tool = s.expect.tool || "";
+  return `<section class="card" data-seed="${s.id}">
+    <h2><span>${esc(s.id)}</span><span>${esc(s.intent)}</span></h2>
+    ${MAIN.map(k => rowHtml(s, k)).join("")}
+    <details><summary>Dialectes algérien et libyen (quelques-uns suffisent)</summary>${OPTIONAL.map(k => rowHtml(s, k)).join("")}</details>
+    <div class="foot">Dalila doit appeler
+      <select class="tool"><option value="">aucun outil (elle refuse)</option>${D.tools.map(t => `<option ${t === tool ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <label><input type="checkbox" class="refuse" ${s.expect.refuse ? "checked" : ""}> elle doit refuser poliment</label></div></section>`;
+}
+
+function paintRow(row, v) {
+  const pill = $(".pill", row);
+  pill.className = "pill " + v.status;
+  pill.textContent = v.status === "checked" ? "✓ " + (v.by || "vérifié") : v.status === "draft" ? "à vérifier" : "vide";
+  $(".ok", row).disabled = !v.text.trim() || v.status === "checked";
+}
+
+function paintAll() {
+  document.querySelectorAll(".row").forEach(row => { const s = D.seeds.find(x => x.id === row.dataset.seed); if (s) paintRow(row, s.variants[row.dataset.key]); });
+  document.querySelectorAll("textarea").forEach(autosize);
+  const st = {checked:0, draft:0, empty:0};
+  D.seeds.forEach(s => lines(s, MAIN).forEach(v => st[v.status]++));
+  const total = st.checked + st.draft + st.empty;
+  $("#prog").style.transform = `scaleX(${st.checked / total})`;
+  $("#count").textContent = `${st.checked} / ${total} lignes vérifiées · ${st.draft} à vérifier · ${st.empty} à remplir`;
+  $("#filters").innerHTML = Object.entries(LABELS).map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("") +
+    `<select id="intent"><option value="">Toutes les intentions</option>${D.intents.map(i => `<option ${i === intent ? "selected" : ""}>${i}</option>`).join("")}</select>`;
+}
+
+function autosize(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+
+function renderAll() {
+  const list = D.seeds.filter(visible);
+  $("#main").innerHTML = list.map(cardHtml).join("") +
+    (list.length ? "" : `<div class="empty-msg">Rien dans « ${LABELS[filter]} » 🎉</div>`) +
+    `<section class="card"><h2>Nouvelle question</h2><div class="new"><input id="newq" placeholder="Une question en français (ex: Je cherche un lot à Gabès avec accès au gaz)">
+     <select id="newi">${D.intents.map(i => `<option>${i}</option>`).join("")}</select><button class="ok" id="add">Ajouter</button></div></section>`;
+  paintAll();
+}
+
+async function load(first) {
+  const d = await (await fetch("/api/data")).json();
+  const sameShape = D && D.seeds.length === d.seeds.length;
+  D = d;
+  if (first || !sameShape) return renderAll();
+  // refresh others' edits in place, never under the cursor or on a line being typed
+  document.querySelectorAll(".row").forEach(row => {
+    const s = D.seeds.find(x => x.id === row.dataset.seed); if (!s) return;
+    const ta = $("textarea", row), id = row.dataset.seed + row.dataset.key;
+    if (document.activeElement === ta || dirty.has(id)) return;
+    const v = s.variants[row.dataset.key];
+    if (ta.value !== v.text) { ta.value = v.text; autosize(ta); }
+  });
+  paintAll();
+}
+
+const timers = {};
+function save(row, status) {
+  const key = row.dataset.key, seed = row.dataset.seed, id = seed + key, text = $("textarea", row).value;
+  if (status === "checked" && !askName()) return;
+  const s = D.seeds.find(x => x.id === seed);
+  s.variants[key] = {text, status: text.trim() ? status : "empty", by: status === "checked" ? name : ""};
+  paintRow(row, s.variants[key]); paintCounts();
+  clearTimeout(timers[id]);
+  const send = () => api("/api/variant", {seed, key, text, status: text.trim() ? status : "empty", by: name}).then(r => { s.variants[key] = r.variants[key]; paintRow(row, s.variants[key]); dirty.delete(id); paintCounts(); }).catch(() => {});
+  status === "checked" ? send() : timers[id] = setTimeout(send, 600);
+}
+function paintCounts() {
+  const st = {checked:0, draft:0, empty:0}; D.seeds.forEach(s => lines(s, MAIN).forEach(v => st[v.status]++));
+  const total = st.checked + st.draft + st.empty;
+  $("#prog").style.transform = `scaleX(${st.checked / total})`;
+  $("#count").textContent = `${st.checked} / ${total} lignes vérifiées · ${st.draft} à vérifier · ${st.empty} à remplir`;
+}
+
+document.addEventListener("input", e => {
+  if (e.target.matches(".row textarea")) {
+    const row = e.target.closest(".row"); autosize(e.target); dirty.add(row.dataset.seed + row.dataset.key);
+    save(row, "draft");
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches(".row textarea") && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault(); const row = e.target.closest(".row"); save(row, "checked");
+    const all = [...document.querySelectorAll(".row textarea")], i = all.indexOf(e.target), next = all.slice(i + 1).find(t => !t.closest("details:not([open])"));
+    if (next) { next.focus(); next.scrollIntoView({block:"center", behavior:"smooth"}); }
+  }
+});
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.matches(".ok") && t.closest(".row")) save(t.closest(".row"), "checked");
+  else if (t.matches(".chip")) { filter = t.dataset.f; renderAll(); }
+  else if (t.id === "add") {
+    const q = $("#newq").value.trim(); if (!q || !askName()) return;
+    await api("/api/seed", {fr:q, intent:$("#newi").value, by:name}); await load(true);
+  }
+});
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.id === "intent") { intent = t.value; renderAll(); }
+  else if (t.matches(".tool, .refuse")) {
+    const card = t.closest(".card"), tool = $(".tool", card).value, refuse = $(".refuse", card).checked;
+    await api("/api/expect", {seed:card.dataset.seed, tool, refuse, intent:D.seeds.find(x => x.id === card.dataset.seed).intent});
+  }
+});
+$("#who").onclick = () => askName(true);
+$("#who").textContent = name ? "👤 " + name : "👤 Ton prénom ?";
+load(true).then(() => { if (!name) askName(); });
+setInterval(() => load(false).catch(() => {}), 6000);
+</script>
+</body>
+</html>
