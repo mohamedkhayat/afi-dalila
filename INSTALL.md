@@ -18,6 +18,7 @@ Secrets and settings, in the shell or a gitignored `.env` (never in git):
 export AFI_LLM_API_KEY=…                 # llama-swap key (ask the team)
 export AFI_AGENT_TOKEN=…                 # the agent de l'AFI page is closed without it
 export AFI_PUBLIC_URL=https://<host>     # the address visitors use (study PDF links)
+export AFI_PROMOTEUR_SECRET=…            # signs the promoteur demo login; without it sign-ins end when the service restarts
 ```
 
 Run, then open the printed address:
@@ -26,6 +27,8 @@ Run, then open the printed address:
 uv run uvicorn dalila.api:create_app --factory --host 127.0.0.1 --port 8000
 tailscale serve --bg 8000                # HTTPS for the microphone over the tailnet (BNF9)
 ```
+
+`tailscale serve status` prints the address (`https://<machine>.<tailnet>.ts.net`, tailnet only); the first request waits a few seconds for the certificate. Turn it off with `tailscale serve --https=443 off`. Phones need the Tailscale app on the same tailnet.
 
 Speech to text for derja (LinTO, 541 MB, Apache-2.0), once:
 
