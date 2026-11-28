@@ -383,9 +383,15 @@ function popBody() {
   return {seed:sel.row.dataset.seed, key:sel.row.dataset.key, current:sel.ta.value, selection:{start:sel.start, end:sel.end},
           problems, instruction:[quick && `Problème : ${quick}`, instr].filter(Boolean).join(". ")};
 }
-document.addEventListener("mouseup", e => { if (e.target.matches(".row textarea")) setTimeout(() => { const t = e.target; if (t.selectionEnd > t.selectionStart) openPop(t); }, 0); });
-document.addEventListener("keyup", e => { if (e.target.matches(".row textarea") && e.shiftKey && e.target.selectionEnd > e.target.selectionStart) openPop(e.target); });
-document.addEventListener("mousedown", e => { if (!e.target.closest("#pop") && !e.target.closest("#sugg") && !e.target.matches(".row textarea")) { closePop(); hideSugg(); } });
+// Open on any selection in a line, however it was made: a drag that ends outside the field, a double-click, Shift+arrows.
+function maybePop() {
+  const t = document.activeElement;
+  if (t && t.matches && t.matches(".row textarea") && t.selectionEnd > t.selectionStart && !(sel && sel.ta === t && sel.start === t.selectionStart && sel.end === t.selectionEnd)) openPop(t);
+}
+document.addEventListener("select", e => { if (e.target.matches && e.target.matches(".row textarea")) setTimeout(maybePop, 0); }, true);
+document.addEventListener("mouseup", () => setTimeout(maybePop, 0));
+document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") maybePop(); });
+document.addEventListener("mousedown", e => { if (!e.target.closest("#pop") && !e.target.closest("#sugg")) { closePop(); hideSugg(); } });
 document.addEventListener("click", async e => {
   const t = e.target; if (!t.closest("#pop") || !sel) return;
   const pop = $("#pop"), out = $(".out", pop), msg = $(".msg", pop);
