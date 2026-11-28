@@ -8,6 +8,7 @@ Requirement references (BF1–BF24, BNF1–BNF19) point to the AFI brief « Cahi
 
 ## Changes
 
+- **29/11.** New tool `zones_autorisant(activite, gouvernorat?)` (story 24: « dans quelle zone puis-je installer une huilerie ? »), the user's decision; contract row added. `respond` now returns `action = {type: "demande", formulaire, manque, submitted: false}` when `preparer_demande` ran, for the promoteur's confirm button (story 105). Promoteur routes under `/carte/promoteur/*`.
 - **28/11, v2.** The brief was read again line by line. Everything it asks that v1 left out, or ranked « Could », is now in scope and split between the two tracks to run in parallel: project qualification and project study (BF4), feedback (F06), knowledge and ontology management, the needs view, administrator settings, promoteur features (BF11, memory), URL status and PDFs (BF15), continuous voice (BF13), arabizi read in Arabic before speech, the cahier re-read, the two security fixes from the review, and the deliverables the brief lists. See [v2 additions](#v2-additions-the-brief-re-read), [the v2 contract rows](#v2-contract-additions) and [the parallel plan](#v2-parallel-plan). Stories 86–112, new tools `qualifier_projet`, `etude_projet`, `preparer_demande`, `dalila.settings`, and a changed signature `rate(log_id, utile, commentaire)`: **message both people before coding against them.**
 - **28/11, v1.** First full spec, from the grilling. Two parallel tracks, Brain and Product, joined by the tool contract and the agent function.
 
@@ -253,6 +254,7 @@ Every tool returns `{data, source}`. `source` is a dump table, a cahier des char
 |---|---|---|
 | `search_lots(gouvernorat?, zone?, surface_min?, surface_max?, secteur?, near?, prix_max_m2?, sort)` | available lots: surface, price per m² and total, sous-zone, ZDR flag. Never the holder. | Product |
 | `get_zone(zone_id)` | gouvernorat, coordinates, commodités with distances, services, ZDR, cahier des charges link | Product |
+| `zones_autorisant(activite, gouvernorat?)` | the zones whose cahier allows the activité (`autorisée` or `sous_conditions`) and nowhere forbids it, with free lots and ZDR flag, plus the AFI contact: a zone not listed is not « interdite ». Story 24. Added 29/11 (user's decision). | Brain (data, `zones_allowing`), Product (function) |
 | `zone_rules(zone_id, activite)` | `autorisée` \| `sous_conditions` \| `interdite` \| `inconnu`, with sous-zone, article, page and verbatim text. `inconnu` leads to the AFI contact, never a guess. | Brain (data), Product (function) |
 | `voisinage(lot_id)` | the secteurs of the neighbouring lots, secteur only | Product |
 | `pourquoi(secteur, zone_id?)` | the SPARQL path secteur → organisme and useful commodités (BF20) | Brain |

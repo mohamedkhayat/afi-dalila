@@ -93,7 +93,7 @@ def test_zone_rules_filtered_by_sous_zone(conn):
 
 def test_every_tool_is_registered_with_the_contract_names():
     assert set(tools.REGISTRY) == {"search_lots", "get_zone", "zone_rules", "voisinage", "guide_service", "fiche_service", "search_sources", "contact_afi",
-                                   "qualifier_projet", "etude_projet", "preparer_demande"}
+                                   "qualifier_projet", "etude_projet", "preparer_demande", "zones_autorisant"}
 
 
 @pytest.mark.parametrize("name,args", [("search_lots", {}), ("get_zone", {"zone_id": KORBA}), ("zone_rules", {"zone_id": KORBA, "activite": "x"}),
@@ -121,3 +121,13 @@ def test_near_a_port_means_near_by_default_and_the_brains_sort_names_work(conn):
     assert d["tri"] == "prix_m2_asc"
     assert shape(tools.search_lots(sort="prix_desc"))["tri"] == "prix_m2_desc"
     assert shape(tools.search_lots(near={"type": "port", "max_km": 50}, surface_min=3000))["total"] > d["total"]
+
+
+def test_zones_autorisant_lists_zones_whose_cahier_allows_the_activite(conn):
+    d = shape(tools.zones_autorisant("huilerie"))
+    assert [z["zone_id"] for z in d["zones"]] == [SOLIMAN]  # Korba forbids it in UIb: never listed
+    z = d["zones"][0]
+    assert z["statut"] == "autorisée" and z["nom"] and z["gouvernorat"] and "lots_disponibles" in z
+    assert d["contact"]  # zones whose cahier says nothing are not « interdites »: the AFI decides
+    assert shape(tools.zones_autorisant("huilerie", gouvernorat="Sfax"))["zones"] == []
+    assert shape(tools.zones_autorisant("piscine olympique"))["zones"] == []

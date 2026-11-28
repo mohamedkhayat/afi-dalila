@@ -34,3 +34,23 @@ def zone_rules(zone_id, activite, sous_zone=None) -> dict:
         data["sous_zones_du_cahier"] = sorted({r["sous_zone"] for r in rows if r["sous_zone"]})
     source = out["source"] if rows else "cahier des charges: aucune règle connue pour cette zone"
     return {"data": data, "source": source}
+
+
+def zones_autorisant(activite, gouvernorat=None) -> dict:
+    """Zones whose cahier allows the activité (autorisée or sous_conditions) and nowhere forbids it (story 24), with their free lots.
+    A zone whose cahier says nothing is not listed and not « interdite » either: the AFI contact comes with the answer."""
+    from dalila.ontology.zone_rules import lookup, zones_allowing
+
+    rows = [dict(r) for r in conn().execute(
+        "SELECT zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie FROM zone_rules")]
+    zones = []
+    for zid in zones_allowing(str(activite), rows):
+        z = conn().execute("SELECT zone_id, nom, gouvernorat, zdr, (SELECT COUNT(*) FROM lots l WHERE l.zone_id = z.zone_id AND l.statut = 'disponible')"
+                           " AS lots_disponibles FROM zones z WHERE zone_id = ?", (zid,)).fetchone()
+        if z is None or (gouvernorat and norm(z["gouvernorat"]) != norm(gouvernorat)):
+            continue
+        statut = lookup(zid, str(activite), [r for r in rows if str(r["zone_id"]) == zid])["data"]["statut"]
+        zones.append({**dict(z), "zdr": bool(z["zdr"]), "statut": statut})
+    zones.sort(key=lambda z: (z["statut"] != "autorisée", -z["lots_disponibles"]))
+    return {"data": {"activite": str(activite), "zones": zones, "contact": contact_afi()["data"]["contact"]},
+            "source": "cahiers des charges (règles de zone); dump: zones, lots"}

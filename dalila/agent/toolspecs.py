@@ -15,6 +15,8 @@ TOOL_SPECS = [
     _t("get_zone", "Gouvernorat, coordonnées, commodités et distances, services, ZDR, lien du cahier des charges d'une zone.", {"zone_id": S}, ["zone_id"]),
     _t("zone_rules", "Une activité est-elle autorisée, sous conditions, interdite ou inconnue dans une zone ? Donne sous-zone, article, page, texte.",
        {"zone_id": S, "activite": S}, ["zone_id", "activite"]),
+    _t("zones_autorisant", "Dans quelles zones une activité est-elle autorisée (ou sous conditions) d'après les cahiers des charges ? À appeler quand le visiteur demande où installer son activité sans nommer de zone. Une zone absente n'est pas interdite: renvoie vers l'AFI.",
+       {"activite": S, "gouvernorat": S}, ["activite"]),
     _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
     _t("pourquoi", "À appeler dès qu'un visiteur parle d'un projet ou d'un secteur (pêche, huilerie, textile…) et demande à qui s'adresser, quel organisme, quelles autorisations ou quelles commodités et quelle zone: donne le chemin secteur → organisme et commodités utiles. Ne réponds jamais à cela de mémoire.", {"secteur": S, "zone_id": S}, ["secteur"]),
     _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",

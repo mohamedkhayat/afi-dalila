@@ -8,7 +8,7 @@ from .. import sources as _sources
 from ._ctx import conn, set_connection
 from .lots import get_zone, search_lots, voisinage
 from .projet import etude_projet, preparer_demande, qualifier_projet
-from .rules import zone_rules
+from .rules import zone_rules, zones_autorisant
 from .services import contact_afi, fiche_service, guide_service
 
 
@@ -21,6 +21,6 @@ def search_sources(query: str) -> dict:
 
 
 REGISTRY = {f.__name__: f for f in (search_lots, get_zone, zone_rules, voisinage, guide_service, fiche_service, search_sources, contact_afi,
-                                    qualifier_projet, etude_projet, preparer_demande)}
+                                    qualifier_projet, etude_projet, preparer_demande, zones_autorisant)}
 
 __all__ = ["REGISTRY", "set_connection", *REGISTRY]

@@ -68,7 +68,7 @@ def _recording(tools: dict, sink: list) -> dict:
 
 
 # asking the project's missing facts first (Product's qualifier_projet) is as good as explaining the path: the team accepted both for these lines
-ALSO_OK = {"pourquoi": {"qualifier_projet"}, "contact_afi": {"guide_service"}}  # guide_service asks which service, then ends on the contact
+ALSO_OK = {"pourquoi": {"qualifier_projet"}, "contact_afi": {"guide_service"}, "zone_rules": {"zones_autorisant"}}  # guide_service asks which service, then ends on the contact
 
 
 def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bool | None]:
