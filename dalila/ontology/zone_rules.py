@@ -31,11 +31,21 @@ def load(path: str | None = None) -> list[dict]:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
 
 
+def _published():
+    """Synonyms the learning cycle published, read on every call so an undo takes effect at once."""
+    try:
+        from dalila.learning import store
+        return store.extra_labels()
+    except Exception:  # no learning store: the built ontology alone
+        return None
+
+
 def terms(activite: str) -> list[str]:
     """What to look for in the cahiers: the wording itself plus every label of the projet concepts it reaches."""
     out = [norm(activite)]
-    g, _ = graph()
-    for cid in find_concepts(activite):
+    extra = _published()
+    g, _ = graph(extra)
+    for cid in find_concepts(activite, extra):
         if (AFI[cid], RDF.type, AFI.Projet) in g:
             for p in (RDFS.label, SKOS.altLabel):
                 out += [norm(str(o)) for o in g.objects(AFI[cid], p) if o.language in ("fr", "ar", "aeb")]
@@ -53,8 +63,9 @@ def _hit(text: str, term: str) -> bool:
 
 def _industrial(activite: str) -> bool:
     """A secteur or projet concept means an industrial activity (the cahiers often forbid « toutes les activités industrielles »)."""
-    g, _ = graph()
-    return any((AFI[c], RDF.type, AFI.Secteur) in g or (AFI[c], RDF.type, AFI.Projet) in g for c in find_concepts(activite))
+    extra = _published()
+    g, _ = graph(extra)
+    return any((AFI[c], RDF.type, AFI.Secteur) in g or (AFI[c], RDF.type, AFI.Projet) in g for c in find_concepts(activite, extra))
 
 
 def matches(zone_id: str, activite: str, rows: list[dict] | None = None) -> list[dict]:

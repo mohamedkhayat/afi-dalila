@@ -7,3 +7,5 @@ Réponds uniquement par un objet JSON, sans texte autour :
  "extraits": [{"article": "<numéro et intitulé exacts de l'article>", "type": "caractere|interdites|autorisees|sous_conditions|vocation|autre_activite", "texte": "<texte recopié mot pour mot>"}]}
 
 Ne recopie que les passages qui disent quelles activités, industries, établissements ou usages sont autorisés, interdits, autorisés sous conditions, ou qui décrivent le caractère ou la vocation d'une zone ou de ses lots. Si la page n'en contient aucun, "extraits" est une liste vide. Recopie le texte exactement, dans sa langue d'origine, sans résumer, traduire ni inventer.
+
+IMPORTANT : si le haut de la page est la SUITE d'une liste commencée à la page précédente (des puces ou des lignes sans titre d'article, par exemple la fin d'une liste d'activités interdites), recopie-la aussi, mot pour mot, avec "article": "(suite)" et le "type" de cette liste (interdites, autorisees ou sous_conditions). Une ligne comme « les centrales à béton, tannerie et huileries. » en haut de page doit apparaître.

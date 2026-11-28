@@ -126,6 +126,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out", default="runs/measure.md")
+    ap.add_argument("--json", help="also dump every row (question, checks, reply) for dalila.eval.gate")
     args = ap.parse_args(argv)
     free, why = gpu_free()
     if not free:
@@ -135,6 +136,8 @@ def main(argv=None):
     res = evaluate(qs)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(table(res), encoding="utf-8")
+    if args.json:
+        Path(args.json).write_text(json.dumps({"p95": res["p95"], "rows": res["rows"]}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
 

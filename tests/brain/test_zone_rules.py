@@ -77,3 +77,18 @@ def test_vocation_match_counts_as_allowed():
 def test_zones_allowing_proposes_a_way_forward():
     assert zr.zones_allowing("huilerie", ROWS) == ["Z4"]  # Z1 forbids, Z2 forbids, Z3 mixed with a ban
     assert zr.zones_allowing("station de service", ROWS) == ["Z5"]
+
+
+def test_a_published_synonym_reaches_the_cahier_and_an_undo_takes_it_away(tmp_path, monkeypatch):
+    """The learning demo: « maasra zit » is unknown, three sessions use it, it is published, the zone rule is found; undone, it is not."""
+    from dalila import learning
+    from dalila.learning import store
+    monkeypatch.setenv("AFI_LEARNING_DB", str(tmp_path / "l.db"))
+    for i in range(3):
+        store.log_turn(f"t{i}", f"s{i}", "tn", "arabizi", "n7eb na3mel maasra zit f korba", False)
+    assert zr.lookup("Z1", "maasra zit", ROWS)["data"]["statut"] == "inconnu"
+    r = learning.submit(learning.Candidate("synonym", "projet_huilerie", "maasra zit", "aeb-Latn", source="ontologie:projet_huilerie"))
+    assert r["status"] == "publiée"
+    assert zr.lookup("Z1", "maasra zit", ROWS)["data"]["statut"] == "interdite"
+    learning.undo(r["version"])
+    assert zr.lookup("Z1", "maasra zit", ROWS)["data"]["statut"] == "inconnu"

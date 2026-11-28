@@ -141,6 +141,16 @@ def ask_model(client, messages, check_gpu=lambda: (True, "ok"), raw: bool = Fals
     return {"text": text} if text else {"error": "Gemma n'a pas répondu, réessaie dans un instant"}
 
 
+FR_SOURCES = ("tn_lat", "tn_ar", "tn_mix", "ar", "en", "de", "tr", "dz", "ly")
+
+
+def french_messages(text: str, label: str) -> list[dict]:
+    return [{"role": "system", "content": "Tu aides à construire le jeu de test d'un chatbot de l'agence foncière industrielle tunisienne (AFI). On te donne la question d'un investisseur "
+             "écrite dans une autre langue ou écriture; traduis-la fidèlement en français courant. Garde les chiffres, unités, lieux et noms d'organismes (AFI, APII, ZDR, Korba…) tels quels. "
+             "Réponds par la seule phrase, sans commentaire."},
+            {"role": "user", "content": f"Question ({label}): {text}"}]
+
+
 def _wait_gpu(check_gpu, sleep, max_wait: float, log) -> tuple[bool, str]:
     """Wait for the GPU instead of dying: an unreachable link retries soon, another model loaded retries slowly (we are borrowing the card),
     both with a ceiling on the total wait. HANDOFF: the model is borrowed, never taken, so nothing here loads or evicts anything."""
@@ -181,6 +191,22 @@ def run(client, limit: int | None = None, keys=tuple(STYLES), check_gpu=lambda: 
     if seeds is None:
         return {"drafted": 0, "stopped": "editor unreachable"}
     done = skipped = 0
+    for s in seeds:  # seeds born from an old golden line have no French: translate one back, so the others can be drafted from it
+        if s["variants"]["fr"]["text"].strip():
+            continue
+        src = next(((k, s["variants"][k]["text"].strip()) for k in FR_SOURCES if s["variants"][k]["text"].strip()), None)
+        if not src or (limit is not None and done >= limit):
+            continue
+        ok, why = _wait_gpu(check_gpu, sleep, max_wait, log)
+        if not ok:
+            return {"drafted": done, "skipped": skipped, "stopped": f"GPU busy ({why})"}
+        text = _retry(lambda: (lambda r: clean(r.content) if isinstance(r, Reply) and clean(r.content) else None)(client.chat(french_messages(src[1], ui.VARIANTS[src[0]][2]))), sleep, log)
+        if text and _retry(lambda: put(s["id"], "fr", text) or True, sleep, log):
+            done += 1
+            log(f"french {s['id']} from {src[0]}")
+        else:
+            skipped += 1
+    seeds = _retry(get, sleep, log) or seeds
     for s in seeds:
         fr = s["variants"]["fr"]["text"].strip()
         for key in keys:

@@ -38,6 +38,7 @@
   .pill.empty { background:var(--empty-bg); color:var(--empty); } .pill.draft { background:var(--draft-bg); color:var(--draft); } .pill.checked { background:var(--ok-bg); color:var(--ok); }
   button.ok { background:var(--brand); color:var(--brand-ink); border:0; border-radius:8px; padding:7px 12px; font:inherit; font-weight:600; cursor:pointer; }
   button.ok[disabled] { opacity:.35; cursor:default; }
+  button.ok.undo-ok { background:var(--card); color:var(--ink); border:1px solid var(--line); font-weight:500; }
   .foot { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:14px; color:var(--mute); }
   details summary { cursor:pointer; color:var(--mute); font-size:14px; padding:8px 0 2px; }
   .new { display:flex; gap:8px; flex-wrap:wrap; } .new input { flex:1 1 320px; padding:9px 11px; }
@@ -103,7 +104,7 @@
 <li>Elle respecte l'écriture de la ligne : <b>Tunisien arabe</b> = lettres arabes seulement; <b>arabizi</b> = lettres latines et chiffres (3 = ع, 7 = ح, 9 = ق, 5 = خ, 8 = غ, 2 = ء), aucune lettre arabe; <b>mêlé</b> = derja en lettres arabes + mots français en lettres latines.</li>
 <li>Elle garde les <b>chiffres, lieux et noms</b> (3000 m², Korba, APII…). N'invente jamais de vrai nom de personne ou de propriétaire de lot.</li></ul>
 <h3>Les boutons d'une ligne</h3>
-<div class="gtool"><b>✓ C'est bon</b> — valide la ligne. <span class="use">À utiliser</span> seulement si tu l'as <i>lue</i> en entier. <span class="nouse">Pas</span> pour « je ne sais pas ».</div>
+<div class="gtool"><b>✓ C'est bon</b> — valide la ligne. Une ligne validée reste modifiable : <b>↶ Dé-valider</b> la remet « à vérifier » (en cas de clic par erreur), et modifier le texte ou utiliser ✨ Corriger fait pareil. <span class="use">À utiliser</span> seulement si tu l'as <i>lue</i> en entier. <span class="nouse">Pas</span> pour « je ne sais pas ».</div>
 <div class="gtool"><b>✨ Corriger</b> — demande à Gemma 31B de réécrire la ligne <i>avec tes consignes</i>. Tu coches ce qui ne va pas (mauvaise écriture, sens changé, pas naturel…), tu peux ajouter une phrase d'instruction, et la langue et l'écriture attendues sont données automatiquement au modèle. Le résultat remplace le texte en « à vérifier » : <b>tu dois encore le relire</b>; « ↶ Revenir » rend l'ancien texte. <span class="use">Utile</span> quand tu vois le problème mais que réécrire à la main serait long. <span class="nouse">Inutile</span> pour une simple faute : corrige-la à la main.</div>
 <div class="gtool"><b>→ lettres arabes</b> / <b>→ arabizi</b> — convertit le même texte d'une écriture à l'autre (comme Yamli, mais en local avec Gemma : rien ne sort de l'équipe). Le résultat est écrit dans la ligne sœur (« Tunisien arabe » ⇄ « Tunisien arabizi ») en brouillon. <span class="use">Utile</span> quand tu as écrit une des deux versions et veux l'autre. <span class="nouse">Pas</span> pour traduire : ça ne change ni la langue ni le sens. Relis toujours : l'arabizi est ambigu.</div>
 <h3>« Dalila doit appeler… » : l'outil attendu (en bas de chaque carte)</h3>
@@ -193,7 +194,10 @@ function paintRow(row, v) {
   const pill = $(".pill", row);
   pill.className = "pill " + v.status;
   pill.textContent = v.status === "checked" ? "✓ " + (v.by || "vérifié") : v.status === "draft" ? "à vérifier" : "vide";
-  $(".ok", row).disabled = !v.text.trim() || v.status === "checked";
+  const ok = $(".act > .ok", row), done = v.status === "checked";   // a validated line can always be taken back: a misclick must not be final
+  ok.textContent = done ? "↶ Dé-valider" : "✓ C'est bon";
+  ok.classList.toggle("undo-ok", done);
+  ok.disabled = !v.text.trim();
 }
 
 function paintAll() {
@@ -268,7 +272,10 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("click", async e => {
   const t = e.target;
-  if (t.matches(".ok") && t.closest(".row")) save(t.closest(".row"), "checked");
+  if (t.matches(".act > .ok")) {   // only the row's own button (the « Régénérer » button inside the row must not validate anything)
+    const row = t.closest(".row"), s = D.seeds.find(x => x.id === row.dataset.seed);
+    save(row, s.variants[row.dataset.key].status === "checked" ? "draft" : "checked");
+  }
   else if (t.matches(".chip[data-f]")) { filter = t.dataset.f; renderAll(); }   // filter chips only: other chips are row tools
   else if (t.id === "add") {
     const q = $("#newq").value.trim(); if (!q || !askName()) return;

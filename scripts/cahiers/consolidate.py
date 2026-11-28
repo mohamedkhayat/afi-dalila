@@ -20,8 +20,27 @@ def norm_sz(s):
     return re.sub(r"^U[ilL1|]", "UI", m.group(1)).replace("UCv", "Ucv").replace("UCV", "Ucv").replace("NAS", "NAs")
 
 
+RULE_TYPES = {"interdites", "sous_conditions", "autorisees"}
+
+
+def is_continuation(article):
+    """The page starts mid-list: the model had no article heading to copy."""
+    return not article or article.strip().lower().startswith("(suite")
+
+
+def continuation_targets(pages):
+    """Pages that follow a page with rule passages. A list that runs over the page break is read as nothing at the top of the next page
+    (Beni Khalled p.27: the end of Article 1's forbidden list, « … tannerie et huileries », was missed), so these are the pages to read again."""
+    out = []
+    for (pdf, page) in pages:
+        prev = (pages.get((pdf, page - 1)) or {}).get("data") or {}
+        if any(e.get("type") in RULE_TYPES for e in prev.get("extraits", [])):
+            out.append((pdf, page))
+    return sorted(out)
+
+
 def consolidate(pages):
-    rows, current = [], {}
+    rows, current, last_article = [], {}, {}
     for (pdf, page) in sorted(pages):
         d = pages[(pdf, page)].get("data") or {}
         sz = norm_sz(d.get("zone")) or norm_sz(d.get("titre_courant"))
@@ -29,6 +48,10 @@ def consolidate(pages):
         for e in d.get("extraits", []):
             if e.get("type") not in STATUS: continue
             art, txt = e.get("article") or "", re.sub(r"\s+", " ", e.get("texte") or "").strip()
+            if is_continuation(art) and last_article.get(pdf):
+                art = last_article[pdf] + " (suite)"  # the list goes on from the page before
+            elif art:
+                last_article[pdf] = re.sub(r"\s*\(suite\)$", "", art)
             if not txt or (OFF_TOPIC.search(art) and not ON_TOPIC.search(art)) or not ON_TOPIC.search(art + " " + txt): continue
             rows.append({"zone_id": pdf.split("__")[0], "pdf": pdf, "page": page, "page_imprimee": d.get("numero_imprime"),
                          "sous_zone": norm_sz(e.get("article")) or current.get(pdf), "article": art or None,

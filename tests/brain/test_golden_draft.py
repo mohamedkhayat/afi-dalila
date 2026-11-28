@@ -57,3 +57,14 @@ def test_a_second_run_picks_up_exactly_where_the_first_stopped(ed):
 def test_prompt_keeps_figures_and_names_and_asks_for_the_style():
     m = dr.prompt("Je veux un lot de 3000 m² à Korba", "tn_lat")
     assert "3000" in m[1]["content"] and "arabizi" in m[1]["content"] and "Korba" in m[0]["content"]
+
+
+def test_a_seed_without_french_gets_a_french_draft_from_its_other_line_first(ed):
+    data = ed.load()
+    sid = data["seeds"][0]["id"]
+    ed.set_variant(sid, "fr", "", "draft", "")                       # the French line is gone
+    ed.set_variant(sid, "tn_lat", "3andi projet sardine", "checked", "Aya")
+    out = dr.run(FakeClient([Reply("J'ai un projet de sardines")] + [Reply("x")] * 50), limit=1, sleep=lambda s: None, log=lambda m: None)
+    v = ed.load()["seeds"][0]["variants"]
+    assert out["drafted"] == 1 and v["fr"] == {"text": "J'ai un projet de sardines", "status": "draft", "by": ""}
+    assert v["tn_lat"]["by"] == "Aya"
