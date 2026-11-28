@@ -92,3 +92,20 @@ Everything runs on CPU, so it fits AFI's server without a GPU. Product owns it.
   - the mic needs HTTPS, so the demo is served through `tailscale serve`;
   - the browser's Web Speech API is not used: Chrome sends the audio to Google.
 - **Licences (BNF12):** every model and voice is listed with its licence in the README.
+
+## Front end (agreed 28/11)
+
+A thin map with Dalila at its centre, which has to look and feel good: the jury sees this screen first. Product owns it.
+
+- **Map:** Leaflet with OpenStreetMap tiles.
+  - Zone markers come from `zones.zone_lat` / `zone_long`, styled differently for a ZDR.
+  - Opening a zone draws its lot polygons from `lots_kml`, coloured by status. Holders are never shown.
+- **Zone panel:** gouvernorat, commodités with distances, price per m², ZDR, and the cahier des charges link.
+- **Tags:** clicking `[[ZONE]]` or `[[LOT]]` flies the map there and opens the panel. Clicking a lot on the map can ask Dalila about it. `[[CHOIX]]` becomes buttons and `[[PDF]]` becomes a link.
+- **Widget:** docked on desktop and full screen on mobile, RTL for Arabic, with the mic button and an editable transcript.
+- **Not built:** the map's own search and filters. Dalila is the search.
+- **Quality bar:**
+  - AFI's identity (colours, logo, typography), so it reads as AFI's next map, not a hackathon demo.
+  - A design pass (DESIGN.md with the `impeccable` skill) before the first screen is coded. Motion on the map flights and in the chat. Every state is designed: loading, streaming, empty, error, « agent indisponible ».
+  - Checked at 400 px and on desktop, in fr and ar.
+- **Offline demo:** the tiles for the demo zones are cached, so the pitch doesn't depend on the venue's network. OSM tiles carry no personal data (BNF9).
