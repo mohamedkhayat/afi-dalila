@@ -16,7 +16,7 @@ TOOL_SPECS = [
     _t("zone_rules", "Une activité est-elle autorisée, sous conditions, interdite ou inconnue dans une zone ? Donne sous-zone, article, page, texte.",
        {"zone_id": S, "activite": S}, ["zone_id", "activite"]),
     _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
-    _t("pourquoi", "Explique le lien entre un secteur et un organisme ou des commodités utiles.", {"secteur": S, "zone_id": S}, ["secteur"]),
+    _t("pourquoi", "À appeler dès qu'un visiteur parle d'un projet ou d'un secteur (pêche, huilerie, textile…) et demande à qui s'adresser, quel organisme, quelles autorisations ou quelles commodités et quelle zone: donne le chemin secteur → organisme et commodités utiles. Ne réponds jamais à cela de mémoire.", {"secteur": S, "zone_id": S}, ["secteur"]),
     _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",
        {"faits": {"type": "object", "description": "faits connus: objet, zdr, but…"}}, ["faits"]),
     _t("fiche_service", "Fiche d'un service de l'AFI: conditions, étapes, pièces, frais, lieu de dépôt, lien. Refuse tant que les faits manquent.",

@@ -90,3 +90,11 @@ def test_visitor_figure_may_be_repeated():
 def test_no_endless_tool_loop():
     r, _ = ask([call("search_lots")] * 10, tools={**TOOLS})
     assert r["message"] and "71 000 111" in r["message"]
+
+
+def test_canned_texts_follow_the_askers_script():
+    from dalila.agent import prompts
+    for table, arabizi in ((prompts.UNAVAILABLE, prompts.UNAVAILABLE_ARABIZI), (prompts.SAFE, prompts.SAFE_ARABIZI)):
+        assert prompts.by_script(table, arabizi, "tn", "arabizi") == arabizi
+        assert prompts.by_script(table, arabizi, "tn", "arabic") == table["tn"]
+        assert prompts.by_script(table, arabizi, "fr", "latin") == table["fr"]

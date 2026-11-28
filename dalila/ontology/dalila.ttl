@@ -38,21 +38,6 @@ afi:adresseA a owl:ObjectProperty ;
     rdfs:domain afi:Service ;
     rdfs:range afi:Organisme .
 
-afi:aide_zdr a afi:Incitation,
-        owl:NamedIndividual ;
-    rdfs:label "ZDR"@aeb-Latn,
-        "مناطق التنمية الجهوية"@ar,
-        "Regionalentwicklungszone"@de,
-        "regional development zone aid"@en,
-        "aide ZDR"@fr,
-        "bölgesel kalkınma bölgesi"@tr ;
-    afi:concerne afi:apii ;
-    skos:altLabel "ZDR"@de,
-        "ZDR"@en,
-        "ZDR"@fr,
-        "zone de développement régional"@fr,
-        "ZDR"@tr .
-
 afi:aliments_animaux a afi:Secteur,
         owl:NamedIndividual ;
     rdfs:label "الأعلاف"@aeb,
@@ -60,6 +45,10 @@ afi:aliments_animaux a afi:Secteur,
         "Animal feed"@en,
         "Aliments pour animaux"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:ariana a afi:Lieu,
@@ -80,6 +69,10 @@ afi:auto a afi:Secteur,
         "Composants automobiles"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:autorisation_vente a afi:Service,
@@ -130,6 +123,10 @@ afi:bois a afi:Secteur,
         "Wood and furniture"@en,
         "Bois et ameublement"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:cereales_confiserie a afi:Secteur,
@@ -139,6 +136,10 @@ afi:cereales_confiserie a afi:Secteur,
         "Cereals, biscuits, confectionery, coffee and spices"@en,
         "Céréales, biscuiterie, confiserie, café et épices"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:chimie a afi:Secteur,
@@ -150,20 +151,15 @@ afi:chimie a afi:Secteur,
     afi:aBesoinDe afi:assainissement,
         afi:gaz,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:concerne a owl:ObjectProperty ;
     rdfs:domain afi:Incitation ;
     rdfs:range afi:Organisme .
-
-afi:contrat_vente a afi:Demarche,
-        owl:NamedIndividual ;
-    rdfs:label "contrat"@aeb-Latn,
-        "عقد بيع"@ar,
-        "Kaufvertrag"@de,
-        "sale contract"@en,
-        "contrat de vente"@fr,
-        "satış sözleşmesi"@tr .
 
 afi:copie_conforme a afi:Service,
         owl:NamedIndividual ;
@@ -183,6 +179,10 @@ afi:cuir a afi:Secteur,
         "Cuir et chaussures"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:dattes a afi:Secteur,
@@ -193,6 +193,10 @@ afi:dattes a afi:Secteur,
         "Dattes : conditionnement et export"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:electrique a afi:Secteur,
@@ -203,6 +207,10 @@ afi:electrique a afi:Secteur,
         "Électrique, électronique et électroménager"@fr ;
     afi:aBesoinDe afi:aeroport,
         afi:fibre ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:enchere a afi:Service,
@@ -226,6 +234,10 @@ afi:energie a afi:Secteur,
         "Energy and gas"@en,
         "Énergie et gaz"@fr ;
     afi:aBesoinDe afi:gaz ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:estDans a owl:ObjectProperty ;
@@ -251,6 +263,10 @@ afi:froid_stockage a afi:Secteur,
         "Stockage, froid et distribution"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:gaz ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:fruits_legumes a afi:Secteur,
@@ -260,6 +276,10 @@ afi:fruits_legumes a afi:Secteur,
         "Fruit, vegetables and preserves"@en,
         "Fruits, légumes et conserves"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:gabes a afi:Lieu,
@@ -369,16 +389,11 @@ afi:lait a afi:Secteur,
         "Lait et fromages"@fr ;
     afi:aBesoinDe afi:assainissement,
         afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
-
-afi:lettre_affectation a afi:Demarche,
-        owl:NamedIndividual ;
-    rdfs:label "lettre d'affectation"@aeb-Latn,
-        "رسالة إسناد"@ar,
-        "Zuteilungsschreiben"@de,
-        "allocation letter"@en,
-        "lettre d'affectation"@fr,
-        "tahsis mektubu"@tr .
 
 afi:lot_disponible a afi:Lot,
         owl:NamedIndividual ;
@@ -462,6 +477,10 @@ afi:marbre_ceramique a afi:Secteur,
         "Marbre, pierre et céramique"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:materiaux a afi:Secteur,
@@ -472,6 +491,10 @@ afi:materiaux a afi:Secteur,
         "Matériaux de construction : béton, ciment"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:gare ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:mecanique a afi:Secteur,
@@ -482,6 +505,10 @@ afi:mecanique a afi:Secteur,
         "Mécanique et équipements industriels"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:gaz ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:medenine a afi:Lieu,
@@ -502,6 +529,10 @@ afi:metallurgie a afi:Secteur,
         "Métallurgie et constructions métalliques"@fr ;
     afi:aBesoinDe afi:gaz,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:monastir a afi:Lieu,
@@ -521,7 +552,19 @@ afi:papier a afi:Secteur,
         "Paper, cardboard, packaging and printing"@en,
         "Papier, carton, emballage et impression"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
+
+afi:passeParDemarche a owl:ObjectProperty ;
+    rdfs:domain afi:Secteur ;
+    rdfs:range afi:Demarche .
+
+afi:peutBeneficierDe a owl:ObjectProperty ;
+    rdfs:domain afi:Secteur ;
+    rdfs:range afi:Incitation .
 
 afi:pharma_medical a afi:Secteur,
         owl:NamedIndividual ;
@@ -531,16 +574,11 @@ afi:pharma_medical a afi:Secteur,
         "Pharmacie, dispositifs médicaux et cosmétiques"@fr ;
     afi:aBesoinDe afi:aeroport,
         afi:fibre ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
-
-afi:piquetage a afi:Demarche,
-        owl:NamedIndividual ;
-    rdfs:label "piquetage"@aeb-Latn,
-        "تحديد الحدود"@ar,
-        "Absteckung"@de,
-        "staking out"@en,
-        "piquetage"@fr,
-        "aplikasyon"@tr .
 
 afi:plasturgie a afi:Secteur,
         owl:NamedIndividual ;
@@ -550,6 +588,10 @@ afi:plasturgie a afi:Secteur,
         "Plasturgie et caoutchouc"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:gaz ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:pourSecteur a owl:ObjectProperty ;
@@ -659,6 +701,10 @@ afi:services a afi:Secteur,
         "Business services and life centres"@en,
         "Services aux entreprises et centres de vie"@fr ;
     afi:aBesoinDe afi:fibre ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:sfax a afi:Lieu,
@@ -784,6 +830,10 @@ afi:huiles a afi:Secteur,
         "Huile d'olive et huiles végétales"@fr ;
     afi:aBesoinDe afi:assainissement,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:nabeul a afi:Lieu,
@@ -803,6 +853,10 @@ afi:recyclage a afi:Secteur,
         "Recycling and waste treatment"@en,
         "Recyclage et traitement des déchets"@fr ;
     afi:aBesoinDe afi:autoroute ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:textile a afi:Secteur,
@@ -813,6 +867,10 @@ afi:textile a afi:Secteur,
         "Textile et habillement"@fr ;
     afi:aBesoinDe afi:autoroute,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apii .
 
 afi:viandes a afi:Secteur,
@@ -823,6 +881,10 @@ afi:viandes a afi:Secteur,
         "Viandes et volailles"@fr ;
     afi:aBesoinDe afi:assainissement,
         afi:gaz ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:aeroport a afi:Commodite,
@@ -844,6 +906,10 @@ afi:mer a afi:Secteur,
         "Produits de la mer"@fr ;
     afi:aBesoinDe afi:assainissement,
         afi:port ;
+    afi:passeParDemarche afi:contrat_vente,
+        afi:lettre_affectation,
+        afi:piquetage ;
+    afi:peutBeneficierDe afi:aide_zdr ;
     afi:releveDe afi:apia .
 
 afi:fibre a afi:Commodite,
@@ -883,17 +949,6 @@ afi:assainissement a afi:Commodite,
         "Kanalisation"@de,
         "sewage"@en .
 
-afi:Demarche a owl:Class ;
-    owl:disjointWith afi:Incitation,
-        afi:Organisme,
-        afi:Projet,
-        afi:Service .
-
-afi:Incitation a owl:Class ;
-    owl:disjointWith afi:Organisme,
-        afi:Projet,
-        afi:Service .
-
 afi:apia a afi:Organisme,
         owl:NamedIndividual ;
     rdfs:label "APIA"@aeb-Latn,
@@ -917,6 +972,17 @@ afi:gaz a afi:Commodite,
     skos:altLabel "Gas"@de,
         "natural gas"@en,
         "gaz naturel"@fr .
+
+afi:Demarche a owl:Class ;
+    owl:disjointWith afi:Incitation,
+        afi:Organisme,
+        afi:Projet,
+        afi:Service .
+
+afi:Incitation a owl:Class ;
+    owl:disjointWith afi:Organisme,
+        afi:Projet,
+        afi:Service .
 
 afi:afi a afi:Organisme,
         owl:NamedIndividual ;
@@ -981,6 +1047,48 @@ afi:apii a afi:Organisme,
         "APII"@tr ;
     skos:altLabel "Industry and Innovation Promotion Agency"@en,
         "Agence de Promotion de l'Industrie et de l'Innovation"@fr .
+
+afi:aide_zdr a afi:Incitation,
+        owl:NamedIndividual ;
+    rdfs:label "ZDR"@aeb-Latn,
+        "مناطق التنمية الجهوية"@ar,
+        "Regionalentwicklungszone"@de,
+        "regional development zone aid"@en,
+        "aide ZDR"@fr,
+        "bölgesel kalkınma bölgesi"@tr ;
+    afi:concerne afi:apii ;
+    skos:altLabel "ZDR"@de,
+        "ZDR"@en,
+        "ZDR"@fr,
+        "zone de développement régional"@fr,
+        "ZDR"@tr .
+
+afi:contrat_vente a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "contrat"@aeb-Latn,
+        "عقد بيع"@ar,
+        "Kaufvertrag"@de,
+        "sale contract"@en,
+        "contrat de vente"@fr,
+        "satış sözleşmesi"@tr .
+
+afi:lettre_affectation a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "lettre d'affectation"@aeb-Latn,
+        "رسالة إسناد"@ar,
+        "Zuteilungsschreiben"@de,
+        "allocation letter"@en,
+        "lettre d'affectation"@fr,
+        "tahsis mektubu"@tr .
+
+afi:piquetage a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "piquetage"@aeb-Latn,
+        "تحديد الحدود"@ar,
+        "Absteckung"@de,
+        "staking out"@en,
+        "piquetage"@fr,
+        "aplikasyon"@tr .
 
 afi:Lieu a owl:Class ;
     owl:disjointWith afi:Commodite,

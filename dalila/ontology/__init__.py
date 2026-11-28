@@ -1,6 +1,7 @@
 """Ontology: concepts in 8 languages, the `pourquoi` tool, and the family SPARQL queries."""
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from rdflib import RDF, RDFS, Graph
@@ -61,7 +62,7 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
     """
     g, _ = graph(extra)
     sid = None
-    for cid in [secteur] + find_concepts(secteur, extra):
+    for cid in ([secteur] if re.fullmatch(r"\w+", secteur) else []) + find_concepts(secteur, extra):  # free text is no node id
         if (AFI[cid], RDF.type, AFI.Secteur) in g:
             sid = cid
             break
@@ -81,13 +82,25 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
             "source": "ontologie:dalila"}
 
 
-def guide_projet(secteur: str, gouvernorat: str | None = None) -> dict:
+def guide_projet(secteur: str, gouvernorat: str | None = None, extra=None) -> dict:
     """What a project in this secteur needs: organismes, commodités, incitations, démarches and the path (stories 86, 87).
 
-    Stub until N2: the organismes and the path come from `pourquoi`; incitations and démarches are empty until the links exist.
-    Each item is `{label, source}`; never a price or a net amount.
+    Each item is `{label, source}` (the incitation also carries its `condition`); never a price or a net amount. `gouvernorat` is accepted for the
+    contract and does not change the answer yet: the organismes and démarches are national.
     """
-    p = pourquoi(secteur)
-    d = p.get("data") or {}
-    src = lambda items: [{"label": x["label"], "source": p["source"]} for x in items]
-    return {"organismes": src(d.get("organismes", [])), "commodites": src(d.get("commodites", [])), "incitations": [], "demarches": [], "path": d.get("path", [])}
+    from dalila.ontology.data import CONDITION
+    p = pourquoi(secteur, extra=extra)
+    d, src = p["data"], p["source"]
+    if not d.get("secteur"):
+        return {"organismes": [], "commodites": [], "incitations": [], "demarches": [], "path": []}
+    g, _ = graph(extra)
+    sid = d["secteur"]
+    item = lambda n, **more: {"id": str(n).removeprefix(str(AFI)), "label": _label(g, n), "source": src, **more}
+    demarches = [item(o) for o in sorted(g.objects(AFI[sid], AFI.passeParDemarche))]
+    incitations = []
+    for o in sorted(g.objects(AFI[sid], AFI.peutBeneficierDe)):
+        it = item(o)
+        incitations.append({**it, "condition": CONDITION[it["id"]]} if it["id"] in CONDITION else it)
+    path = d["path"] + [{"from": sid, "rel": "passe par", "to": x["id"]} for x in demarches] + [{"from": sid, "rel": "peut bénéficier de", "to": x["id"]} for x in incitations]
+    return {"organismes": [{**x, "source": src} for x in d["organismes"]], "commodites": [{**x, "source": src} for x in d["commodites"]],
+            "incitations": incitations, "demarches": demarches, "path": path}

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-FONTS = Path("/usr/share/fonts/truetype/dejavu")
+FONTS = Path(__file__).parent / "fonts"  # DejaVu Sans, bundled: the PDF looks the same on every OS (licence beside the files)
 HEAD = {
     "fr": {"title": "Étude de projet", "by": "Préparée par Dalila, l'assistante de l'AFI", "projet": "Votre projet", "orgs": "Organismes et commodités utiles",
            "lots": "Lots disponibles proposés", "regles": "Ce que dit le cahier des charges", "acq": "Acquisition d'un lot", "analyse": "Analyse",

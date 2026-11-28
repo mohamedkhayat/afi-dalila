@@ -44,6 +44,10 @@ INCITATIONS = {
     "aide_zdr": {"fr": ["aide ZDR", "zone de développement régional", "ZDR"], "en": ["regional development zone aid", "ZDR"], "ar": ["مناطق التنمية الجهوية"], "aeb-Latn": ["ZDR"], "de": ["Regionalentwicklungszone", "ZDR"], "tr": ["bölgesel kalkınma bölgesi", "ZDR"]},
 }
 
+# Every secteur buys its lot through the same AFI démarches (above) and can claim the ZDR aid when its lot is in a ZDR; the aid rule itself
+# (conditions, amounts) is never in the ontology, it comes from the source the agent quotes.
+CONDITION = {"aide_zdr": "si le lot est en ZDR"}
+
 # the terminology that makes « terrain », « plot », « أرض » and « 9at3a » one concept (BF17)
 LOTS = {
     "lot_generique": {"fr": ["lot", "terrain", "parcelle"], "en": ["lot", "plot", "land", "parcel"], "ar": ["قطعة أرض", "أرض", "قطعة"], "aeb": ["أرض", "قطعة", "لوط"], "aeb-Latn": ["9at3a", "ard", "lot", "terrain"], "de": ["Grundstück", "Parzelle"], "tr": ["arsa", "parsel"]},

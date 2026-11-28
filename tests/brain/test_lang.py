@@ -28,3 +28,21 @@ def test_detect(text, lang, script):
 
 def test_empty():
     assert detect("") == ("fr", "latin")
+
+
+# dz and ly stay apart from tn on shared words and on the other letters (the team has no dz/ly golden lines; this is the guard)
+APART = [
+    ("rani nhawes 3la terrain bezzaf", "dz", "arabizi"),
+    ("wesh kayen terrain f Oran ntaa l'industrie", "dz", "arabizi"),
+    ("nbi ard halba qrib mn el mina", "ly", "arabizi"),
+    ("shen el awrak elli nbi nsawi", "ly", "arabizi"),
+    ("واش كاين أرض نتاع الصناعة درك", "dz", "arabic"),
+    ("شن الأوراق اللي نبي نجيب هلبا", "ly", "arabic"),
+    ("شنوة الأوراق اللي نحب نجيب برشا", "tn", "arabic"),
+    ("chnowa el awra9 elli n7eb nejib barcha", "tn", "arabizi"),
+]
+
+
+@pytest.mark.parametrize("text,lang,script", APART)
+def test_dz_and_ly_stay_apart_from_tn(text, lang, script):
+    assert detect(text) == (lang, script)

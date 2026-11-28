@@ -6,6 +6,7 @@ Tests call `evaluate` with a scripted client; they never reach the network.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import statistics
@@ -77,17 +78,29 @@ def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bo
     }
 
 
-def evaluate(questions: list[dict], client: Client | None = None, tools: dict | None = None) -> dict:
-    rows, times = [], []
+def map_context(q: dict) -> dict:
+    """What the front sends when the visitor has a lot open on the map. « ce lot » questions are asked with one selected."""
+    if q["intent"] not in ("voisinage", "fiche"):
+        return {}
+    from dalila import db
+    row = db.connect().execute("SELECT lot_id, zone_id FROM lots WHERE secteur IS NOT NULL AND polygon IS NOT NULL GROUP BY zone_id ORDER BY COUNT(*) DESC LIMIT 1").fetchone()
+    return {"zone_id": row["zone_id"], "lot_id": row["lot_id"], "ui_lang": q["lang"]} if row else {}
+
+
+def evaluate(questions: list[dict], client: Client | None = None, tools: dict | None = None, workers: int = 1) -> dict:
+    """`workers` > 1 asks several questions at once; each latency then includes the queueing, so p95 is a worst case."""
     base_tools = default_tools() if tools is None else tools
-    for q in questions:
+
+    def one(q):
         sink: list = []
         t0 = time.monotonic()
-        out = respond(q["question"], [], q["lang"], {}, client=client, tools=_recording(base_tools, sink)) if client else respond(q["question"], [], q["lang"], {}, tools=_recording(base_tools, sink))
+        out = respond(q["question"], [], q["lang"], map_context(q), client=client, tools=_recording(base_tools, sink)) if client else respond(q["question"], [], q["lang"], map_context(q), tools=_recording(base_tools, sink))
         dt = time.monotonic() - t0
-        times.append(dt)
-        rows.append({"q": q, "checks": check_one(q, out, sink, dt), "reply": out["message"]})
-    return {"rows": rows, "p95": _p95(times)}
+        return dt, {"q": q, "checks": check_one(q, out, sink, dt), "reply": out["message"]}
+
+    with ThreadPoolExecutor(workers) as pool:
+        done = list(pool.map(one, questions))
+    return {"rows": [r for _, r in done], "p95": _p95([t for t, _ in done])}
 
 
 def _p95(xs: list[float]) -> float:
@@ -125,6 +138,8 @@ def table(result: dict, title: str = "Mesures") -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--intent", action="append", help="only these intents (repeatable)")
+    ap.add_argument("--workers", type=int, default=1, help="questions asked at once (latency then includes queueing)")
     ap.add_argument("--out", default="runs/measure.md")
     ap.add_argument("--json", help="also dump every row (question, checks, reply) for dalila.eval.gate")
     args = ap.parse_args(argv)
@@ -132,8 +147,8 @@ def main(argv=None):
     if not free:
         print(f"GPU busy, not running a real model call ({why}). Nothing was changed.", file=sys.stderr)
         return 2
-    qs = load()[: args.limit]
-    res = evaluate(qs)
+    qs = [q for q in load() if not args.intent or q["intent"] in args.intent][: args.limit]
+    res = evaluate(qs, workers=args.workers)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(table(res), encoding="utf-8")
     if args.json:

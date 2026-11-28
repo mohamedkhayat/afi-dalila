@@ -68,7 +68,7 @@ def test_the_study_pdf_holds_only_figures_from_the_tools(conn, tmp_path, monkeyp
     if shutil.which("pdftotext"):
         text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True).stdout
         assert "conserverie de sardines" in text and "APIA" in text
-        figures = set(re.findall(r"\d[\d  ]*\d|\d", text))
+        figures = set(re.findall(r"\d+(?:[   ]\d{3})*", text))  # thousands groups only: two table cells side by side are two figures
         allowed = json.dumps([lots, tools.fiche_service("acquisition", {"zone_id": SFAX})], ensure_ascii=False) + d["pdf"] + "10 2000 5000 11 50 1 5 6 12 30 2026"
         stray = [f for f in figures if f.replace(" ", "").replace(" ", "") not in allowed.replace(" ", "")]
         assert not stray, stray

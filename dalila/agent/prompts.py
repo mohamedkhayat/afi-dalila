@@ -52,3 +52,12 @@ SAFE = {
     "tr": "Doğrulayamadığım bir rakamı vermek istemem. Lütfen AFI ile iletişime geçin",
 }
 SAFE["tn"] = SAFE["dz"] = SAFE["ly"] = SAFE["ar"]
+
+# the asker writes arabizi: answer in arabizi too (the script check, and the asker, expect the same letters back)
+UNAVAILABLE_ARABIZI = "Dalila mouch mawjouda tawa. 3awed ba3d chwaya wala ittasel bel wakala."
+SAFE_ARABIZI = "Ma n7ebch na3tik raqm ma n9drech nthabet menou. Ittasel bel wakala"
+
+
+def by_script(table: dict, arabizi: str, lang: str, script: str) -> str:
+    """The canned text for a language, in arabizi when a derja speaker wrote arabizi."""
+    return arabizi if script == "arabizi" and lang in ("tn", "dz", "ly") else table.get(lang, table["fr"])
