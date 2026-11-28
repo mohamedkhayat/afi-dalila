@@ -120,3 +120,22 @@ def test_a_failing_embedder_never_breaks_the_search(conn):
         assert tools.search_sources("APII ZDR")["data"]["passages"][0]["url"] == "https://www.apii.example/"
     finally:
         sources.set_embedder(None)
+
+
+def test_service_startup_reads_every_source_even_fresh_ones(conn, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from dalila.api import create_app
+
+    fresh = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    conn.execute("UPDATE chatbot_sources SET lu_le = ?", (fresh,))
+    seen = []
+    monkeypatch.setattr(sources, "http_fetch", lambda u: seen.append(u) or PAGE)
+    import time
+
+    with TestClient(create_app(conn=conn)):
+        for _ in range(100):  # the startup read runs beside the service, not before it
+            if len(seen) == 6:
+                break
+            time.sleep(0.02)
+    assert len(seen) == 6

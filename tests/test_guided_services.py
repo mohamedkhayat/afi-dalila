@@ -123,3 +123,20 @@ def test_a_new_service_is_one_tree_node_and_one_fiche(conn, monkeypatch):
     conn.execute("INSERT INTO fiches(service, variante, conditions, source) VALUES ('certificat_x', '', 'c', 'connaissance#99')")
     assert g({"objet": "document", "but": "certificat_x"})["service_trouve"] == "certificat_x"
     assert tools.fiche_service("certificat_x")["data"]["conditions"] == "c"
+
+
+@pytest.mark.parametrize("lang,question", [("de", "Was möchten Sie tun?"), ("tr", "Ne yapmak istiyorsunuz?")])
+def test_german_and_turkish_visitors_get_the_question_in_their_language(conn, lang, question):
+    d = g({"lang": lang})
+    assert d["question_suggeree"]["texte"] == question
+    assert all(o["label"] != o["valeur"] for o in d["question_suggeree"]["options"])
+
+
+@pytest.mark.parametrize("lang", ["de", "tr"])
+def test_every_question_option_and_service_name_exists_in_german_and_turkish(lang):
+    from dalila.tools.services import tree
+
+    t = tree()
+    for q in t["questions"].values():
+        assert q[lang] and all(o[lang] for o in q["options"])
+    assert all(s["nom"][lang] for s in t["services"])

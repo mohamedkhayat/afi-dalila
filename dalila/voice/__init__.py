@@ -19,7 +19,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-ARABIC_FAMILY = {"ar", "tn", "dz", "ly"}
+from ..tools._text import DIALECTS  # no voice of their own: read with the Arabic voice, with a notice
+
+ARABIC_FAMILY = DIALECTS | {"ar"}
 VOICE_LANGS = ("fr", "en", "ar", "de", "tr")
 ARABIC_NOTICE = {"fr": "lu en arabe standard", "en": "read in Modern Standard Arabic", "ar": "قراءة بالعربية الفصحى"}
 
@@ -45,7 +47,7 @@ def speakable(text: str, lang: str, zone_names: dict[str, str] | None = None) ->
     """Text a voice can read: tags removed (a zone tag becomes the zone's name), numbers and units spelled out in the voice's language."""
     from num2words import num2words
 
-    vlang = "ar" if lang in ARABIC_FAMILY else lang if lang in VOICE_LANGS else "fr"
+    vlang, _ = voice_lang(lang)
     names = zone_names or {}
 
     def tag(m: re.Match) -> str:
@@ -68,10 +70,20 @@ def speakable(text: str, lang: str, zone_names: dict[str, str] | None = None) ->
     return re.sub(r"[*_#`>|]+", " ", re.sub(r"\s+", " ", out)).strip()
 
 
-def voice_lang(lang: str) -> tuple[str, str | None]:
-    """The voice used for a detected language, and the notice to show when it is not the visitor's own."""
-    if lang in ("tn", "dz", "ly"):
-        return "ar", ARABIC_NOTICE["fr"]
+_ARABIC_LETTER = re.compile("[\u0600-\u06ff]")
+_LATIN_LETTER = re.compile("[A-Za-zÀ-ÿ]")
+
+
+def text_lang(text: str, ui_lang: str = "fr") -> str:
+    """The language to read a text in when it is not given: Arabic script means Arabic (we cannot tell derja from MSA here,
+    so it gets the notice), otherwise the interface language."""
+    return "tn" if len(_ARABIC_LETTER.findall(text)) > len(_LATIN_LETTER.findall(text)) else ui_lang
+
+
+def voice_lang(lang: str, ui_lang: str = "fr") -> tuple[str, str | None]:
+    """The voice used for a language, and the notice (in the interface language) when it is not the visitor's own."""
+    if lang in DIALECTS:
+        return "ar", ARABIC_NOTICE.get(ui_lang if ui_lang in ARABIC_NOTICE else "ar" if ui_lang in ARABIC_FAMILY else "fr")
     return (lang if lang in VOICE_LANGS else "fr"), None
 
 

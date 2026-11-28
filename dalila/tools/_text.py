@@ -7,6 +7,7 @@ import unicodedata
 _AR_MARKS = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭـ]")
 _AR_FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي"})
 _TOKEN = re.compile(r"[\w]+", re.U)
+DIALECTS = frozenset({"tn", "dz", "ly"})  # answered and read in Arabic: no labels or voice of their own
 
 
 def norm(s: str | None) -> str:

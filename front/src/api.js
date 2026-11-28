@@ -19,13 +19,14 @@ export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
 export const getContact = () => call('/api/contact')
 export const getLot = (id) => call(`/api/lots/${encodeURIComponent(id)}`)
 
-export function stt(blob, lang) {
+// No language hint: the engine detects it, so derja dictated under a French interface still gets the derja pass.
+export function stt(blob) {
   const fd = new FormData()
   fd.append('audio', blob, 'voix.webm')
-  if (lang) fd.append('lang', lang)
   return call('/voix/stt', { method: 'POST', body: fd, headers: { 'X-Voice-Consent': '1' } })
 }
-export const tts = (texte, lang) => call('/voix/tts', json('POST', { texte, lang }))
+// The voice follows the answer's script (lang auto); the notice follows the interface.
+export const tts = (texte, uiLang) => call('/voix/tts', json('POST', { texte, lang: 'auto', ui_lang: uiLang }))
 
 // Agent de l'AFI. The token (if the service asks for one) lives in sessionStorage only.
 const tokenKey = 'dalila.agent.token'

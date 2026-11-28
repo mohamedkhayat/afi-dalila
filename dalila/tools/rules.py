@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ._ctx import conn
 from ._text import norm, stem, tokens
+from .services import contact_afi
 
 STATUTS = ("autorisée", "sous_conditions", "interdite")
 STOP = {"les", "des", "pour", "dans", "avec", "une", "aux", "the", "and", "son", "ses", "est", "sur", "par", "etablissements", "etablissement", "activites", "activite", "industries", "industrie"}
@@ -44,6 +45,7 @@ def zone_rules(zone_id, activite, sous_zone=None) -> dict:
     if not hits:
         known = sorted({r["sous_zone"] for r in rows if r["sous_zone"]})
         return {"data": {"statut": "inconnu", "activite": activite, "zone_id": zid, "resultats": [], "sous_zones_du_cahier": known,
+                         "contact": contact_afi()["data"]["contact"],
                          "note": "Le cahier ne mentionne pas cette activité: orienter vers le contact AFI, ne pas deviner."}, "source": source}
     resultats = [{
         "sous_zone": r["sous_zone"], "article": r["article"], "page": r["page"], "page_imprimee": r["page_imprimee"], "statut": r["statut"],

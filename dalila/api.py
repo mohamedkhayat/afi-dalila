@@ -42,11 +42,13 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
             task.cancel()
 
     async def _reread_loop() -> None:
+        only_stale = False  # every source at startup (SPEC « Read at startup »), then only the ones older than a week
         while True:
             try:
-                await asyncio.to_thread(sources.refresh, tools.conn(), sources.http_fetch, True)
+                await asyncio.to_thread(sources.refresh, tools.conn(), sources.http_fetch, only_stale)
             except Exception:
                 pass  # journaled per source; never stops the service
+            only_stale = True
             await asyncio.sleep(REREAD_EVERY_S)
 
     app = FastAPI(title="Dalila", version="0.1.0", lifespan=lifespan)

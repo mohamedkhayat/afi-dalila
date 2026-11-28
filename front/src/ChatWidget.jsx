@@ -129,7 +129,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       setRecording(null)
       setTranscribing(true)
       try {
-        const r = await stt(blob, lang)
+        const r = await stt(blob)
         setInput(r.texte || '')
         field.current?.focus()
       } catch { setVoiceNotice(s.voiceDown) } finally { setTranscribing(false) }

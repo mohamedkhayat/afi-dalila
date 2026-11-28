@@ -109,3 +109,8 @@ def test_no_holder_anywhere_in_the_database(conn):
 
     for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'"):
         assert not any("promoteur" in c.lower() or "projet" in c.lower() for c in db.table_columns(conn, t)), t
+
+
+def test_inconnu_carries_the_afi_contact(conn):
+    d = shape(tools.zone_rules(KORBA, "piscine olympique"))
+    assert d["statut"] == "inconnu" and d["contact"]["email"] == "contact@afi.example"

@@ -22,6 +22,11 @@ NEAR_ALIASES = {
 }
 
 
+def prix_total(surface_m2, prix_m2):
+    """The lot's total price, from the two figures the dump gives; None when one is missing."""
+    return round(surface_m2 * prix_m2, 2) if surface_m2 and prix_m2 else None
+
+
 def _zone_match(z, needle: str) -> bool:
     n = norm(needle)
     return n == norm(z["zone_id"]) or n in norm(z["nom"])
@@ -72,16 +77,13 @@ def search_lots(gouvernorat=None, zone=None, surface_min=None, surface_max=None,
         rows.append({
             "lot_id": l["lot_id"], "zone_id": l["zone_id"], "zone": z["nom"], "gouvernorat": z["gouvernorat"], "numero": l["numero"],
             "sous_zone": l["sous_zone"], "surface_m2": l["surface_m2"], "prix_m2": l["prix_m2"],
-            "prix_total": round(l["surface_m2"] * l["prix_m2"], 2) if l["surface_m2"] and l["prix_m2"] else None,
+            "prix_total": prix_total(l["surface_m2"], l["prix_m2"]),
             "zdr": bool(z["zdr"]), **({"distance_km": dist[l["zone_id"]], "proximite": near_type} if near_type else {}),
-            "_secteur_voisins": None,
         })
     if secteur:
         wanted = norm(secteur)
         keep = {r["zone_id"] for r in c.execute("SELECT DISTINCT zone_id FROM lots WHERE lower(secteur) = ?", (wanted,))}
         rows = [r for r in rows if r["zone_id"] in keep]
-    for r in rows:
-        r.pop("_secteur_voisins")
     key = SORTS.get(sort, SORTS["prix_m2_asc"])
     rows.sort(key=key)
     return {"data": {"total": len(rows), "lots": rows[: max(1, int(limit))], "tri": sort if sort in SORTS else "prix_m2_asc"},

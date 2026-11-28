@@ -27,8 +27,8 @@ CREATE TABLE `lots` (
 ) ENGINE=InnoDB;
 INSERT INTO `lots` (`LOT_ID`, `ZONE_ID`, `LOT_NUMERO`, `LOT_SURFACE`, `LOT_PRIX_M2`, `LOT_STATUT`, `LOT_PROJET`, `LOT_PROMOTEUR`) VALUES
 (1, 880001, '1', 3000, 120.5, 'Disponible', NULL, NULL),
-(2, 880001, '2', 2500, 118, 'Attribué', 'مشروع لتصنيع النسيج', 'SOCIETE INVENTEE SARL'),
-(3, 880002, '3', 4000, 30, 'Disponible', 'Ahmed Inventé - منتوجات البحر', 'M. Inventé, le "Gérant" ; it''s fine');
+(2, 880001, '2', 2500, 118, 'Attribué', 'مشروع لتصنيع النسيج', 'HOLDER_TOKEN_A'),
+(3, 880002, '3', 4000, 30, 'Disponible', 'PROJECT_NAME_TOKEN - منتوجات البحر', 'HOLDER_TOKEN_B, le "x" ; it''s fine');
 CREATE TABLE `lots_kml` (`LOT_ID` int(11), `COORDINATES` text);
 INSERT INTO `lots_kml` VALUES (1,'10.60,35.80,0 10.61,35.80,0 10.61,35.81,0 10.60,35.81,0');
 """
@@ -46,7 +46,7 @@ def test_the_holder_column_is_dropped_while_parsing_every_table():
     t = seed.parse_dump(DUMP)
     cols, rows = t["lots"]
     assert not any("PROMOTEUR" in c for c in cols)
-    assert "SOCIETE INVENTEE" not in repr(t) and "Gérant" not in repr(t)
+    assert "HOLDER_TOKEN" not in repr(t)
 
 
 def test_seed_imports_zones_lots_and_polygons(tmp_path):
@@ -65,7 +65,7 @@ def test_projet_becomes_a_secteur_and_its_text_is_not_kept(tmp_path):
     assert c.execute("SELECT secteur FROM lots WHERE lot_id = '2'").fetchone()[0] == "textile"
     assert c.execute("SELECT secteur FROM lots WHERE lot_id = '3'").fetchone()[0] == "mer"
     dump = "\n".join(c.iterdump())
-    for leak in ("Ahmed", "Inventé", "SOCIETE", "Gérant", "مشروع"):
+    for leak in ("HOLDER_TOKEN", "PROJECT_NAME_TOKEN", "مشروع"):
         assert leak not in dump
 
 

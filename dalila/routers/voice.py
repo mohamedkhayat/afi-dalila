@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
-from ..voice import VoiceUnavailable, speakable, voice_lang
+from ..voice import VoiceUnavailable, speakable, text_lang, voice_lang
 
 router = APIRouter(prefix="/voix")
 STT_BUDGET_S = 4.0
@@ -21,7 +21,8 @@ MAX_AUDIO_BYTES = 8 * 1024 * 1024
 
 class SpeakIn(BaseModel):
     texte: str = Field(min_length=1, max_length=4000)
-    lang: str = "fr"
+    lang: str = "auto"      # "auto": from the text's script (the answer's language, not the interface's)
+    ui_lang: str = "fr"     # language of the notice shown to the visitor
 
 
 def _down(detail: str) -> JSONResponse:
@@ -51,13 +52,14 @@ async def stt(request: Request, audio: UploadFile = File(...), lang: str | None 
 
 @router.post("/tts")
 async def tts(body: SpeakIn, request: Request):
-    vlang, notice = voice_lang(body.lang)
+    lang = text_lang(body.texte, body.ui_lang) if body.lang == "auto" else body.lang
+    vlang, notice = voice_lang(lang, body.ui_lang)
     names = {r["zone_id"]: r["nom"] for r in tools.conn().execute("SELECT zone_id, nom FROM zones")}
-    spoken = speakable(body.texte, body.lang, names)
+    spoken = speakable(body.texte, lang, names)
     if not spoken:
         return _down("nothing to read")
     try:
-        wav = await run_in_threadpool(request.app.state.tts.synthesize, spoken, body.lang)
+        wav = await run_in_threadpool(request.app.state.tts.synthesize, spoken, lang)
     except VoiceUnavailable as e:
         return _down(str(e))
     return {"audio_wav_base64": base64.b64encode(wav).decode("ascii"), "voix": vlang, "avis": notice, "texte_lu": spoken}

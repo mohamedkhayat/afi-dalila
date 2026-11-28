@@ -12,9 +12,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from ._ctx import conn
+from ._text import DIALECTS
 
 TREE_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "services_tree.json"
-LANGS = ("fr", "en", "ar")
+LANGS = ("fr", "en", "ar", "de", "tr")  # tn, dz, ly are answered with the Arabic labels
 
 
 @lru_cache(maxsize=1)
@@ -28,7 +29,7 @@ def _label(d: dict, lang: str) -> str:
 
 def _lang(faits: dict) -> str:
     lg = str(faits.get("lang") or "fr")[:2]
-    return lg if lg in LANGS else ("ar" if lg in ("tn", "dz", "ly") else "fr")
+    return lg if lg in LANGS else ("ar" if lg in DIALECTS else "fr")
 
 
 def _infer_region(faits: dict) -> tuple[dict, dict]:

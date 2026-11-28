@@ -6,6 +6,7 @@ import json
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import tools
+from ..tools.lots import prix_total
 
 router = APIRouter(prefix="/api")
 
@@ -37,7 +38,7 @@ def lot(lot_id: str) -> dict:
     d = dict(r)
     d["polygon"] = json.loads(d["polygon"]) if d["polygon"] else None
     d["zdr"] = bool(d["zdr"])
-    d["prix_total"] = round(d["surface_m2"] * d["prix_m2"], 2) if d["surface_m2"] and d["prix_m2"] else None
+    d["prix_total"] = prix_total(d["surface_m2"], d["prix_m2"])
     return d
 
 

@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
+from ..tools._text import DIALECTS
 
 router = APIRouter()
 MAX_MESSAGE, MAX_HISTORY = 500, 20
@@ -44,7 +45,7 @@ class ChatResponse(BaseModel):
 def unavailable(lang: str) -> dict:
     contact = tools.contact_afi()["data"]["contact"]
     how = " : ".join(x for x in (contact.get("telephone"), contact.get("email")) if x)
-    base = UNAVAILABLE.get("ar" if lang in ("tn", "dz", "ly") else lang, UNAVAILABLE["fr"])
+    base = UNAVAILABLE.get("ar" if lang in DIALECTS else lang, UNAVAILABLE["fr"])
     return {"message": f"{base}{' : ' + how if how else '.'}", "source": "agent_indisponible", "action": None, "log_id": uuid.uuid4().hex[:12]}
 
 

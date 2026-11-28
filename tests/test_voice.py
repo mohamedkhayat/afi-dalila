@@ -80,3 +80,23 @@ def test_audio_is_never_written_to_disk(make_client, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     post_audio(make_client(stt=FakeSTT()), b"bonjour")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_an_arabic_script_answer_is_read_with_the_arabic_voice_whatever_the_interface(make_client):
+    body = make_client(tts=FakeTTS()).post("/voix/tts", json={"texte": "نعم، المنطقة متاحة", "lang": "auto", "ui_lang": "fr"}).json()
+    assert body["voix"] == "ar" and body["avis"] == "lu en arabe standard"
+
+
+def test_the_notice_follows_the_interface_language(make_client):
+    body = make_client(tts=FakeTTS()).post("/voix/tts", json={"texte": "شنوة تحب", "lang": "tn", "ui_lang": "en"}).json()
+    assert body["avis"] == "read in Modern Standard Arabic"
+
+
+def test_a_latin_answer_in_auto_mode_uses_the_interface_language(make_client):
+    body = make_client(tts=FakeTTS()).post("/voix/tts", json={"texte": "Hello there", "lang": "auto", "ui_lang": "en"}).json()
+    assert body["voix"] == "en" and body["avis"] is None
+
+
+def test_dictation_without_a_language_lets_the_engine_detect_it(make_client):
+    r = post_audio(make_client(stt=FakeSTT(lang="tn")), "n7eb terrain".encode())
+    assert r.json()["lang"] == "tn"

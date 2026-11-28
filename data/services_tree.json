@@ -1,82 +1,245 @@
 {
   "_comment": "Decision tree of the AFI's services, hand-written from connaissances 13-26 (SPEC « Guided services »). Structure only: the fiche text lives in the fiches table, copied verbatim and checked by a person. To add a service: one node in `services` (and its fiche). Nothing else changes.",
   "version": 1,
-  "ordre": ["objet", "but", "region"],
+  "ordre": [
+    "objet",
+    "but",
+    "region"
+  ],
   "questions": {
     "objet": {
       "fr": "Que voulez-vous faire ?",
       "en": "What do you want to do?",
       "ar": "ماذا تريد أن تفعل؟",
       "options": [
-        {"valeur": "acheter", "fr": "Acheter un lot", "en": "Buy a lot", "ar": "شراء قطعة أرض"},
-        {"valeur": "document", "fr": "Obtenir un document pour un lot que je détiens", "en": "Get a document for a lot I already hold", "ar": "الحصول على وثيقة لقطعة أرض أملكها"},
-        {"valeur": "enchere", "fr": "Participer à une vente aux enchères", "en": "Take part in an auction", "ar": "المشاركة في بيع بالمزاد العلني"}
-      ]
+        {
+          "valeur": "acheter",
+          "fr": "Acheter un lot",
+          "en": "Buy a lot",
+          "ar": "شراء قطعة أرض",
+          "de": "Ein Grundstück kaufen",
+          "tr": "Bir parsel satın almak"
+        },
+        {
+          "valeur": "document",
+          "fr": "Obtenir un document pour un lot que je détiens",
+          "en": "Get a document for a lot I already hold",
+          "ar": "الحصول على وثيقة لقطعة أرض أملكها",
+          "de": "Ein Dokument für mein Grundstück erhalten",
+          "tr": "Sahip olduğum parsel için belge almak"
+        },
+        {
+          "valeur": "enchere",
+          "fr": "Participer à une vente aux enchères",
+          "en": "Take part in an auction",
+          "ar": "المشاركة في بيع بالمزاد العلني",
+          "de": "An einer Versteigerung teilnehmen",
+          "tr": "Bir açık artırmaya katılmak"
+        }
+      ],
+      "de": "Was möchten Sie tun?",
+      "tr": "Ne yapmak istiyorsunuz?"
     },
     "but": {
       "fr": "Pour quel besoin ce document ?",
       "en": "What do you need the document for?",
       "ar": "لأي غرض تحتاج هذه الوثيقة؟",
       "options": [
-        {"valeur": "pret_bancaire", "fr": "Un prêt bancaire", "en": "A bank loan", "ar": "قرض بنكي"},
-        {"valeur": "pret_rembourse", "fr": "Un prêt remboursé", "en": "A repaid loan", "ar": "قرض تم تسديده"},
-        {"valeur": "titre_foncier_separe", "fr": "Un titre foncier séparé", "en": "A separate land title", "ar": "رسم عقاري مستقل"},
-        {"valeur": "revente_leasing", "fr": "Revendre à travers un leasing", "en": "Resell through leasing", "ar": "إعادة البيع عن طريق الإيجار المالي"},
-        {"valeur": "statut_terrain", "fr": "Prouver le statut du terrain", "en": "Prove the land's status", "ar": "إثبات الوضعية العقارية للأرض"},
-        {"valeur": "copie", "fr": "Une copie conforme", "en": "A certified copy", "ar": "نسخة مطابقة للأصل"}
-      ]
+        {
+          "valeur": "pret_bancaire",
+          "fr": "Un prêt bancaire",
+          "en": "A bank loan",
+          "ar": "قرض بنكي",
+          "de": "Ein Bankkredit",
+          "tr": "Banka kredisi"
+        },
+        {
+          "valeur": "pret_rembourse",
+          "fr": "Un prêt remboursé",
+          "en": "A repaid loan",
+          "ar": "قرض تم تسديده",
+          "de": "Ein zurückgezahlter Kredit",
+          "tr": "Geri ödenmiş kredi"
+        },
+        {
+          "valeur": "titre_foncier_separe",
+          "fr": "Un titre foncier séparé",
+          "en": "A separate land title",
+          "ar": "رسم عقاري مستقل",
+          "de": "Ein eigener Grundbuchtitel",
+          "tr": "Ayrı tapu"
+        },
+        {
+          "valeur": "revente_leasing",
+          "fr": "Revendre à travers un leasing",
+          "en": "Resell through leasing",
+          "ar": "إعادة البيع عن طريق الإيجار المالي",
+          "de": "Weiterverkauf über Leasing",
+          "tr": "Leasing yoluyla yeniden satış"
+        },
+        {
+          "valeur": "statut_terrain",
+          "fr": "Prouver le statut du terrain",
+          "en": "Prove the land's status",
+          "ar": "إثبات الوضعية العقارية للأرض",
+          "de": "Den Status des Grundstücks nachweisen",
+          "tr": "Arazinin durumunu kanıtlamak"
+        },
+        {
+          "valeur": "copie",
+          "fr": "Une copie conforme",
+          "en": "A certified copy",
+          "ar": "نسخة مطابقة للأصل",
+          "de": "Eine beglaubigte Kopie",
+          "tr": "Onaylı suret"
+        }
+      ],
+      "de": "Wofür brauchen Sie das Dokument?",
+      "tr": "Belgeye ne için ihtiyacınız var?"
     },
     "region": {
       "fr": "Le lot est-il en zone de développement régional (ZDR) ou sur le littoral / Grand Tunis ?",
       "en": "Is the lot in a regional development zone (ZDR) or on the coast / Greater Tunis?",
       "ar": "هل القطعة في منطقة تنمية جهوية أم في الساحل / تونس الكبرى؟",
       "options": [
-        {"valeur": "zdr", "fr": "ZDR", "en": "ZDR", "ar": "منطقة تنمية جهوية"},
-        {"valeur": "littoral_grand_tunis", "fr": "Littoral / Grand Tunis", "en": "Coast / Greater Tunis", "ar": "الساحل / تونس الكبرى"}
-      ]
+        {
+          "valeur": "zdr",
+          "fr": "ZDR",
+          "en": "ZDR",
+          "ar": "منطقة تنمية جهوية",
+          "de": "ZDR",
+          "tr": "ZDR (bölgesel kalkınma)"
+        },
+        {
+          "valeur": "littoral_grand_tunis",
+          "fr": "Littoral / Grand Tunis",
+          "en": "Coast / Greater Tunis",
+          "ar": "الساحل / تونس الكبرى",
+          "de": "Küste / Großraum Tunis",
+          "tr": "Kıyı / Büyük Tunus"
+        }
+      ],
+      "de": "Liegt das Grundstück in einer regionalen Entwicklungszone (ZDR) oder an der Küste / im Großraum Tunis?",
+      "tr": "Parsel bölgesel kalkınma bölgesinde (ZDR) mi, yoksa kıyıda / Büyük Tunus'ta mı?"
     }
   },
   "services": [
     {
       "id": "acquisition",
-      "nom": {"fr": "Acquisition d'un lot", "en": "Lot acquisition", "ar": "اقتناء قطعة أرض"},
-      "quand": {"objet": "acheter"},
-      "variante": {"fait": "region", "valeurs": {"zdr": "zdr", "littoral_grand_tunis": "littoral_grand_tunis"}}
+      "nom": {
+        "fr": "Acquisition d'un lot",
+        "en": "Lot acquisition",
+        "ar": "اقتناء قطعة أرض",
+        "de": "Erwerb eines Grundstücks",
+        "tr": "Parsel edinimi"
+      },
+      "quand": {
+        "objet": "acheter"
+      },
+      "variante": {
+        "fait": "region",
+        "valeurs": {
+          "zdr": "zdr",
+          "littoral_grand_tunis": "littoral_grand_tunis"
+        }
+      }
     },
     {
       "id": "enchere",
-      "nom": {"fr": "Vente aux enchères", "en": "Auction", "ar": "البيع بالمزاد العلني"},
-      "quand": {"objet": "enchere"}
+      "nom": {
+        "fr": "Vente aux enchères",
+        "en": "Auction",
+        "ar": "البيع بالمزاد العلني",
+        "de": "Versteigerung",
+        "tr": "Açık artırma"
+      },
+      "quand": {
+        "objet": "enchere"
+      }
     },
     {
       "id": "attestation_insertion_hypotheque",
-      "nom": {"fr": "Attestation d'insertion d'hypothèque", "en": "Mortgage insertion certificate", "ar": "شهادة إدراج رهن"},
-      "quand": {"objet": "document", "but": "pret_bancaire"}
+      "nom": {
+        "fr": "Attestation d'insertion d'hypothèque",
+        "en": "Mortgage insertion certificate",
+        "ar": "شهادة إدراج رهن",
+        "de": "Bescheinigung über die Eintragung einer Hypothek",
+        "tr": "İpotek tescil belgesi"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "pret_bancaire"
+      }
     },
     {
       "id": "mainlevee",
-      "nom": {"fr": "Mainlevée d'hypothèque", "en": "Mortgage release", "ar": "رفع اليد عن الرهن"},
-      "quand": {"objet": "document", "but": "pret_rembourse"}
+      "nom": {
+        "fr": "Mainlevée d'hypothèque",
+        "en": "Mortgage release",
+        "ar": "رفع اليد عن الرهن",
+        "de": "Löschung der Hypothek",
+        "tr": "İpotek kaldırma"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "pret_rembourse"
+      }
     },
     {
       "id": "acte_de_precision",
-      "nom": {"fr": "Acte de précision", "en": "Deed of clarification", "ar": "عقد توضيحي"},
-      "quand": {"objet": "document", "but": "titre_foncier_separe"}
+      "nom": {
+        "fr": "Acte de précision",
+        "en": "Deed of clarification",
+        "ar": "عقد توضيحي",
+        "de": "Präzisierungsurkunde",
+        "tr": "Açıklama senedi"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "titre_foncier_separe"
+      }
     },
     {
       "id": "autorisation_de_vente",
-      "nom": {"fr": "Autorisation de vente", "en": "Sale authorisation", "ar": "ترخيص في البيع"},
-      "quand": {"objet": "document", "but": "revente_leasing"}
+      "nom": {
+        "fr": "Autorisation de vente",
+        "en": "Sale authorisation",
+        "ar": "ترخيص في البيع",
+        "de": "Verkaufsgenehmigung",
+        "tr": "Satış izni"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "revente_leasing"
+      }
     },
     {
       "id": "attestation_situation_fonciere",
-      "nom": {"fr": "Attestation de situation foncière", "en": "Land status certificate", "ar": "شهادة في الوضعية العقارية"},
-      "quand": {"objet": "document", "but": "statut_terrain"}
+      "nom": {
+        "fr": "Attestation de situation foncière",
+        "en": "Land status certificate",
+        "ar": "شهادة في الوضعية العقارية",
+        "de": "Bescheinigung über den Grundstücksstatus",
+        "tr": "Arazi durum belgesi"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "statut_terrain"
+      }
     },
     {
       "id": "copie_conforme",
-      "nom": {"fr": "Copie conforme", "en": "Certified copy", "ar": "نسخة مطابقة للأصل"},
-      "quand": {"objet": "document", "but": "copie"}
+      "nom": {
+        "fr": "Copie conforme",
+        "en": "Certified copy",
+        "ar": "نسخة مطابقة للأصل",
+        "de": "Beglaubigte Kopie",
+        "tr": "Onaylı suret"
+      },
+      "quand": {
+        "objet": "document",
+        "but": "copie"
+      }
     }
   ]
 }
