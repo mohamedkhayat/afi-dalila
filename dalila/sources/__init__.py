@@ -133,6 +133,18 @@ def list_sources(conn: sqlite3.Connection) -> list[dict]:
             for r in conn.execute("SELECT id, url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id")]
 
 
+def status(conn: sqlite3.Connection) -> list[dict]:
+    """Each active source: last good read, the outcome of the last attempt (ok, échec with its reason, or jamais lu), text kept."""
+    out = []
+    for s in conn.execute("SELECT url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id").fetchall():
+        last = conn.execute("SELECT quand, action, detail FROM sources_journal WHERE url = ? AND action IN ('lecture', 'lecture_echec') ORDER BY id DESC LIMIT 1",
+                            (s["url"],)).fetchone()
+        etat = "jamais lu" if last is None else ("ok" if last["action"] == "lecture" else "échec")
+        out.append({"url": s["url"], "nom": s["nom"], "derniere_lecture": s["lu_le"], "etat": etat, "derniere_tentative": last["quand"] if last else None,
+                    "erreur": last["detail"] if last and last["action"] == "lecture_echec" else None, "texte_garde": bool(s["texte"])})
+    return out
+
+
 def journal(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT quand, action, url, detail FROM sources_journal ORDER BY id DESC LIMIT ?", (limit,))]
 

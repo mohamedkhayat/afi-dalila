@@ -64,9 +64,9 @@ def test_a_visitor_can_rate_an_answer(make_client, agent):
 
     c = make_client(respond=agent([Reply("Bonjour.")]))
     log_id = ask(c, "bonjour")["log_id"]
-    assert c.post("/carte/chatbot/avis", json={"log_id": log_id, "score": -1}).status_code == 200
+    assert c.post("/carte/chatbot/avis", json={"log_id": log_id, "utile": False}).status_code == 200
     assert store.rows("SELECT rating FROM turns WHERE log_id = ?", (log_id,))[0]["rating"] == -1
-    assert c.post("/carte/chatbot/avis", json={"log_id": log_id, "score": 5}).status_code == 422
+    assert c.post("/carte/chatbot/avis", json={"log_id": log_id, "score": 5}).status_code == 422  # the v1 shape is refused
 
 
 def test_an_unlisted_request_reaches_the_brains_needs_analysis(make_client, agent):

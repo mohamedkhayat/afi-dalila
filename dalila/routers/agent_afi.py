@@ -19,6 +19,7 @@ def guard(x_agent_token: str | None = Header(default=None)) -> None:
 
 
 router = APIRouter(prefix="/agent", dependencies=[Depends(guard)])
+afi = APIRouter(prefix="/agent-afi", dependencies=[Depends(guard)])  # SPEC v2 contract paths
 
 
 class SourceIn(BaseModel):
@@ -79,3 +80,14 @@ async def reread():
 @router.get("/sources/journal")
 def sources_journal():
     return sources.journal(tools.conn())
+
+
+@afi.get("/sources/status")
+def sources_status():
+    """Per configured URL: last read, ok or failure (with the reason), whether text is kept as the fallback (BF15)."""
+    return sources.status(tools.conn())
+
+
+@afi.post("/sources/relire")
+async def sources_reread():
+    return await run_in_threadpool(sources.refresh, tools.conn(), sources.http_fetch)

@@ -40,7 +40,22 @@ SESSION_COOKIE = "dalila_session"
 
 class Avis(BaseModel):
     log_id: str = Field(min_length=1, max_length=64)
-    score: int = Field(ge=-1, le=1)  # -1 mal compris, 0 neutre, 1 utile
+    utile: bool
+    commentaire: str | None = Field(default=None, max_length=500)
+
+
+def rate(log_id: str, utile: bool, commentaire: str | None) -> None:
+    """The one place that calls the Brain's `rate`: `rate(log_id, utile, commentaire)` (contract v2), or the v1
+    `rate(log_id, score)` until the Brain's N1 lands (then the comment is not stored)."""
+    import inspect
+
+    from dalila import learning
+
+    params = inspect.signature(learning.rate).parameters
+    if "utile" in params:
+        learning.rate(log_id, utile, commentaire)
+    else:
+        learning.rate(log_id, 1 if utile else -1)
 
 
 class ChatResponse(BaseModel):
@@ -90,10 +105,8 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
 @router.post("/carte/chatbot/avis")
 def avis(body: Avis) -> dict:
     """The visitor rates an answer; badly rated questions feed the learning cycle (BF18)."""
-    from dalila.learning import rate
-
     try:
-        rate(body.log_id, body.score)
+        rate(body.log_id, body.utile, (body.commentaire or "").strip() or None)
     except Exception:
         raise HTTPException(503, "avis non enregistré")
     return {"ok": True}

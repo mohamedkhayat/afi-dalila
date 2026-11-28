@@ -194,7 +194,7 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
               <div className="rate" role="group" aria-label={s.rateLabel}>
                 {[[1, '👍', s.useful], [-1, '👎', s.notUnderstood]].map(([v, icon, label]) => (
                   <button key={v} className={m.rated === v ? 'on' : ''} aria-pressed={m.rated === v} title={label} aria-label={label}
-                    onClick={() => { setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, rated: v } : y))); rate(m.logId, v).catch(() => {}) }}>{icon}</button>
+                    onClick={() => { setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, rated: v } : y))); rate(m.logId, v > 0).catch(() => {}) }}>{icon}</button>
                 ))}
               </div>
             )}

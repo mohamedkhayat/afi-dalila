@@ -7,6 +7,7 @@ from __future__ import annotations
 from .. import sources as _sources
 from ._ctx import conn, set_connection
 from .lots import get_zone, search_lots, voisinage
+from .projet import etude_projet, preparer_demande, qualifier_projet
 from .rules import zone_rules
 from .services import contact_afi, fiche_service, guide_service
 
@@ -19,6 +20,7 @@ def search_sources(query: str) -> dict:
             "source": ", ".join(sorted({p["url"] for p in found})) or "sources configurées"}
 
 
-REGISTRY = {f.__name__: f for f in (search_lots, get_zone, zone_rules, voisinage, guide_service, fiche_service, search_sources, contact_afi)}
+REGISTRY = {f.__name__: f for f in (search_lots, get_zone, zone_rules, voisinage, guide_service, fiche_service, search_sources, contact_afi,
+                                    qualifier_projet, etude_projet, preparer_demande)}
 
 __all__ = ["REGISTRY", "set_connection", *REGISTRY]

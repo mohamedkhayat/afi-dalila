@@ -14,8 +14,8 @@ async function call(url, opts = {}) {
 const json = (method, data, headers = {}) => ({ method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 
 export const ask = ({ message, history, lang, contexte }) => call('/carte/chatbot', json('POST', { message, history, lang, contexte }))
-// -1 mal compris, 1 utile: badly rated questions feed the learning cycle
-export const rate = (log_id, score) => call('/carte/chatbot/avis', json('POST', { log_id, score }))
+// « utile / pas utile » with an optional comment: badly rated questions feed the learning cycle (F06)
+export const rate = (log_id, utile, commentaire) => call('/carte/chatbot/avis', json('POST', { log_id, utile, commentaire: commentaire || null }))
 export const getZones = () => call('/api/zones')
 export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
 export const getContact = () => call('/api/contact')

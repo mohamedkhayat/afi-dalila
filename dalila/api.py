@@ -64,6 +64,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     app.include_router(chatbot.router)
     app.include_router(map_routes.router)
     app.include_router(agent_afi.router)
+    app.include_router(agent_afi.afi)
     app.include_router(voice_routes.router)
 
     @app.get("/api/health")

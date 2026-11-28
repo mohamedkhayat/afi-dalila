@@ -1,0 +1,22 @@
+{
+  "_comment": "Project qualification (SPEC v2, story 99, BF4): the facts asked one at a time, with choices where they fit. Study questions (story 100) come from the brief's use case 7.",
+  "qualification": {
+    "ordre": ["secteur", "region", "emplois", "investissement", "superficie"],
+    "questions": {
+      "secteur": {"fr": "Quel est le secteur de votre projet ?", "en": "What sector is your project in?", "ar": "ما هو قطاع مشروعك؟"},
+      "region": {"fr": "Dans quelle région souhaitez-vous vous installer ?", "en": "Which region do you want to set up in?", "ar": "في أي جهة تريد الاستقرار؟"},
+      "emplois": {"fr": "Combien d'emplois prévoyez-vous ?", "en": "How many jobs do you plan?", "ar": "كم عدد مواطن الشغل المتوقعة؟",
+                  "options": [{"valeur": "1-10", "fr": "1 à 10", "en": "1 to 10", "ar": "من 1 إلى 10"}, {"valeur": "11-50", "fr": "11 à 50", "en": "11 to 50", "ar": "من 11 إلى 50"},
+                              {"valeur": "51-200", "fr": "51 à 200", "en": "51 to 200", "ar": "من 51 إلى 200"}, {"valeur": "200+", "fr": "plus de 200", "en": "more than 200", "ar": "أكثر من 200"}]},
+      "investissement": {"fr": "Quel est le montant d'investissement prévu ?", "en": "What is the planned investment?", "ar": "ما هو حجم الاستثمار المتوقع؟",
+                         "options": [{"valeur": "<1M", "fr": "moins de 1 million de dinars", "en": "under 1 million dinars", "ar": "أقل من مليون دينار"},
+                                     {"valeur": "1-5M", "fr": "1 à 5 millions de dinars", "en": "1 to 5 million dinars", "ar": "من 1 إلى 5 ملايين دينار"},
+                                     {"valeur": "5M+", "fr": "plus de 5 millions de dinars", "en": "over 5 million dinars", "ar": "أكثر من 5 ملايين دينار"}]},
+      "superficie": {"fr": "De quelle surface de terrain avez-vous besoin ?", "en": "How much land do you need?", "ar": "ما هي المساحة التي تحتاجها؟",
+                     "options": [{"valeur": "<2000", "fr": "moins de 2 000 m²", "en": "under 2,000 m²", "ar": "أقل من 2000 م²"},
+                                 {"valeur": "2000-5000", "fr": "2 000 à 5 000 m²", "en": "2,000 to 5,000 m²", "ar": "من 2000 إلى 5000 م²"},
+                                 {"valeur": "5000+", "fr": "plus de 5 000 m²", "en": "over 5,000 m²", "ar": "أكثر من 5000 م²"}]}
+    }
+  },
+  "etude": {"total": 10, "questions": []}
+}

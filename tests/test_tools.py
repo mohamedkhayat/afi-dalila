@@ -92,7 +92,8 @@ def test_zone_rules_filtered_by_sous_zone(conn):
 
 
 def test_every_tool_is_registered_with_the_contract_names():
-    assert set(tools.REGISTRY) == {"search_lots", "get_zone", "zone_rules", "voisinage", "guide_service", "fiche_service", "search_sources", "contact_afi"}
+    assert set(tools.REGISTRY) == {"search_lots", "get_zone", "zone_rules", "voisinage", "guide_service", "fiche_service", "search_sources", "contact_afi",
+                                   "qualifier_projet", "etude_projet", "preparer_demande"}
 
 
 @pytest.mark.parametrize("name,args", [("search_lots", {}), ("get_zone", {"zone_id": KORBA}), ("zone_rules", {"zone_id": KORBA, "activite": "x"}),
