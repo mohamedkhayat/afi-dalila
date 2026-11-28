@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
-from ..voice import VoiceUnavailable, speakable, text_lang, voice_lang
+from ..voice import VoiceUnavailable, engine, speakable, text_lang, voice_lang
 
 router = APIRouter(prefix="/voix")
 STT_BUDGET_S = 4.0
@@ -57,7 +57,7 @@ async def stt(request: Request, audio: UploadFile = File(...), lang: str | None 
         return JSONResponse(status_code=422, content={"erreur": "audio_invalide", "message": "Audio vide ou trop long."})
     t0 = time.perf_counter()
     try:
-        tr = await run_in_threadpool(request.app.state.stt.transcribe, data, lang)
+        tr = await run_in_threadpool((request.app.state.stt or engine("stt")).transcribe, data, lang)
     except VoiceUnavailable as e:
         return _down(str(e))
     took = round(time.perf_counter() - t0, 2)
@@ -77,7 +77,7 @@ async def tts(body: SpeakIn, request: Request):
     if not spoken:
         return _down("nothing to read")
     try:
-        wav = await run_in_threadpool(request.app.state.tts.synthesize, spoken, lang)
+        wav = await run_in_threadpool((request.app.state.tts or engine("tts")).synthesize, spoken, lang)
     except VoiceUnavailable as e:
         return _down(str(e))
     return {"audio_wav_base64": base64.b64encode(wav).decode("ascii"), "voix": vlang, "avis": notice, "texte_lu": spoken}

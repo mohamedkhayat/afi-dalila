@@ -146,3 +146,27 @@ def analyses(request: Request, intention: str | None = None, stade: str | None =
 async def lancer_analyses(request: Request):
     """Fill the analyses with the model, one conversation at a time; the Brain's function applies the GPU rules."""
     return await run_in_threadpool(request.app.state.learning.analyse_pending)
+
+
+
+# ---- settings page (story 104, BNF10) -------------------------------------------------------------------------------
+
+@afi.get("/reglages")
+def reglages():
+    from dalila import settings
+
+    return {"valeurs": settings.effective(), "choix": {**settings.CHOICES, "langs_active": settings.LANGS},
+            "note": "Le modèle principal et le juge sont lus par le client du modèle du Brain; la voix et les langues s'appliquent tout de suite."}
+
+
+@afi.post("/reglages")
+def changer_reglages(body: dict):
+    from dalila import settings
+
+    try:
+        settings.validate(body)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    for k, v in body.items():
+        settings.set(k, v)
+    return {"valeurs": settings.effective()}

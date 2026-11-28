@@ -36,3 +36,34 @@ def set(key: str, value) -> None:  # noqa: A001 - the contract's name
 def all_settings() -> dict:
     with _db() as con:
         return {k: json.loads(v) for k, v in con.execute("SELECT key, value FROM settings")}
+
+
+LANGS = ("fr", "en", "ar", "tn", "dz", "ly", "de", "tr")
+CHOICES = {"stt": ("faster-whisper", "fake", "off"), "tts": ("piper", "fake", "off")}
+
+
+def defaults() -> dict:
+    """What applies when the administrator has set nothing: the environment, as before."""
+    fake = os.environ.get("AFI_VOICE_FAKE") == "1"
+    return {"llm_main": os.environ.get("AFI_LLM_MAIN", "gemma4-31b"), "llm_judge": os.environ.get("AFI_LLM_JUDGE", "d1-3b"),
+            "stt": "fake" if fake else "faster-whisper", "tts": "fake" if fake else "piper", "langs_active": list(LANGS)}
+
+
+def effective() -> dict:
+    return {**defaults(), **{k: v for k, v in all_settings().items() if k in KNOWN}}
+
+
+def validate(changes: dict) -> dict:
+    """Only known keys and allowed values; raises ValueError with the reason."""
+    import re
+
+    for k, v in changes.items():
+        if k not in KNOWN or k == "access":
+            raise ValueError(f"réglage inconnu: {k}")
+        if k in CHOICES and v not in CHOICES[k]:
+            raise ValueError(f"{k} doit être l'un de {', '.join(CHOICES[k])}")
+        if k == "langs_active" and (not isinstance(v, list) or not v or any(x not in LANGS for x in v)):
+            raise ValueError("langues: une liste non vide parmi " + ", ".join(LANGS))
+        if k in ("llm_main", "llm_judge") and not (isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", v)):
+            raise ValueError(f"{k}: un nom de modèle")
+    return changes

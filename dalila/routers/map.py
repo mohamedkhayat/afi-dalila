@@ -42,6 +42,14 @@ def lot(lot_id: str) -> dict:
     return d
 
 
+@router.get("/langues")
+def langues() -> list[str]:
+    """The languages the administrator made active (the widget offers only these)."""
+    from dalila import settings
+
+    return settings.effective()["langs_active"]
+
+
 @router.get("/contact")
 def contact() -> dict:
     """The AFI contact for the widget's « agent indisponible » and « no lot » states. Empty when none is configured."""

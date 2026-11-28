@@ -3,7 +3,8 @@ import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
 
 const TABS = [['journal', 'Journal'], ['connaissances', 'Connaissances'], ['analyses', 'Conversations analysées'], ['rejetes', 'Candidats rejetés'],
-  ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources']]
+  ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources'], ['reglages', 'Réglages']]
+const LANG_NAMES = { fr: 'Français', en: 'English', ar: 'العربية', tn: 'Tunisien', dz: 'Algérien', ly: 'Libyen', de: 'Deutsch', tr: 'Türkçe' }
 const KINDS = [['synonym', 'Synonyme'], ['concept', 'Concept'], ['connaissance', 'Connaissance']]
 const FILTERS = [['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['profil', 'Profil']]
 const Empty = () => <p className="empty">Rien à signaler.</p>
@@ -43,6 +44,7 @@ export default function AgentPage() {
       else if (tab === 'besoins') setData(await agent.needs())
       else if (tab === 'mal') setData(await agent.misunderstood())
       else if (tab === 'connaissances') setData(await agent.knowledge())
+      else if (tab === 'reglages') setData(await agent.settings())
       else if (tab === 'analyses') { const all = await agent.analyses({}); setAllAnalyses(all); setData(await agent.analyses(filters)) }
       else setData({ sources: await agent.sources(), status: await agent.sourcesStatus(), journal: await agent.sourcesJournal() })
     } catch (e) {
@@ -107,6 +109,22 @@ export default function AgentPage() {
             <Table rows={data.map((a) => ({ ...a, questions_sans_reponse: (a.questions_sans_reponse || []).join(' · ') || '—' }))}
               cols={[['session', 'Conversation'], ['profil', 'Profil'], ['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['besoin', 'Besoin'], ['questions_sans_reponse', 'Questions sans réponse']]} />
           </>
+        )}
+        {data && tab === 'reglages' && (
+          <form className="settings" onSubmit={(e) => {
+            e.preventDefault()
+            const f = new FormData(e.currentTarget)
+            act(() => agent.saveSettings({ llm_main: f.get('llm_main'), llm_judge: f.get('llm_judge'), stt: f.get('stt'), tts: f.get('tts'), langs_active: f.getAll('langs') }), 'Réglages enregistrés : ils s’appliquent sans redémarrer.')
+          }}>
+            <label>Modèle principal <input name="llm_main" defaultValue={data.valeurs.llm_main} /></label>
+            <label>Modèle juge <input name="llm_judge" defaultValue={data.valeurs.llm_judge} /></label>
+            <label>Reconnaissance vocale <select name="stt" defaultValue={data.valeurs.stt}>{data.choix.stt.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label>Synthèse vocale <select name="tts" defaultValue={data.valeurs.tts}>{data.choix.tts.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <fieldset><legend>Langues actives</legend>{data.choix.langs_active.map((l) => (
+              <label key={l} className="check"><input type="checkbox" name="langs" value={l} defaultChecked={data.valeurs.langs_active.includes(l)} /> {LANG_NAMES[l] || l}</label>))}</fieldset>
+            <p className="muted">{data.note} Les droits d’accès restent le jeton de l’agent de l’AFI (variable d’environnement), jamais un réglage modifiable ici.</p>
+            <button className="primary" type="submit">Enregistrer</button>
+          </form>
         )}
         {data && tab === 'rejetes' && <Table rows={data} cols={[['what', 'Candidat'], ['kind', 'Type'], ['support', 'Sessions'], ['failed_check', 'Contrôle échoué'], ['detail', 'Détail'], ['date', 'Date']]} />}
         {data && tab === 'besoins' && <Table rows={data} cols={[['besoin', 'Demande sans service ni donnée'], ['count', 'Fois'], ['last_seen', 'Dernière']]} />}
