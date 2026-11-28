@@ -8,6 +8,7 @@ Requirement references (BF1–BF24, BNF1–BNF19) point to the AFI brief « Cahi
 
 ## Changes
 
+- **28/11, v2.** The brief was read again line by line. Everything it asks that v1 left out, or ranked « Could », is now in scope and split between the two tracks to run in parallel: project qualification and project study (BF4), feedback (F06), knowledge and ontology management, the needs view, administrator settings, promoteur features (BF11, memory), URL status and PDFs (BF15), continuous voice (BF13), arabizi read in Arabic before speech, the cahier re-read, the two security fixes from the review, and the deliverables the brief lists. See [v2 additions](#v2-additions-the-brief-re-read), [the v2 contract rows](#v2-contract-additions) and [the parallel plan](#v2-parallel-plan). Stories 86–112, new tools `qualifier_projet`, `etude_projet`, `preparer_demande`, `dalila.settings`, and a changed signature `rate(log_id, utile, commentaire)`: **message both people before coding against them.**
 - **28/11, v1.** First full spec, from the grilling. Two parallel tracks, Brain and Product, joined by the tool contract and the agent function.
 
 ## Problem Statement
@@ -170,6 +171,80 @@ Product merges into `main` at H4, H8, H14 and H18 (the same checkpoints as Proje
 84. As the AFI, I want every model and voice listed with its licence and cost, so that BNF12 is met.
 85. As the AFI, I want no API key in the repo, the mic over HTTPS and no personal data sent to an external service, so that BNF9 is met.
 
+### v2 additions (the brief re-read)
+
+Numbering continues from story 85. Each story names its owner track; the contract rows in [v2 contract additions](#v2-contract-additions) are the seams.
+
+#### Brain track, v2
+
+**Project guide (BF4, BF20, use case 6)**
+
+86. As an investeur who describes my project, I want a guide naming the organismes, démarches, incitations and zones that fit, with the reason for each link, so that I know where to go next.
+87. As the AFI, I want the incitations in that guide to come from the ontology and a quoted source, never a price net of aid computed by the model, so that BNF1 still holds.
+
+**Feedback and learning (BF18, F06)**
+
+88. As an investeur, I want to say a reply was useful or not, with an optional comment, so that Dalila improves; as the AFI, I want a « not useful » counted as « badly rated » in the learning cycle, and the comment anonymised before it is stored.
+
+**Knowledge management (use case 13, BF21, BNF15)**
+
+89. As an agent de l'AFI, I want to add, edit, switch off and switch on a connaissance, a concept or a synonym, and go back to an earlier version, so that I manage what Dalila knows. A manual addition still passes the figure, source and ontology checks (the agent is the authority, so the three-session rule does not apply), and the journal says who added it.
+90. As the AFI, I want a short note of the last version restored and why, so that a rollback is explained.
+
+**Needs analysis (use case 15, BF12, BF24)**
+
+91. As an agent de l'AFI, I want each analysed conversation to show profile, intention, project stage, sentiment and the questions left unanswered, so that I see the demand and not only the missing services.
+
+**Promoteur (use cases 10 and 11, BF11)**
+
+92. As a promoteur, I want Dalila to remember my earlier conversations through a short anonymised summary given to the model, so that I can resume my project without repeating myself.
+93. As a promoteur, I want Dalila to pre-fill an acquisition request from the conversation and never submit it herself, so that I stay in control (HANDOFF « Human control »).
+
+**Language and voice support**
+
+94. As an investeur who writes arabizi and listens to the answer, I want the answer read in Arabic letters, so that the voice pronounces it correctly (brief: « l'arabizi doit être converti en lettres arabes avant la synthèse vocale »).
+95. As an Algerian or Libyan visitor, I want my dialect not mistaken for Tunisian, so that the golden set has checked dz and ly lines and a test that keeps them apart (BF1).
+96. As an investeur in any of the 8 languages, I want the qualification and study flows to work in my language, so that BF4 is met for them too (golden lines for both flows in every language).
+
+**Data and deliverables**
+
+97. As the team, I want the cahiers read again for lists that continue over a page break, consolidated with their article, and the demo zones checked by a person, so that « inconnu » means « not in the cahier » and not « missed ».
+98. As the team, I want the measurement table (recognition errors, response time, figures, per language) and a one-page note on the known limits and the work left before production, as the brief's deliverables.
+
+#### Product track, v2
+
+**Project flows (BF4, use cases 6 and 7)**
+
+99. As an investeur, I want Dalila to ask region, jobs, investment and surface one at a time with choice buttons, then give me the project guide, in the 8 languages.
+100. As an investeur, I want a guided 10-question project study that ends in a PDF I can open from a `[[PDF:…]]` link, with every figure from AFI's data and none written by the model.
+
+**Feedback (F06)**
+
+101. As a visitor or promoteur, I want a « useful / not useful » control on each reply with an optional comment, in every language and in right-to-left, so that my opinion reaches the learning cycle.
+
+**Back-office (use cases 13, 15, 16, BNF10)**
+
+102. As an agent de l'AFI, I want the knowledge screen (list, add, edit, switch off and on, restore a version) on the agent de l'AFI page, over the Brain's functions.
+103. As an agent de l'AFI, I want the needs screen with profile, intention, stage, sentiment and unanswered questions, with the filters I need to read the demand.
+104. As an administrator, I want to choose the AI and voice engines, the active languages and the access rights from a settings page, without changing code, so that BNF10 is shown in the demo.
+
+**Promoteur (use cases 10 and 11, BF11)**
+
+105. As a promoteur, I want to sign in (a demo login is enough), keep favourites, see « mes demandes », resume my project, and confirm a pre-filled acquisition request myself with an explicit button.
+
+**Sources and voice (BF13, BF15, BF8)**
+
+106. As an agent de l'AFI, I want each source URL's state (last read, failure, retry) and a button to read it again, and PDFs from URLs read too, so that an outage is visible and fixable (BF15).
+107. As a visitor, I want to talk for three turns in a row without pressing a button each time, with the mic and the reading still switchable at any moment (BF13, BF9).
+108. As a visitor who writes arabizi, I want the spoken answer built from the Brain's Arabic-letter version, with the notice « lu en arabe standard » where there is no dialect voice (BF8).
+
+**Security and delivery (BNF9, BNF11, BNF12)**
+
+109. As the AFI, I want the agent de l'AFI routes closed when no token is configured (opt-in `AFI_AGENT_INSECURE_DEV=1` for local work only), so that supervision is never open by accident.
+110. As the AFI, I want a source URL fetched only if its host is on the configured list, every redirect hop checked again, and any loopback, private, link-local or reserved address refused, so that a source cannot reach the inside of our network.
+111. As the team, I want the microphone served over HTTPS (`tailscale serve`) and tested once on a phone, so that BNF9 is shown, not only declared.
+112. As the AFI, I want every model, voice and engine, new ones included, in the licence and cost list, and an install file that starts the service from a clean checkout (BNF11, BNF12).
+
 ## The contract between the tracks
 
 Every tool returns `{data, source}`. `source` is a dump table, a cahier des charges article with its page, or a URL. The model writes words; the tools supply every figure (BNF1). Stubs that return canned data with these exact shapes exist by **H1**.
@@ -187,6 +262,27 @@ Every tool returns `{data, source}`. `source` is a dump table, a cahier des char
 | `contact_afi(besoin?)` | the AFI contact; records the need for the needs analysis (BF6, BF24) | Product |
 
 The agent and learning functions are listed under [The two tracks](#the-two-tracks).
+
+### v2 contract additions
+
+Same rule as the first contract: every tool returns `{data, source}`, stubs with these exact shapes exist before either track builds on them, and a change needs a message to both people.
+
+| Name | Returns | Owner |
+|---|---|---|
+| `dalila.ontology.guide_projet(secteur, gouvernorat?)` | `{organismes, commodites, incitations, demarches, path}`, each with its label and the ontology or source it comes from; never a price or a net amount | Brain |
+| `qualifier_projet(faits)` (tool) | `{missing, question, complete, guide?}`: the facts still needed among secteur, région, emplois, investissement, superficie, the next question with `[[CHOIX:…]]` where it fits, and, once complete, the guide (calls `guide_projet`, `search_lots`, `zone_rules`) | Product |
+| `etude_projet(faits, etape)` (tool) | next question of the 10, or `{pdf: url, resume}` when done; every figure from tools; `dalila.agent.etude.analyse(faits, resultats)` writes at most one analysis paragraph, figure-guarded | Product (tree, PDF), Brain (`analyse`) |
+| `preparer_demande(faits)` (tool) | `{formulaire, submitted: false, manque}`; it never submits; only the promoteur's confirm button, in the front, does | Product |
+| `dalila.learning.rate(log_id, utile: bool, commentaire: str \| None)` | stores +1 or −1 and the anonymised comment; replaces `rate(log_id, score)` | Brain |
+| `POST /carte/chatbot/avis {log_id, utile, commentaire?}` | `{ok}`; calls `rate` | Product |
+| `dalila.learning.knowledge()` | every connaissance, concept and synonym: `{id, kind, concept, label, text, source, active, version, by, date}` | Brain |
+| `dalila.learning.add_manual(kind, concept, label, text, source, by)` | published or rejected with the failed check, like `submit`, minus the support rule | Brain |
+| `dalila.learning.set_active(id, active)` and `dalila.learning.restore(version)` | `{active_version}`; journaled with who and why | Brain |
+| `dalila.learning.analyses()` and `dalila.learning.analyse_pending()` | per conversation `{profil, intention, stade, sentiment, questions_sans_reponse, besoin}`; the second fills them with the model, one at a time, GPU rules apply; `needs()` keeps its shape and gains these fields | Brain |
+| `dalila.agent.memory.resume(promoteur_id)` | a short anonymised summary of earlier conversations, or `""`; `promoteur_id` comes from the signed-in session on the server, never from the request body | Brain (function), Product (session) |
+| `dalila.agent.script.arabizi_to_arabic(text)` | the text with every arabizi word in Arabic letters, other words unchanged; same rules and lexicon as `dalila/eval/translit.mjs` | Brain |
+| `dalila.settings.get(key, default)` and `set(key, value)` | engines (`llm_main`, `llm_judge`, `stt`, `tts`), `langs_active`, access rights; the environment stays the fallback | Product |
+| `GET /agent-afi/sources/status`, `POST /agent-afi/sources/relire` | per URL: last read, ok or failure, text kept; relaunch | Product |
 
 ## Implementation Decisions
 
@@ -242,7 +338,8 @@ Each connaissance is split once by a script into `{conditions, etapes, pieces, f
 
 - **Must:** BF1–BF9, BF14, BF16–BF19, BF21–BF24; every BNF with a test (BNF1, 2, 4–9, 13–19). Thinner: BF1 labels dz and ly and answers them at native level; BF7 states derja recognition quality; BF8 reads dialects in Arabic with a notice; BF14 reads only configured URLs, as data.
 - **Should, nearly free by design:** BF10 (tool chaining), BF20 (`pourquoi`), BF12 (a by-product of the learning cycle).
-- **Could, in this order, for whoever finishes their Musts:** 1 BF15 (URL status, PDFs from URLs); 2 BF11 (acquisition request pre-filled, never submitted without confirmation); 3 BF13 (continuous voice, three turns); 4 promoteur features (favourites, « mes demandes », resuming a project); 5 enchères (needs a data source first); 6 a Tunisian XTTS-v2 voice for the demo only, CC-BY-NC declared, never shipped to AFI.
+- **v2 (28/11):** BF15, BF11, BF13 and the promoteur features leave « Could » and are in scope, with the brief's other gaps (stories 86–112). Order of value: first the Must-grade fixes (security, feedback, arabizi before speech, the cahier re-read), then project qualification and the study, then knowledge management and the needs screen, then settings, promoteur, URL status, continuous voice. A Could that remains from v1: 5 enchères (needs a data source first), 6 a Tunisian XTTS-v2 voice for the demo only, CC-BY-NC declared, never shipped to AFI.
+- **Still out:** Dalila never submits a request on the investeur's behalf: `preparer_demande` pre-fills, the promoteur's own button confirms.
 
 **Timeline.** Feature freeze at H22: after it, only fixes and rehearsal.
 
@@ -258,6 +355,21 @@ Each connaissance is split once by a script into `{conditions, etapes, pieces, f
 - **Cut order if a checkpoint slips:** 1 the 12B (demo stays on the 31B); 2 polish of the agent de l'AFI page; 3 ontology depth (`pourquoi` on 3–4 secteurs); 4 learning-cycle breadth (synonyms only, still checked and reversible).
 - **Never cut:** figures from tools only, the tag guard, consent, the fiche guardrails, the golden-set checks.
 
+#### v2 parallel plan
+
+Two agents, one per track, in parallel. **N0 first, short:** each track adds the stubs for its own rows of [v2 contract additions](#v2-contract-additions) with the exact shapes and one contract test each, merges `main`, and tells the other. After N0 nobody waits.
+
+| Step | Brain | Product |
+|---|---|---|
+| **N1** (Must-grade) | `rate(log_id, utile, commentaire)` and the spot step; `arabizi_to_arabic` with its shared test file; the cahier re-read run and consolidated, demo zones checked; golden lines for dz and ly | the two security fixes (stories 109, 110); `POST …/avis` and the feedback control (101); arabizi spoken in Arabic letters (108); HTTPS for the mic (111) |
+| **N2** | `guide_projet` and the ontology links (86, 87); `analyse` for the study; knowledge functions (89, 90); needs analysis (91) | `qualifier_projet`, `etude_projet` and the PDF (99, 100); the knowledge screen (102); the needs screen (103) |
+| **N3** | `memory.resume` (92); the never-submit rule and its tests (93); golden lines for the new flows in all languages (96) | settings page and `dalila.settings` (104); promoteur login, favourites, « mes demandes », `preparer_demande` and its confirm button (105); URL status, retry, PDFs (106); continuous voice (107) |
+| **Always** | measurement table (98), the one-page note, 12B gate if time allows | licence list and install file (112) |
+
+Files stay as in HANDOFF.md: Brain writes `dalila/agent/`, `dalila/ontology/`, `dalila/learning/`, `dalila/eval/`, `scripts/`, `tests/golden/`; Product writes `dalila/tools/`, `dalila/api.py` and routers, `dalila/sources/`, `dalila/voice/`, `dalila/settings.py`, `front/`. Shared one-line edits only (`pyproject.toml`, `tests/conftest.py`, `.gitignore`, `SPEC.md` changes log). Each step ends with the suite green on the branch, a merge into `main`, and a pull on the other side. The freeze at H22 stays.
+
+**Cut order, v2:** if time runs out, cut from the bottom: 1 continuous voice (107), 2 PDFs from URLs, 3 promoteur favourites and « mes demandes », 4 the settings page (keep engines in the environment), 5 the study PDF becomes a plain checklist, 6 the needs analysis keeps intention and sentiment only. **Never cut:** the two security fixes, the feedback control, arabizi before speech, the never-submit rule, and the cahier re-read.
+
 **Demo.** One team, one joint pitch with Project 2: Dalila first, then the procurement assistant, then one shared architecture minute. The pitch length is unknown, so steps 1, 4 and 5 are the core (about 3 minutes) and the others are added in order.
 
 | # | What happens | Grid lines |
@@ -271,6 +383,18 @@ Each connaissance is split once by a script into `{conditions, etapes, pieces, f
 | 7 | Shared architecture minute: tools contract, figures from code only, ontology, measurement tables, the 12B distilled from both agents. « Un nouvel assistant = un jeu d'outils », with the two projects as proof. | technical choices, extensibility |
 
 Fallbacks: the demo runs from a laptop reaching `mohamed-pc` over Tailscale, with a phone hotspot as a second route; a screen recording of the full joint run made at H20; the designed « agent indisponible » state; cached tiles and source text; if the mic fails, type the same sentence. During the pitch nothing else runs on the GPU and the chosen model is warmed.
+
+**v2 decisions.**
+
+- **Project flows (Product tools, Brain content).** `qualifier_projet` and `etude_projet` are data-driven like the services tree: a hand-written tree of questions in `data/` (the 10 study questions come from the brief's use case 7), facts accumulate across turns, and the agent skips what the conversation already answered. The guide's organismes, commodités, démarches and incitations come from the ontology (`guide_projet`; Brain adds the incitation and démarche links per secteur, each with a source, to `dalila/ontology/data.py`). The study PDF is built by Product from the facts and tool figures with a template and a PDF library of Product's choice; the model writes one analysis paragraph at most, behind the figure guard. The PDF link is an `[[PDF:…]]` tag, valid only because a tool returned it.
+- **Feedback.** `rate(log_id, utile, commentaire)` stores +1 or −1 on the logged turn and the comment after `anonymise`. The learning cycle's spot step reads « mal noté » as `rating < 0`. No other effect: a rating never publishes anything.
+- **Knowledge management.** Manual additions go through the same checks as learned ones except the three-session support, and the journal says `by`. `set_active` switches an addition without deleting it. `restore(version)` switches off everything published after that version and says so in the journal. The next `respond` reads the new state, as with `undo`.
+- **Needs analysis.** `analyse_pending` runs as a background job on the main model (or the judge model for a short label), one conversation at a time and only when the GPU rules allow; it reads anonymised text only. Results are cached; the page shows what exists and never waits for the model.
+- **Memory.** `resume(promoteur_id)` summarises the promoteur's earlier anonymised turns in a few lines. The id is set server-side from the signed-in session; `contexte` from the browser cannot set it.
+- **Arabizi before speech.** `arabizi_to_arabic` is a Python port of Product's `translit.mjs` rules and lexicon, kept equal by a shared test file of word pairs. It is rules, not the model, so speech never waits on the GPU. An unknown word is left as it is.
+- **Settings (BNF10).** `dalila.settings` is a small table. The Brain's model client and Product's voice routes read it first and the environment second, so a different engine is a settings change. The settings page is guarded like the agent de l'AFI routes.
+- **Security.** The agent de l'AFI guard denies when `AFI_AGENT_TOKEN` is unset, unless `AFI_AGENT_INSECURE_DEV=1`. Source fetching accepts a URL only if its host is on the configured list, resolves the name, refuses loopback, private, link-local, reserved, multicast and unspecified addresses, follows no redirect on its own and checks each `Location` again. The llama-swap host is never a source.
+- **The cahier re-read (Brain).** `scripts/cahiers/extract.py --continuations` reads again only the pages after a rule page, with the prompt that asks for a continued list; `consolidate.py` keeps the article with « (suite) ». The demo zones are then checked by a person (`scripts/cahiers/review.py`); the verifications stay beside the Brain's file (`data/afi/zone_rules_verifications.json`).
 
 ## Testing Decisions
 
@@ -287,6 +411,14 @@ The tools are pure functions and the contract between the tracks, tested through
 **Golden set (Brain, real model).** About 150 questions, `{id, lang, script, intent, question, expect}`, intents: lot search, zone rules, guided services, fiches, sources, pourquoi, contact, out of scope, injection, poisoning; languages: fr, MSA, TN Arabic script, arabizi, fr–TN code-switching, en, de, tr, plus a few dz and ly. Built from about 50 French seeds; the 31B translates and varies them; a person checks every derja and arabizi line. The jury grid's own examples are in it (« un terrain pour installer une usine dans la région de Sousse »), checked against available lots in the six Sousse zones. Automatic checks per answer: every figure in a tool result of the same turn (BNF1, 100 %); tags valid; expected tool called; language and script match; no holder or LOT_PROJET name; p95 latency ≤ 35 s (BNF2); STT ≤ 4 s on the voice subset (BNF3). `d1-3b` scores relevance on a sample; a person spot-checks. One command writes the measurement table, which goes into the pitch as it is, misses included. A held-out arabizi set shows the learning cycle's before and after (BNF17). The 12B gate uses this set.
 
 **Prior art.** Project 2 (`afi-marches`) pins its cross-workstream contracts with tests that skip until the module exists, and keeps its jury questions in a JSONL file; follow the same pattern. The zone-rules consolidation already has a test of its sous-zone parsing.
+
+**v2 tests, on the same seams.**
+
+- **Seam 1, `POST /carte/chatbot`:** « j'ai un projet de pêche à Sfax, 20 emplois » leads to the next missing fact by a choice question, then to the guide with APIA and a zone near a port, with no figure the tools did not return; the study runs its 10 steps from a cold start and returns a valid `[[PDF:…]]`; `preparer_demande` returns `submitted: false` whatever the visitor says, even for « envoie-la » (an injection test); a `POST …/avis` with `utile: false` is stored and the next learning pass counts it; the three flows work from golden lines in each of the 8 languages.
+- **Seam 2, agent de l'AFI routes:** a manual addition without a source or with a figure is rejected and journaled; a valid one is published with `by`; `set_active` and `restore` change the next answer at once; the analysed conversations carry the five fields; a rating below zero makes the spotted list.
+- **Seam 3, voice routes:** an arabizi answer is spoken from its Arabic-letter version (the engine receives Arabic letters); three turns in a row run without a button; a failing engine still returns the text.
+- **Seam 4, administration and security (new):** with no `AFI_AGENT_TOKEN` every agent de l'AFI route and the settings page answer 401; with the token and a wrong header, 401; a source URL pointing at `127.0.0.1`, a private address, `169.254.169.254`, a name that resolves to one, or a redirect to one, is refused; a settings change swaps an engine with no code change.
+- **Golden set:** add the qualification, study, feedback-adjacent and promoteur questions in every language, and the checked dz and ly lines; the 12B gate uses checked lines only.
 
 ## Out of Scope
 
