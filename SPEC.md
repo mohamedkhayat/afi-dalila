@@ -143,3 +143,14 @@ The decision tree guides Dalila; it does not script her.
   - no matching service → `contact_afi()`, never an invented procedure.
 - **Fiches:** each connaissance is split once by a script into `{conditions, etapes, pieces, frais, lieu, lien, source: "connaissance#<id>"}`, verbatim, and a person checks the split. Acquisition has two fiches: ZDR (13, 14) and littoral / Grand Tunis (15–17).
 - **Tests (outcomes):** each of the 8 services reached from a cold start; « crédit bancaire, lot à Korba » → hypothèque with no question; an unknown request → contact; a detour mid-flow still ends at the right fiche.
+
+## Test sets and measurement (agreed 28/11)
+
+- **Golden set:** about 150 questions in `tests/golden/questions.jsonl`, one per line `{id, lang, script, intent, question, expect}`.
+  - Intents: lot search, zone rules (huileries in Korba UIb), guided services, fiches, sources (BF14), pourquoi (BF20), contact, out of scope, injection through a URL, poisoning attempt.
+  - Languages: fr, MSA, TN in Arabic script, arabizi, fr–TN code-switching, en, de, tr, plus a few dz and ly for detection.
+  - Built from about 50 French seeds (brain); the 31B translates and varies them; a person checks every derja and arabizi line.
+- **Automatic checks on every answer:** every figure appears in a tool result of the same turn (BNF1, 100 %); tags valid; the expected tool called; reply language and script match the question; no holder or LOT_PROJET name; p95 latency ≤ 35 s (BNF2); STT ≤ 4 s on the voice subset (BNF3).
+- **Quality:** `d1-3b` scores relevance on a sample, a person spot-checks. The 12B gate uses this set: ≥ 90 % of the 31B, figures at 100 %.
+- **One command**, `python -m dalila.eval`, writes `docs/mesures.md` (per language, per intent, per check). It goes into the pitch as it is, misses included.
+- **Learning-cycle set:** held-out arabizi questions Dalila misses at the start, for the before/after demo.
