@@ -79,9 +79,27 @@ def whisper(name):
     return run
 
 
+_w2v = {}
+
+
+def wav2vec2(name):
+    """A CTC model through transformers (no remote code): greedy decoding."""
+    def run(pcm, lang):
+        import torch
+        from transformers import AutoModelForCTC, AutoProcessor
+        if name not in _w2v:
+            _w2v[name] = (AutoProcessor.from_pretrained(name), AutoModelForCTC.from_pretrained(name).eval())
+        proc, model = _w2v[name]
+        x = proc(np.frombuffer(pcm, np.int16).astype(np.float32) / 32768, sampling_rate=16000, return_tensors="pt")
+        with torch.inference_mode():
+            ids = model(**x).logits.argmax(-1)
+        return proc.batch_decode(ids)[0]
+    return run
+
+
 DIRECT = {"linto": lambda pcm, lang: r.linto(pcm), "whisper-small": whisper("small"),
           "whisper-derja": whisper("TheBiggyBang/whisper-small-tunisian-derja-ct2"), "whisper-turbo": whisper("large-v3-turbo"),
-          "whisper-medium": whisper("medium")}
+          "whisper-medium": whisper("medium"), "w2v-ar": wav2vec2("jonatasgrosman/wav2vec2-large-xlsr-53-arabic")}
 EXPECTED = {"tn": "linto", "fr": "whisper", "en": "whisper", "de": "whisper", "tr": "whisper", "ar": None}  # MSA: measured, not assumed
 
 rows = []
