@@ -34,8 +34,8 @@
     },
     "en": {
      "text": "I am looking for a plot of land to set up a factory in the Sousse region.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Ich suche ein Grundstück, um eine Fabrik in der Region Sousse zu errichten.",
@@ -73,28 +73,28 @@
     },
     "tn_ar": {
      "text": "نحب قطعة أرض 3000 m² قريب من port، أرخص حاجة ممكنة.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_lat": {
      "text": "n7eb lot 3000 m² 9rib mn port, ar5as wa7ed",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_mix": {
      "text": "نحب lot متاع 3000 m² قريب من port، أرخص حاجة ممكنة.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "ar": {
      "text": "أريد قطعة أرض بمساحة 3000 م² بالقرب من ميناء، بأقل سعر ممكن.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "en": {
      "text": "I'm looking for a 3000 m² plot near a port, as cheap as possible.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Ich suche ein Grundstück von 3000 m² in der Nähe eines Hafens, so günstig wie möglich.",
@@ -132,13 +132,13 @@
     },
     "tn_ar": {
      "text": "شنوة القطع اللي موجودين في Sfax بأقل من 100 دينار للـ m²؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_lat": {
      "text": "Chnowa el lots disponibles f Sfax a9al men 100 dinars lel m² ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_mix": {
      "text": "شنوة الـ lots disponibles في Sfax أقل من 100 dinars m²؟",
@@ -613,28 +613,28 @@
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "عندي projet دباغة، أما zones يقبلوه ؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "مشروعي هو مدبغة، ما هي المناطق التي تقبله؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "My project is a tannery, which zones accept it?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Mein Projekt ist eine Gerberei, welche Zonen akzeptieren das?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Projem bir tabakhane, hangi bölgeler bunu kabul ediyor?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -662,38 +662,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "مسموح معمل تيكستيل في الكريب؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "usine textile msmou7a f El Krib ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "usine textile مسموحة في El Krib ؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "هل مصنع نسيج مسموح به في El Krib؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Is a textile factory allowed in El Krib?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ist eine Textilfabrik in El Krib erlaubt?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "El Krib'de bir tekstil fabrikasına izin veriliyor mu?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -721,38 +721,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نجمو نبنيو بيت للعساس في المنطقة؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Najmou nabniou dar lil gardien f el zone ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نجمو نبنيو logement للgardien في ال zone؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "هل يمكن بناء مسكن للحارس في المنطقة؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Can we build accommodation for the guard in the zone?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Kann man in der Zone eine Unterkunft für den Wachmann bauen?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Bölgede bekçi evi yapılabilir mi?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -780,38 +780,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "شكون الجيران متاع الـ lot هذا؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "chkoun jiran el lot hedha ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "شكونهم الجيران متاع الـ lot هذا؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "من هم جيران هذه القطعة؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Who are the neighbors of this plot?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Wer sind die Nachbarn dieses Grundstücks?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Bu parselin komşuları kimler?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -839,38 +839,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "شنوة الأنشطة اللي موجودة دايرة بالقطعة اللي قاعد نشوف فيها؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Chnawa el sectors elli mawjoudin dawar el lot elli nchouf fih?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "شنية الـ secteurs d'activité اللي موجودين دايرين بالـ lot اللي قاعد نشوف فيه؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "ما هي قطاعات النشاط المستقرة حول القطعة التي أشاهدها؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Which business sectors are located around the plot I'm looking at?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Welche Branchen sind in der Umgebung des Grundstücks angesiedelt, das ich mir gerade ansehe?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Baktığım lotun çevresinde hangi faaliyet sektörleri var?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -898,38 +898,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "البانكة طلبت مني ورقة على القرض متاعي، lot في قربة.",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "El banka tlob menni wara9a 3la jél el prêt, lot f Korba",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "البانكة طلبت مني attestation pour mon prêt, lot في Korba.",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "البنك يطلب مني وثيقة من أجل قرضي، قطعة أرض في Korba.",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "The bank is asking me for a document for my loan, lot in Korba.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Die Bank verlangt ein Dokument für meinen Kredit, Grundstück in Korba.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Banka, Korba'daki lotum için kredi belgesi istiyor.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -957,38 +957,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نشري قطعة أرض، كيفاش نعمل؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "n7eb nechri lot, kifech na3mel ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نشري lot، كيفاش نعمل؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أريد شراء قطعة أرض، كيف يمكنني القيام بذلك؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I want to buy a plot, how do I do it?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich möchte ein Grundstück kaufen, wie gehe ich dabei vor?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Bir parsel satın almak istiyorum, nasıl yapabilirim?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -1016,38 +1016,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "كملت خلصت القرض متاعي، شنوة لازمني نعمل في اللوت متاعي؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Kammelt khallast el credit, chnoua lezem na3mel f el lot mte3i?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "كملت خلصت le crédit متاعي، شنوة لازمني نعمل بالنسبة لل lot؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "لقد انتهيت من تسديد قرضي، ماذا يجب علي أن أفعل بخصوص قطعة الأرض الخاصة بي؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I've finished paying off my loan, what should I do about my plot?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich habe meinen Kredit abbezahlt, was muss ich jetzt bezüglich meines Grundstücks tun?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Kredimi ödemeyi bitirdim, parselim için ne yapmam gerekiyor?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -1075,33 +1075,33 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نقسم الرسم العقاري متاع أرضي",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "n7eb na9sem et titre foncier mta3 terraini",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نقسم titre foncier متاع terrain متاعي",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أريد تقسيم الرسم العقاري الخاص بأرضي.",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I want to split the land title of my property.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich möchte den Grundbuchtitel meines Grundstücks aufteilen.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
