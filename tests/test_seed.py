@@ -161,3 +161,24 @@ def test_lots_take_their_sous_zone_from_the_cahiers_table(tmp_path):
 def test_coordinates_outside_tunisia_are_dropped(tmp_path):
     _, c = seeded(tmp_path)
     assert tuple(c.execute("SELECT lat, lon FROM zones WHERE zone_id = '880003'").fetchone()) == (None, None)
+
+
+def test_rule_verifications_tick_and_correct_rules_without_touching_the_brains_file(tmp_path):
+    conn = db.connect(":memory:")
+    db.init_schema(conn)
+    rules = [{"zone_id": "880001", "page": 10, "article": "Article 7", "statut": "interdite", "texte": "une gêne", "verifie": False},
+             {"zone_id": "880001", "page": 17, "article": "Article 2", "statut": "vocation", "texte": "table", "verifie": False}]
+    checks = {"verifications": [{"zone_id": "880001", "page": 10, "article": "Article 7", "texte_lu": "une gêne", "texte": "un gène", "par": "x"}]}
+    seed.import_zone_rules(conn, rules, checks)
+    got = [tuple(r) for r in conn.execute("SELECT page, texte, verifie FROM zone_rules ORDER BY page")]
+    assert got == [(10, "un gène", 1), (17, "table", 0)]
+    assert rules[0]["texte"] == "une gêne"  # the Brain's data is not modified
+
+
+def test_a_verification_for_a_rule_that_changed_since_is_not_applied(tmp_path):
+    conn = db.connect(":memory:")
+    db.init_schema(conn)
+    rules = [{"zone_id": "880001", "page": 10, "article": "Article 7", "statut": "interdite", "texte": "re-extracted text", "verifie": False}]
+    checks = {"verifications": [{"zone_id": "880001", "page": 10, "article": "Article 7", "texte_lu": "une gêne", "par": "x"}]}
+    seed.import_zone_rules(conn, rules, checks)
+    assert conn.execute("SELECT verifie FROM zone_rules").fetchone()[0] == 0

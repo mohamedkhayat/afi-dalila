@@ -280,7 +280,10 @@ def import_tables(conn: sqlite3.Connection, tables, zone_rules_path: Path | None
 
     path = zone_rules_path or ROOT / "data" / "afi" / "zone_rules.json"
     if path.exists():
-        counts["zone_rules"] = import_zone_rules(conn, json.loads(path.read_text(encoding="utf-8")))
+        checks_path = path.with_name("zone_rules_verifications.json")
+        checks = json.loads(checks_path.read_text(encoding="utf-8")) if checks_path.exists() else None
+        counts["zone_rules"] = import_zone_rules(conn, json.loads(path.read_text(encoding="utf-8")), checks)
+        counts["regles_verifiees"] = conn.execute("SELECT COUNT(*) FROM zone_rules WHERE verifie = 1").fetchone()[0]
     lsz = lots_sous_zones_path or ROOT / "data" / "afi" / "lots_sous_zones.json"
     if lsz.exists():
         counts["lots_avec_sous_zone"] = apply_lots_sous_zones(conn, json.loads(lsz.read_text(encoding="utf-8")))
@@ -305,18 +308,22 @@ def import_fiches(conn: sqlite3.Connection, fiches: list[dict]) -> int:
     return len(fiches)
 
 
-def import_zone_rules(conn: sqlite3.Connection, rules: list[dict]) -> int:
+def import_zone_rules(conn: sqlite3.Connection, rules: list[dict], checks: dict | None = None) -> int:
+    """Zone rules (the Brain's data), plus the verifications kept beside them (data/afi/zone_rules_verifications.json).
+
+    A verification names a rule by zone, page and article and quotes the text that was read against the scan (`texte_lu`);
+    it applies only while the rule still has that text, so a re-extracted rule is never ticked by an old check. It may
+    carry the scan's exact wording (`texte`) when the extraction had normalised it. The Brain's file is not modified."""
+    by_key = {(str(v["zone_id"]), v.get("page"), v.get("article")): v for v in (checks or {}).get("verifications", [])}
     conn.execute("DELETE FROM zone_rules")
-    conn.executemany(
-        "INSERT INTO zone_rules(zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie) VALUES (?,?,?,?,?,?,?,?,?)",
-        [
-            (
-                str(r["zone_id"]), r.get("pdf"), r.get("page"), r.get("page_imprimee"), r.get("sous_zone"),
-                r.get("article"), r["statut"], r["texte"], 1 if r.get("verifie") else 0,
-            )
-            for r in rules
-        ],
-    )
+    rows = []
+    for r in rules:
+        texte, ok = r["texte"], bool(r.get("verifie"))
+        v = by_key.get((str(r["zone_id"]), r.get("page"), r.get("article")))
+        if v and v.get("texte_lu") == r["texte"]:
+            texte, ok = v.get("texte") or r["texte"], True
+        rows.append((str(r["zone_id"]), r.get("pdf"), r.get("page"), r.get("page_imprimee"), r.get("sous_zone"), r.get("article"), r["statut"], texte, 1 if ok else 0))
+    conn.executemany("INSERT INTO zone_rules(zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie) VALUES (?,?,?,?,?,?,?,?,?)", rows)
     return len(rules)
 
 

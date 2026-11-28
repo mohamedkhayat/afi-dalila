@@ -54,3 +54,30 @@ def test_every_field_of_a_split_is_a_verbatim_substring_of_the_connaissance():
     assert sf.not_verbatim(f, AFI_SHAPE) == []
     f["frais"] = "45 DT."  # a reworded or invented field is caught
     assert sf.not_verbatim(f, AFI_SHAPE) == ["frais"]
+
+
+def test_a_heading_may_carry_a_qualifier_before_its_colon():
+    f = sf.split("Documents requis — zones X :\nI. Phase A : demande ; étude.\n\nÉtapes d'acquisition d'un lot (zones Y) :\n1) Dépôt.\n2) Contrat.")
+    assert f["pieces"] == "I. Phase A : demande ; étude."
+    assert f["etapes"] == "1) Dépôt.\n2) Contrat."
+
+
+def test_an_inline_title_heading_stops_at_the_end_of_its_line():
+    f = sf.split("Acte Y — frais : 150 DT.\nIl sert à isoler le lot.\nDocuments requis : demande.")
+    assert f["frais"] == "150 DT."
+
+
+def test_deroulement_is_the_steps():
+    assert sf.split("Conditions : a.\nDéroulement : 1) b ; 2) c.")["etapes"] == "1) b ; 2) c."
+
+
+def test_the_zdr_fiche_never_takes_the_littoral_steps():
+    zdr = next(ids for s, v, ids in sf.FICHES if s == "acquisition" and v == "zdr")
+    assert 16 not in zdr  # connaissance 16 is « Étapes d'acquisition (zones littorales / Grand Tunis) »
+
+
+def test_several_connaissances_joined_keep_every_part():
+    text = "Titre — conditions :\n1) a.\n\n(Source : x — www.example.test/a/)\n\nDocuments requis — zones Y :\nI. b.\n\n(Source : x — www.example.test/a/)"
+    f = sf.split(text)
+    assert f["conditions"] == "1) a." and f["pieces"] == "I. b." and f["lien"] == "www.example.test/a/"
+    assert sf.not_verbatim(f, text) == []
