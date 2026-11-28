@@ -14,37 +14,37 @@
     },
     "tn_ar": {
      "text": "نلوج على أرض باش نحل مصنع في جهة سوسة.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_lat": {
      "text": "nlawej 3la terrain bech na3mel usine f region Sousse",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "Mohamed"
     },
     "tn_mix": {
      "text": "نلوج على lot باش نعمل usine في جهة Sousse",
+     "status": "checked",
+     "by": "Mohamed"
+    },
+    "ar": {
+     "text": "أبحث عن قطعة أرض لإقامة مصنع في منطقة سوسة.",
+     "status": "checked",
+     "by": "Mohamed"
+    },
+    "en": {
+     "text": "I am looking for a plot of land to set up a factory in the Sousse region.",
      "status": "draft",
      "by": ""
     },
-    "ar": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
-    "en": {
-     "text": "",
-     "status": "empty",
-     "by": ""
-    },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich suche ein Grundstück, um eine Fabrik in der Region Sousse zu errichten.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Sousse bölgesinde fabrika kurmak için arsa arıyorum.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -72,38 +72,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب قطعة أرض 3000 m² قريب من port، أرخص حاجة ممكنة.",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "n7eb lot 3000 m² 9rib mn port, ar5as wa7ed",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب lot متاع 3000 m² قريب من port، أرخص حاجة ممكنة.",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أريد قطعة أرض بمساحة 3000 م² بالقرب من ميناء، بأقل سعر ممكن.",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I'm looking for a 3000 m² plot near a port, as cheap as possible.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich suche ein Grundstück von 3000 m² in der Nähe eines Hafens, so günstig wie möglich.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Liman yakınında, mümkün olan en ucuz 3000 m²'lik bir parsel istiyorum.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -131,38 +131,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "شنوة القطع اللي موجودين في Sfax بأقل من 100 دينار للـ m²؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Chnowa el lots disponibles f Sfax a9al men 100 dinars lel m² ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "شنوة الـ lots disponibles في Sfax أقل من 100 dinars m²؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "ما هي القطع المتوفرة في صفاقس بأقل من 100 دينار للمتر المربع؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Which lots are available in Sfax for less than 100 dinars per m²?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Welche Grundstücke sind in Sfax für weniger als 100 Dinars pro m² verfügbar?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Sfax'ta m²'si 100 dinarın altında hangi lotlar var?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -190,38 +190,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "وريني لوتات فيهم على الأقل 5000 m² في ZDR.",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Wari-ni el lotet elli 5000 m² walla akther f zone de développement régional",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "وريني les lots اللي فيهم على الأقل 5000 m² في zone de développement régional.",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أرني القطع الأرضية التي تبلغ مساحتها 5000 م² على الأقل في منطقة تطوير جهوي.",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Show me the plots of at least 5000 m² in a regional development zone.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Zeig mir die Grundstücke von mindestens 5000 m² in einer Zone de développement régional.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Bölgesel kalkınma bölgelerindeki en az 5000 m²'lik parselleri göster.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -249,38 +249,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب قطعة أرض صغيرة متاع 1000 m² قريب من المطار",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "N7eb lot sghir mta3 1000 m² 9rib l'aéroport",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب lot صغير 1000 m² قريب من l'aéroport",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أرغب في قطعة أرض صغيرة بمساحة 1000 م² بالقرب من المطار.",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I would like a small plot of 1000 m² near the airport.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich hätte gerne ein kleines Grundstück von 1000 m² in der Nähe des Flughafens.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Havalimanı yakınında 1000 m²'lik küçük bir parsel istiyorum.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -308,38 +308,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "لا، 3000 m² مش 5000",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "non, 3000 m² mouch 5000",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "لا، 3000 m² موش 5000",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "لا، 3000 m² وليس 5000",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "No, 3000 m², not 5000.",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Nein, 3000 m², nicht 5000.",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Hayır, 3000 m², 5000 değil.",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -367,38 +367,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "واللوت اللي قبلو، قداش سومو؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "w el lot elli 9bal, b 9adech ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "و ال lot إلي قبل، قداش سومو ؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "والقطعة السابقة، كم سعرها؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "And the previous lot, how much is it?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Und das Grundstück davor, wie viel kostet das?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Ve bir önceki parselin fiyatı ne kadar?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -426,38 +426,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نحل معصرة زيت في قربة، مسموح؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "N7eb n7el ma3sara f Korba, mamsou7?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نحب نحل huilerie في Korba, مسموح؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "أريد افتتاح معصرة زيت في قربة، هل هذا مسموح؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "I want to open an oil mill in Korba, is it allowed?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Ich will eine Ölmühle in Korba eröffnen, ist das erlaubt?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Korba'da bir yağ fabrikası açmak istiyorum, buna izin var mı?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -485,38 +485,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "في أنهي منطقة نجم نحل معصرة زيت؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Fi anahi zone najem nsob ma3sara?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "في أما zone نجم نحل huilerie؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "في أي منطقة يمكنني إقامة معصرة زيوت؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "In which zone can I set up an oil mill?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "In welcher Zone kann ich eine Ölmühle ansiedeln?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Hangi bölgeye bir yağ fabrikası kurabilirim?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -544,38 +544,38 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "نجم نحل station de service في منطقة Sbikha؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "Najem na7el station service fi zone Sbikha ?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {
-     "text": "",
-     "status": "empty",
+     "text": "نجم نعمل station service في la zone متاع Sbikha؟",
+     "status": "draft",
      "by": ""
     },
     "ar": {
-     "text": "",
-     "status": "empty",
+     "text": "هل يمكنني إنشاء محطة خدمات في منطقة Sbikha؟",
+     "status": "draft",
      "by": ""
     },
     "en": {
-     "text": "",
-     "status": "empty",
+     "text": "Can I set up a gas station in the Sbikha zone?",
+     "status": "draft",
      "by": ""
     },
     "de": {
-     "text": "",
-     "status": "empty",
+     "text": "Kann ich in der Zone von Sbikha eine Tankstelle errichten?",
+     "status": "draft",
      "by": ""
     },
     "tr": {
-     "text": "",
-     "status": "empty",
+     "text": "Sbikha bölgesine bir benzin istasyonu kurabilir miyim?",
+     "status": "draft",
      "by": ""
     },
     "dz": {
@@ -603,13 +603,13 @@
      "by": "équipe"
     },
     "tn_ar": {
-     "text": "",
-     "status": "empty",
+     "text": "عندي مشروع مدبغة، شنوة المناطق اللي يقبلوه؟",
+     "status": "draft",
      "by": ""
     },
     "tn_lat": {
-     "text": "",
-     "status": "empty",
+     "text": "3andi projet tannerie, amma zones ye9blouh?",
+     "status": "draft",
      "by": ""
     },
     "tn_mix": {

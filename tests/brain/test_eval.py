@@ -57,6 +57,12 @@ def test_gpu_busy_unless_only_the_main_model_is_loaded(monkeypatch):
     for running, free in [(["gemma4-31b"], True), (["gemma4-31b", "d1-3b"], True), ([], False), (["other"], False), (["gemma4-31b", "other"], False)]:
         monkeypatch.setattr(run.httpx, "get", fake_get(running))
         assert gpu_free(cfg)[0] is free
+    monkeypatch.setattr(run.httpx, "get", fake_get([]))
+    monkeypatch.setenv("AFI_GPU_ALLOW_COLD", "1")  # idle-unloaded main model: allowed only on the owner's say-so
+    assert gpu_free(cfg)[0] is True
+    monkeypatch.setattr(run.httpx, "get", fake_get(["other"]))
+    assert gpu_free(cfg)[0] is False  # another model loaded is still busy
+    monkeypatch.delenv("AFI_GPU_ALLOW_COLD")
     monkeypatch.setattr(run.httpx, "get", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
     assert gpu_free(cfg)[0] is False
 

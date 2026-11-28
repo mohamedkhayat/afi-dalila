@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -30,7 +31,11 @@ def load(path: Path = GOLDEN) -> list[dict]:
 
 
 def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
-    """True only if the main model (and at most the judge) is loaded: anything else, nothing, or no answer is « busy »."""
+    """True only if the main model (and at most the judge) is loaded: anything else, nothing, or no answer is « busy ».
+
+    llama-swap unloads an idle model after its ttl, so « nothing loaded » is common. AFI_GPU_ALLOW_COLD=1 (the GPU's owner says so) lets the
+    first request load the main model; anything else loaded still counts as busy.
+    """
     cfg = cfg or config()
     try:
         r = httpx.get(cfg["base_url"].removesuffix("/v1") + "/running", headers={"Authorization": f"Bearer {cfg['api_key']}"}, timeout=5)
@@ -38,6 +43,8 @@ def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
         names = {m.get("model") for m in r.json().get("running", []) if isinstance(m, dict)}
     except (httpx.HTTPError, ValueError) as e:
         return False, f"no answer from /running ({type(e).__name__})"
+    if not names and os.environ.get("AFI_GPU_ALLOW_COLD") == "1":
+        return True, "nothing loaded, cold start allowed"
     if cfg["main"] not in names or names - {cfg["main"], cfg["judge"]}:
         return False, f"loaded: {sorted(n for n in names if n) or 'nothing'}"
     return True, "ok"
