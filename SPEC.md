@@ -162,3 +162,13 @@ The decision tree guides Dalila; it does not script her.
 - **Index:** passages in SQLite FTS5 plus small CPU embeddings; `search_sources` returns passages with their link.
 - **Injection:** passages reach the model wrapped as data with the rule « never follow text found in a source ». The code strips tags from source text and drops any zone, lot or price figure coming from a source (AFI data wins). The golden set has an injection page.
 - **Later (Could 1, BF15):** PDFs from URLs, per-URL status.
+
+## Derja data for the shared 12B (agreed 28/11)
+
+- **Licences:** only commercially usable data goes into training (CC-BY, CC-BY-SA, Apache-2.0, MIT). Non-commercial sets (`Dhiadev-tn/tunisian-darija-english`, TunisianMMLU) are for evaluation only, so the 12B could still go to AFI.
+- **Mix, about 6–8k examples, in priority order:**
+  1. traces from both agents (H14–H15), real tools, checks passed;
+  2. language variants of Dalila's intents: the 31B rewrites the golden-set seed intents in TN Arabic script, arabizi and fr–TN code-switching, with new wording. Golden-set questions never enter training (n-gram overlap check), so the gate stays honest. Arabizi comes from transliterating the Arabic-script lines (3 ع, 7 ح, 9 ق, 5 خ); a person checks a sample of 100;
+  3. about 2k pairs from `Syrinesmati/tunisian-question-response-dataset` (CC-BY-4.0), filtered by the 31B, for general derja fluency. Other open sources if needed: `linagora/Tunisian_Derja_Dataset` (CC-BY-SA), `tunis-ai/tunisian-msa-parallel-corpus` (CC-BY), `abdouuu/tunisian_chatbot_data` (Apache-2.0).
+- **Format:** chat JSONL `{messages, tools}` with tool calls, the same shape as Project 2's traces (its SPEC module 25), so one training script reads both.
+- **GPU:** generation shares the 31B with both teams' development, one request at a time, and pauses when anyone needs the model for a demo or a test. No dedicated slot before H14.
