@@ -15,4 +15,4 @@ scp -r "mohamed-pc:'/home/mohamed/projects/hack/Agentic hackathon/Chatbot Dalila
 scp -r mohamed-pc:/home/mohamed/projects/hack/afi-dalila/data/afi data/
 ```
 
-Prefix the host with your login on that machine if it differs from your local one (`login@mohamed-pc`). Re-run the second command after the lead says `data/afi` changed; `rsync -a` instead of `scp -r` copies only what changed. Secrets such as the llama-swap API key are not files: get them from the lead by hand and export them in your shell (`export AFI_LLM_API_KEY=…`).
+SSH on `mohamed-pc` is Tailscale SSH, so you must be on the team's tailnet. The inner single quotes are for scp before OpenSSH 9; if scp answers « No such file or directory », drop them (`"mohamed-pc:/home/mohamed/projects/hack/Agentic hackathon/Chatbot Dalila"`). Prefix the host with your login on that machine if it differs from your local one (`login@mohamed-pc`). Re-run the second command after the lead says `data/afi` changed; `rsync -a` instead of `scp -r` copies only what changed. Secrets such as the llama-swap API key are not files: get them from the lead by hand and export them in your shell (`export AFI_LLM_API_KEY=…`).

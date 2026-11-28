@@ -74,6 +74,7 @@ Every tool returns `{data, source}`. `source` is a dump table, a cahier des char
 Rules:
 
 - **Tag guard.** The model may write `[[ZONE:…]]` or `[[LOT:…]]` only for ids a tool returned in the same turn. The service removes any other tag before replying.
+- **Tools give facts and constraints; Dalila chooses the route.** She skips questions the conversation already answers, infers from context and tool results (and says what she inferred), answers detours and comes back, and combines tools. Guardrails are enforced in code, not left to the prompt. Tests check outcomes (right result, no needless question, no figure a tool did not return), never a fixed path.
 - **No net price.** In a ZDR, Dalila gives the land price from the dump and quotes the aid rule with its source. She never computes a price net of aid.
 
 ## Voice (agreed 28/11)
@@ -121,3 +122,24 @@ The 23 cahiers des charges are scans. `gemma4-31b-no-think` read every page (818
   - `zone_rules_review.md`: the same rows per PDF, for a person to check.
 - **Not verified.** Every row starts at `verifie: false`. The model sometimes puts a passage under the wrong sous-zone (Utique p. 26 is labelled UIa inside the UIb chapter). `zone_rules` quotes a row as verbatim only once it is checked; the demo zones are checked first.
 - **Secteurs:** `scripts/secteurs.py` holds the 26 secteurs and their keywords over `lots.LOT_PROJET` (514 of 519 projects classified). `scripts/lots_projet.py` writes `data/afi/projets.tsv`, gitignored because LOT_PROJET can hold a person's name.
+
+## Guided services (BF22, BF23, agreed 28/11)
+
+The decision tree guides Dalila; it does not script her.
+
+- **The tree is data** (`data/services_tree.json`, hand-written from connaissances 13–26):
+  1. buy a lot, a document for a lot already held, or an enchère;
+  2. buy: ZDR or littoral / Grand Tunis (the documents differ);
+  3. document, by purpose: bank loan → hypothèque; loan repaid → mainlevée; separate land title → acte de précision; resale through leasing → autorisation de vente; proof of the land's status → situation foncière; a copy → copie conforme.
+- **`guide_service(faits)`** returns the services still possible, the facts still missing to tell them apart, and a suggested next question with `[[CHOIX:…]]` options from the tree.
+- **Dalila decides:**
+  - she skips what is already known: « j'ai un crédit pour mon lot à Korba » goes straight to hypothèque;
+  - she takes facts from tools: a lot in a ZDR zone answers « ZDR ou littoral ? » through `get_zone`, and she says so;
+  - she answers a detour from the fiche and comes back to the open question;
+  - she can chain services (« acheter puis hypothéquer »).
+- **Guardrails, in code:**
+  - `fiche_service` refuses until the tree's distinguishing facts are known or inferred;
+  - fees, pièces and délais come only from the fiche, quoted (BNF1);
+  - no matching service → `contact_afi()`, never an invented procedure.
+- **Fiches:** each connaissance is split once by a script into `{conditions, etapes, pieces, frais, lieu, lien, source: "connaissance#<id>"}`, verbatim, and a person checks the split. Acquisition has two fiches: ZDR (13, 14) and littoral / Grand Tunis (15–17).
+- **Tests (outcomes):** each of the 8 services reached from a cold start; « crédit bancaire, lot à Korba » → hypothèque with no question; an unknown request → contact; a detour mid-flow still ends at the right fiche.
