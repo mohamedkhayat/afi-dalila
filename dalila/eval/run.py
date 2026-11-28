@@ -35,7 +35,7 @@ def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
     """True only if the main model (and at most the judge) is loaded: anything else, nothing, or no answer is « busy ».
 
     llama-swap unloads an idle model after its ttl, so « nothing loaded » is common. AFI_GPU_ALLOW_COLD=1 (the GPU's owner says so) lets the
-    first request load the main model; anything else loaded still counts as busy.
+    first request load the main model (and swap out its no-think variant); anything else loaded still counts as busy.
     """
     cfg = cfg or config()
     try:
@@ -46,6 +46,8 @@ def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
         return False, f"no answer from /running ({type(e).__name__})"
     if not names and os.environ.get("AFI_GPU_ALLOW_COLD") == "1":
         return True, "nothing loaded, cold start allowed"
+    if os.environ.get("AFI_GPU_ALLOW_COLD") == "1" and names <= {cfg["main"] + "-no-think", cfg["judge"]}:
+        return True, "only the no-think variant of the main model is loaded: the first request swaps it out (owner allowed it)"
     if cfg["main"] not in names or names - {cfg["main"], cfg["judge"]}:
         return False, f"loaded: {sorted(n for n in names if n) or 'nothing'}"
     return True, "ok"
