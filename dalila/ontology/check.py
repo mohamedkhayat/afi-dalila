@@ -18,10 +18,13 @@ def _hermit(g: Graph) -> tuple[bool, list[str]]:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         p = Path(d) / "o.owl"
         g.serialize(p, format="xml")
-        onto = owlready2.get_ontology("file://" + p.as_posix()).load()  # as_uri() breaks on Windows paths
+        # A fresh world for each check: HermiT reasons over the whole world it is given, and owlready2's default world keeps
+        # every ontology ever loaded, so one inconsistent candidate would make every later check inconsistent too.
+        world = owlready2.World()
+        onto = world.get_ontology("file://" + p.as_posix()).load()  # as_uri() breaks on Windows paths
         with onto:
             try:
-                owlready2.sync_reasoner_hermit(infer_property_values=False)
+                owlready2.sync_reasoner_hermit(world, infer_property_values=False)
             except owlready2.OwlReadyInconsistentOntologyError:
                 return False, ["inconsistent (HermiT)"]
         return True, []
