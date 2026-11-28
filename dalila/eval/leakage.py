@@ -35,7 +35,9 @@ class Index:
 
 
 def golden_texts(path: Path = GOLDEN) -> list[str]:
-    return [json.loads(l)["question"] for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    flows = path.with_name("flows.jsonl")  # the v2 flow lines are test questions too: never trained on
+    paths = [path] + ([flows] if path == GOLDEN and flows.exists() else [])
+    return [json.loads(l)["question"] for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def is_leak(text: str, idx: Index) -> str | None:

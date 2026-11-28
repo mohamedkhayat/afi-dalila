@@ -27,8 +27,12 @@ LATENCY_BUDGET = 35.0  # BNF2, p95
 GOLDEN = Path(__file__).resolve().parents[2] / "tests" / "golden" / "golden.jsonl"
 
 
+FLOWS = GOLDEN.with_name("flows.jsonl")  # the qualification, study and request flows (v2): kept apart so the team's editor never rewrites them
+
+
 def load(path: Path = GOLDEN) -> list[dict]:
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    paths = [path] + ([FLOWS] if path == GOLDEN and FLOWS.exists() else [])
+    return [json.loads(l) for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
