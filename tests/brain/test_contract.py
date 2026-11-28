@@ -1,9 +1,16 @@
 """Shape-only contract tests for Brain's functions. They keep passing when the real code replaces the stubs."""
+import pytest
+
 from dalila import learning
 from dalila.agent import respond
 from dalila.ontology import pourquoi
 
 KEYS = {"message", "source", "action", "log_id", "tool_calls", "lang_detected", "script"}
+
+
+@pytest.fixture(autouse=True)
+def fake(monkeypatch):
+    monkeypatch.setenv("AFI_LLM_FAKE", "1")
 
 
 def test_respond_shape():
