@@ -255,23 +255,23 @@
     },
     "tn_lat": {
      "text": "N7eb lot sghir mta3 1000 m² 9rib l'aéroport",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_mix": {
      "text": "نحب lot صغير 1000 m² قريب من l'aéroport",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "ar": {
      "text": "أرغب في قطعة أرض صغيرة بمساحة 1000 م² بالقرب من المطار.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "en": {
      "text": "I would like a small plot of 1000 m² near the airport.",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Ich hätte gerne ein kleines Grundstück von 1000 m² in der Nähe des Flughafens.",
@@ -368,28 +368,28 @@
     },
     "tn_ar": {
      "text": "واللوت اللي قبلو، قداش سومو؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_lat": {
      "text": "w el lot elli 9bal, b 9adech ?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_mix": {
      "text": "و ال lot إلي قبل، قداش سومو ؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "ar": {
      "text": "والقطعة السابقة، كم سعرها؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "en": {
      "text": "And the previous lot, how much is it?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Und das Grundstück davor, wie viel kostet das?",
@@ -427,28 +427,28 @@
     },
     "tn_ar": {
      "text": "نحب نحل معصرة زيت في قربة، مسموح؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_lat": {
      "text": "N7eb n7el ma3sara f Korba, mamsou7?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "tn_mix": {
      "text": "نحب نحل huilerie في Korba, مسموح؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "ar": {
      "text": "أريد افتتاح معصرة زيت في قربة، هل هذا مسموح؟",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "en": {
      "text": "I want to open an oil mill in Korba, is it allowed?",
-     "status": "draft",
-     "by": ""
+     "status": "checked",
+     "by": "yasmine"
     },
     "de": {
      "text": "Ich will eine Ölmühle in Korba eröffnen, ist das erlaubt?",

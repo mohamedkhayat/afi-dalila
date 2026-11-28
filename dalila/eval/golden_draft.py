@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 
 from dalila.agent.client import HttpClient, Reply, config
@@ -55,29 +56,73 @@ def _remote(base: str):
     return get, put
 
 
-def run(client, limit: int | None = None, keys=tuple(STYLES), check_gpu=lambda: (True, "ok"), ui_url: str | None = None) -> dict:
+def _wait_gpu(check_gpu, sleep, max_wait: float, log) -> tuple[bool, str]:
+    """Wait for the GPU instead of dying: an unreachable link retries soon, another model loaded retries slowly (we are borrowing the card),
+    both with a ceiling on the total wait. HANDOFF: the model is borrowed, never taken, so nothing here loads or evicts anything."""
+    waited, n = 0.0, 0
+    while True:
+        ok, why = check_gpu()
+        if ok:
+            return True, "ok"
+        delay = min(30 * 2 ** n, 300) if "no answer" in why else 300
+        if waited + delay > max_wait:
+            return False, why
+        log(f"GPU not available ({why}); waiting {delay:.0f}s")
+        sleep(delay)
+        waited, n = waited + delay, n + 1
+
+
+def _retry(fn, sleep, log, tries: int = 4):
+    """Run a flaky call (editor API, model request), backing off 10s, 30s, 90s; None when it never worked."""
+    for i in range(tries):
+        try:
+            r = fn()
+            if r is not None:
+                return r
+            why = "empty reply"
+        except (OSError, ValueError) as e:  # URLError, timeouts, bad JSON
+            why = type(e).__name__
+        if i < tries - 1:
+            log(f"  retry {i + 1}/{tries - 1} after {why}")
+            sleep(10 * 3 ** i)
+    return None
+
+
+def run(client, limit: int | None = None, keys=tuple(STYLES), check_gpu=lambda: (True, "ok"), ui_url: str | None = None,
+        sleep=time.sleep, max_wait: float = 7200, log=lambda m: print(m, flush=True)) -> dict:
+    """Fill every empty line, resuming wherever the last run stopped (it only ever writes empty lines, one at a time)."""
     get, put = _remote(ui_url) if ui_url else (lambda: ui.load()["seeds"], lambda sid, key, text: ui.set_variant(sid, key, text, "draft", ""))
+    seeds = _retry(get, sleep, log)
+    if seeds is None:
+        return {"drafted": 0, "stopped": "editor unreachable"}
     done = skipped = 0
-    for s in get():
+    for s in seeds:
         fr = s["variants"]["fr"]["text"].strip()
         for key in keys:
             if not fr or s["variants"][key]["text"].strip():
                 continue
             if limit is not None and done >= limit:
-                return {"drafted": done, "stopped": "limit"}
-            ok, why = check_gpu()
+                return {"drafted": done, "skipped": skipped, "stopped": "limit"}
+            ok, why = _wait_gpu(check_gpu, sleep, max_wait, log)
             if not ok:
-                return {"drafted": done, "stopped": f"GPU busy ({why})"}
-            r = client.chat(prompt(fr, key))
-            text = clean(r.content) if isinstance(r, Reply) else ""
+                return {"drafted": done, "skipped": skipped, "stopped": f"GPU busy ({why})"}
+
+            def ask():
+                r = client.chat(prompt(fr, key))
+                return clean(r.content) if isinstance(r, Reply) and clean(r.content) else None
+            text = _retry(ask, sleep, log)
             if not text:
                 skipped += 1
+                log(f"skipped {s['id']} {key}")
                 continue
-            now = next(x for x in get() if x["id"] == s["id"])["variants"][key]["text"].strip()
-            if now:  # a person typed this line while the model was thinking: theirs wins
+            fresh = _retry(get, sleep, log)
+            if fresh and next(x for x in fresh if x["id"] == s["id"])["variants"][key]["text"].strip():
+                continue  # a person typed this line while the model was thinking: theirs wins
+            if _retry(lambda: put(s["id"], key, text) or True, sleep, log) is None:
+                skipped += 1
                 continue
-            put(s["id"], key, text)  # draft: a person still has to confirm it
             done += 1
+            log(f"drafted {s['id']} {key} ({done})")
     return {"drafted": done, "skipped": skipped, "stopped": None}
 
 
@@ -88,10 +133,6 @@ def main(argv=None):
     args = ap.parse_args(argv)
     os.environ.setdefault("AFI_LLM_TIMEOUT", "180")  # the main model thinks: give it time
     cfg = config()
-    free, why = gpu_free(cfg)
-    if not free:
-        print(f"GPU busy, nothing drafted ({why}).", file=sys.stderr)
-        return 2
     print(run(HttpClient(cfg), args.limit, check_gpu=lambda: gpu_free(cfg), ui_url=args.ui))
     return 0
 
