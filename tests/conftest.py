@@ -11,7 +11,8 @@ def isolated_brain(tmp_path, monkeypatch):
     monkeypatch.setenv("AFI_LEARNING_DB", str(tmp_path / "learning.db"))
     monkeypatch.delenv("AFI_LLM_API_KEY", raising=False)
     monkeypatch.delenv("AFI_LLM_FAKE", raising=False)
-    monkeypatch.setenv("AFI_EMBED_MODEL", "off")  # the embedding model is tested with a fake; never downloaded by a test
+    monkeypatch.setenv("AFI_EMBED_MODEL", "off")
+    monkeypatch.setenv("AFI_AGENT_TOKEN", "test-token")  # the agent de l'AFI routes are closed without one  # the embedding model is tested with a fake; never downloaded by a test
 
 
 @pytest.fixture
@@ -44,7 +45,7 @@ def make_client(conn):
     """`make_client(respond=…, stt=…, tts=…)`: the real service over the fixture, the model replaced by a scripted fake."""
 
     def _make(**kw):
-        return TestClient(create_app(conn=conn, refresh_sources=False, **kw))
+        return TestClient(create_app(conn=conn, refresh_sources=False, **kw), headers={"X-Agent-Token": "test-token"})
 
     return _make
 

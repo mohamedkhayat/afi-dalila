@@ -130,7 +130,7 @@ def test_service_startup_reads_every_source_even_fresh_ones(conn, monkeypatch):
     fresh = datetime.now(timezone.utc).isoformat(timespec="seconds")
     conn.execute("UPDATE chatbot_sources SET lu_le = ?", (fresh,))
     seen = []
-    monkeypatch.setattr(sources, "http_fetch", lambda u: seen.append(u) or PAGE)
+    monkeypatch.setattr(sources, "http_fetch", lambda u, *a: seen.append(u) or PAGE)
     import time
 
     with TestClient(create_app(conn=conn)):

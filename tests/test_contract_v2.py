@@ -43,7 +43,7 @@ def test_agent_afi_sources_status_and_reread_routes(make_client, monkeypatch):
     monkeypatch.setenv("AFI_AGENT_TOKEN", "t")
     from dalila import sources
 
-    monkeypatch.setattr(sources, "http_fetch", lambda u: (_ for _ in ()).throw(OSError("down")))
+    monkeypatch.setattr(sources, "http_fetch", lambda u, *a: (_ for _ in ()).throw(OSError("down")))
     c = make_client()
     h = {"X-Agent-Token": "t"}
     st = c.get("/agent-afi/sources/status", headers=h).json()
