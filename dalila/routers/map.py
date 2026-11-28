@@ -46,3 +46,24 @@ def lot(lot_id: str) -> dict:
 def contact() -> dict:
     """The AFI contact for the widget's « agent indisponible » and « no lot » states. Empty when none is configured."""
     return tools.contact_afi()["data"]["contact"]
+
+
+
+etudes = APIRouter()
+
+
+@etudes.get("/etudes/{name}")
+def etude_pdf(name: str):
+    """A project study PDF (story 100), by its id only: no path ever reaches the file system."""
+    import re
+
+    from fastapi.responses import FileResponse
+
+    from ..tools.projet import etudes_dir
+
+    if not re.fullmatch(r"[0-9a-f]{16}\.pdf", name):
+        raise HTTPException(404, "étude introuvable")
+    path = etudes_dir() / name
+    if not path.exists():
+        raise HTTPException(404, "étude introuvable")
+    return FileResponse(path, media_type="application/pdf", filename=f"etude-{name}")

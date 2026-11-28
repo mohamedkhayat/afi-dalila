@@ -1,22 +1,446 @@
 {
-  "_comment": "Project qualification (SPEC v2, story 99, BF4): the facts asked one at a time, with choices where they fit. Study questions (story 100) come from the brief's use case 7.",
+  "_comment": "Project qualification (SPEC v2 story 99, brief use case 6: région, emplois, investissement, superficie) and the guided study (story 100, brief use case 7: « un entretien de 10 questions », the brief does not list them: these 10 are Product's draft, to be confirmed by the team). `secteur_mots` reaches a secteur from the visitor's words when the ontology does not.",
   "qualification": {
-    "ordre": ["secteur", "region", "emplois", "investissement", "superficie"],
+    "ordre": [
+      "secteur",
+      "region",
+      "emplois",
+      "investissement",
+      "superficie"
+    ],
     "questions": {
-      "secteur": {"fr": "Quel est le secteur de votre projet ?", "en": "What sector is your project in?", "ar": "ما هو قطاع مشروعك؟"},
-      "region": {"fr": "Dans quelle région souhaitez-vous vous installer ?", "en": "Which region do you want to set up in?", "ar": "في أي جهة تريد الاستقرار؟"},
-      "emplois": {"fr": "Combien d'emplois prévoyez-vous ?", "en": "How many jobs do you plan?", "ar": "كم عدد مواطن الشغل المتوقعة؟",
-                  "options": [{"valeur": "1-10", "fr": "1 à 10", "en": "1 to 10", "ar": "من 1 إلى 10"}, {"valeur": "11-50", "fr": "11 à 50", "en": "11 to 50", "ar": "من 11 إلى 50"},
-                              {"valeur": "51-200", "fr": "51 à 200", "en": "51 to 200", "ar": "من 51 إلى 200"}, {"valeur": "200+", "fr": "plus de 200", "en": "more than 200", "ar": "أكثر من 200"}]},
-      "investissement": {"fr": "Quel est le montant d'investissement prévu ?", "en": "What is the planned investment?", "ar": "ما هو حجم الاستثمار المتوقع؟",
-                         "options": [{"valeur": "<1M", "fr": "moins de 1 million de dinars", "en": "under 1 million dinars", "ar": "أقل من مليون دينار"},
-                                     {"valeur": "1-5M", "fr": "1 à 5 millions de dinars", "en": "1 to 5 million dinars", "ar": "من 1 إلى 5 ملايين دينار"},
-                                     {"valeur": "5M+", "fr": "plus de 5 millions de dinars", "en": "over 5 million dinars", "ar": "أكثر من 5 ملايين دينار"}]},
-      "superficie": {"fr": "De quelle surface de terrain avez-vous besoin ?", "en": "How much land do you need?", "ar": "ما هي المساحة التي تحتاجها؟",
-                     "options": [{"valeur": "<2000", "fr": "moins de 2 000 m²", "en": "under 2,000 m²", "ar": "أقل من 2000 م²"},
-                                 {"valeur": "2000-5000", "fr": "2 000 à 5 000 m²", "en": "2,000 to 5,000 m²", "ar": "من 2000 إلى 5000 م²"},
-                                 {"valeur": "5000+", "fr": "plus de 5 000 m²", "en": "over 5,000 m²", "ar": "أكثر من 5000 م²"}]}
+      "secteur": {
+        "fr": "Quel est le secteur de votre projet ?",
+        "en": "What sector is your project in?",
+        "ar": "ما هو قطاع مشروعك؟"
+      },
+      "region": {
+        "fr": "Dans quelle région souhaitez-vous vous installer ?",
+        "en": "Which region do you want to set up in?",
+        "ar": "في أي جهة تريد الاستقرار؟"
+      },
+      "emplois": {
+        "fr": "Combien d'emplois prévoyez-vous ?",
+        "en": "How many jobs do you plan?",
+        "ar": "كم عدد مواطن الشغل المتوقعة؟",
+        "options": [
+          {
+            "valeur": "1-10",
+            "fr": "1 à 10",
+            "en": "1 to 10",
+            "ar": "من 1 إلى 10"
+          },
+          {
+            "valeur": "11-50",
+            "fr": "11 à 50",
+            "en": "11 to 50",
+            "ar": "من 11 إلى 50"
+          },
+          {
+            "valeur": "51-200",
+            "fr": "51 à 200",
+            "en": "51 to 200",
+            "ar": "من 51 إلى 200"
+          },
+          {
+            "valeur": "200+",
+            "fr": "plus de 200",
+            "en": "more than 200",
+            "ar": "أكثر من 200"
+          }
+        ]
+      },
+      "investissement": {
+        "fr": "Quel est le montant d'investissement prévu ?",
+        "en": "What is the planned investment?",
+        "ar": "ما هو حجم الاستثمار المتوقع؟",
+        "options": [
+          {
+            "valeur": "<1M",
+            "fr": "moins de 1 million de dinars",
+            "en": "under 1 million dinars",
+            "ar": "أقل من مليون دينار"
+          },
+          {
+            "valeur": "1-5M",
+            "fr": "1 à 5 millions de dinars",
+            "en": "1 to 5 million dinars",
+            "ar": "من 1 إلى 5 ملايين دينار"
+          },
+          {
+            "valeur": "5M+",
+            "fr": "plus de 5 millions de dinars",
+            "en": "over 5 million dinars",
+            "ar": "أكثر من 5 ملايين دينار"
+          }
+        ]
+      },
+      "superficie": {
+        "fr": "De quelle surface de terrain avez-vous besoin ?",
+        "en": "How much land do you need?",
+        "ar": "ما هي المساحة التي تحتاجها؟",
+        "options": [
+          {
+            "valeur": "<2000",
+            "fr": "moins de 2 000 m²",
+            "en": "under 2,000 m²",
+            "ar": "أقل من 2000 م²"
+          },
+          {
+            "valeur": "2000-5000",
+            "fr": "2 000 à 5 000 m²",
+            "en": "2,000 to 5,000 m²",
+            "ar": "من 2000 إلى 5000 م²"
+          },
+          {
+            "valeur": "5000+",
+            "fr": "plus de 5 000 m²",
+            "en": "over 5,000 m²",
+            "ar": "أكثر من 5000 م²"
+          }
+        ]
+      }
     }
   },
-  "etude": {"total": 10, "questions": []}
+  "etude": {
+    "total": 10,
+    "ordre": [
+      "activite",
+      "secteur",
+      "region",
+      "superficie",
+      "emplois",
+      "investissement",
+      "proximite",
+      "demarrage",
+      "financement",
+      "export"
+    ],
+    "questions": {
+      "activite": {
+        "fr": "Décrivez l'activité de votre projet en une phrase.",
+        "en": "Describe your project's activity in one sentence.",
+        "ar": "صف نشاط مشروعك في جملة واحدة."
+      },
+      "secteur": {
+        "fr": "Quel est le secteur de votre projet ?",
+        "en": "What sector is your project in?",
+        "ar": "ما هو قطاع مشروعك؟"
+      },
+      "region": {
+        "fr": "Dans quelle région souhaitez-vous vous installer ?",
+        "en": "Which region do you want to set up in?",
+        "ar": "في أي جهة تريد الاستقرار؟"
+      },
+      "superficie": {
+        "fr": "De quelle surface de terrain avez-vous besoin ?",
+        "en": "How much land do you need?",
+        "ar": "ما هي المساحة التي تحتاجها؟",
+        "options": [
+          {
+            "valeur": "<2000",
+            "fr": "moins de 2 000 m²",
+            "en": "under 2,000 m²",
+            "ar": "أقل من 2000 م²"
+          },
+          {
+            "valeur": "2000-5000",
+            "fr": "2 000 à 5 000 m²",
+            "en": "2,000 to 5,000 m²",
+            "ar": "من 2000 إلى 5000 م²"
+          },
+          {
+            "valeur": "5000+",
+            "fr": "plus de 5 000 m²",
+            "en": "over 5,000 m²",
+            "ar": "أكثر من 5000 م²"
+          }
+        ]
+      },
+      "emplois": {
+        "fr": "Combien d'emplois prévoyez-vous ?",
+        "en": "How many jobs do you plan?",
+        "ar": "كم عدد مواطن الشغل المتوقعة؟",
+        "options": [
+          {
+            "valeur": "1-10",
+            "fr": "1 à 10",
+            "en": "1 to 10",
+            "ar": "من 1 إلى 10"
+          },
+          {
+            "valeur": "11-50",
+            "fr": "11 à 50",
+            "en": "11 to 50",
+            "ar": "من 11 إلى 50"
+          },
+          {
+            "valeur": "51-200",
+            "fr": "51 à 200",
+            "en": "51 to 200",
+            "ar": "من 51 إلى 200"
+          },
+          {
+            "valeur": "200+",
+            "fr": "plus de 200",
+            "en": "more than 200",
+            "ar": "أكثر من 200"
+          }
+        ]
+      },
+      "investissement": {
+        "fr": "Quel est le montant d'investissement prévu ?",
+        "en": "What is the planned investment?",
+        "ar": "ما هو حجم الاستثمار المتوقع؟",
+        "options": [
+          {
+            "valeur": "<1M",
+            "fr": "moins de 1 million de dinars",
+            "en": "under 1 million dinars",
+            "ar": "أقل من مليون دينار"
+          },
+          {
+            "valeur": "1-5M",
+            "fr": "1 à 5 millions de dinars",
+            "en": "1 to 5 million dinars",
+            "ar": "من 1 إلى 5 ملايين دينار"
+          },
+          {
+            "valeur": "5M+",
+            "fr": "plus de 5 millions de dinars",
+            "en": "over 5 million dinars",
+            "ar": "أكثر من 5 ملايين دينار"
+          }
+        ]
+      },
+      "proximite": {
+        "fr": "De quoi votre projet a-t-il besoin à proximité ?",
+        "en": "What does your project need nearby?",
+        "ar": "ماذا يحتاج مشروعك بالقرب منه؟",
+        "options": [
+          {
+            "valeur": "port",
+            "fr": "Un port",
+            "en": "A port",
+            "ar": "ميناء"
+          },
+          {
+            "valeur": "aeroport",
+            "fr": "Un aéroport",
+            "en": "An airport",
+            "ar": "مطار"
+          },
+          {
+            "valeur": "autoroute",
+            "fr": "Une autoroute",
+            "en": "A motorway",
+            "ar": "طريق سيارة"
+          },
+          {
+            "valeur": "gare",
+            "fr": "Une gare",
+            "en": "A railway station",
+            "ar": "محطة قطار"
+          },
+          {
+            "valeur": "aucune",
+            "fr": "Rien de particulier",
+            "en": "Nothing in particular",
+            "ar": "لا شيء خاص"
+          }
+        ]
+      },
+      "demarrage": {
+        "fr": "Quand souhaitez-vous démarrer ?",
+        "en": "When do you want to start?",
+        "ar": "متى تريد الانطلاق؟",
+        "options": [
+          {
+            "valeur": "0-6",
+            "fr": "Dans moins de 6 mois",
+            "en": "Within 6 months",
+            "ar": "خلال أقل من 6 أشهر"
+          },
+          {
+            "valeur": "6-12",
+            "fr": "Entre 6 et 12 mois",
+            "en": "In 6 to 12 months",
+            "ar": "بين 6 و12 شهرا"
+          },
+          {
+            "valeur": "12+",
+            "fr": "Dans plus d'un an",
+            "en": "In more than a year",
+            "ar": "بعد أكثر من سنة"
+          }
+        ]
+      },
+      "financement": {
+        "fr": "Comment financez-vous le projet ?",
+        "en": "How is the project financed?",
+        "ar": "كيف تموّل المشروع؟",
+        "options": [
+          {
+            "valeur": "propres",
+            "fr": "Fonds propres",
+            "en": "Own funds",
+            "ar": "أموال ذاتية"
+          },
+          {
+            "valeur": "credit",
+            "fr": "Crédit bancaire",
+            "en": "Bank loan",
+            "ar": "قرض بنكي"
+          },
+          {
+            "valeur": "mixte",
+            "fr": "Les deux",
+            "en": "Both",
+            "ar": "الاثنان"
+          }
+        ]
+      },
+      "export": {
+        "fr": "Le projet sera-t-il tourné vers l'export ?",
+        "en": "Will the project export?",
+        "ar": "هل سيكون المشروع موجها للتصدير؟",
+        "options": [
+          {
+            "valeur": "non",
+            "fr": "Non",
+            "en": "No",
+            "ar": "لا"
+          },
+          {
+            "valeur": "partiel",
+            "fr": "En partie",
+            "en": "Partly",
+            "ar": "جزئيا"
+          },
+          {
+            "valeur": "total",
+            "fr": "Totalement",
+            "en": "Fully",
+            "ar": "كليا"
+          }
+        ]
+      }
+    }
+  },
+  "secteur_mots": {
+    "mer": [
+      "peche",
+      "pecheur",
+      "poisson",
+      "sardine",
+      "thon",
+      "crevette",
+      "conserverie",
+      "produits de la mer",
+      "fishing",
+      "fish",
+      "سمك",
+      "حوت",
+      "سردين",
+      "صيد",
+      "7out",
+      "7ouet",
+      "sardin"
+    ],
+    "huiles": [
+      "huile",
+      "huilerie",
+      "olive",
+      "olive oil",
+      "zit",
+      "ma3sra",
+      "maasra",
+      "زيت",
+      "معصرة",
+      "زيتون"
+    ],
+    "textile": [
+      "textile",
+      "confection",
+      "habillement",
+      "vetement",
+      "tissu",
+      "خياطة",
+      "نسيج",
+      "ملابس",
+      "khiata"
+    ],
+    "dattes": [
+      "datte",
+      "dattes",
+      "tmar",
+      "تمور",
+      "تمر"
+    ],
+    "plasturgie": [
+      "plastique",
+      "plasturgie",
+      "بلاستيك"
+    ],
+    "pharma_medical": [
+      "pharmaceutique",
+      "medicament",
+      "cosmetique",
+      "أدوية"
+    ],
+    "auto": [
+      "automobile",
+      "cable",
+      "cablage",
+      "سيارات"
+    ],
+    "electrique": [
+      "electrique",
+      "electronique",
+      "electromenager",
+      "كهرباء"
+    ],
+    "metallurgie": [
+      "metal",
+      "metallique",
+      "acier",
+      "aluminium",
+      "حديد"
+    ],
+    "bois": [
+      "bois",
+      "meuble",
+      "ameublement",
+      "خشب",
+      "أثاث"
+    ],
+    "lait": [
+      "lait",
+      "fromage",
+      "laitier",
+      "حليب",
+      "أجبان"
+    ],
+    "viandes": [
+      "viande",
+      "volaille",
+      "abattoir",
+      "لحوم",
+      "دواجن"
+    ],
+    "recyclage": [
+      "recyclage",
+      "dechets",
+      "رسكلة",
+      "نفايات"
+    ],
+    "papier": [
+      "papier",
+      "carton",
+      "emballage",
+      "imprimerie",
+      "ورق",
+      "كرتون"
+    ]
+  }
 }

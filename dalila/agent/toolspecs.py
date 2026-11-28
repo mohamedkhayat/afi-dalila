@@ -23,4 +23,12 @@ TOOL_SPECS = [
        {"service": S, "faits": {"type": "object"}}, ["service", "faits"]),
     _t("search_sources", "Passages des sites partenaires configurés (TIA, SICAD, FIPA, APII, APIA), avec lien.", {"query": S}, ["query"]),
     _t("contact_afi", "Coordonnées de l'AFI; enregistre le besoin non couvert.", {"besoin": S}),
+    # v2 contract rows (Product's tools), added by Product while merging: Brain, adjust the wording if you like
+    _t("qualifier_projet", "Qualifie un projet décrit par le visiteur: fait suivant à demander (secteur, région, emplois, investissement, superficie) avec [[CHOIX:…]], puis le guide (organismes, commodités, lots).",
+       {"faits": {"type": "object", "description": "faits connus, dans les mots du visiteur: secteur, region, emplois, investissement, superficie"}}, ["faits"]),
+    _t("etude_projet", "Étude de projet guidée en 10 questions; à la fin, le lien du PDF de l'étude (chiffres issus des données de l'AFI).",
+       {"faits": {"type": "object", "description": "activite, secteur, region, superficie, emplois, investissement, proximite, demarrage, financement, export"},
+        "etape": N}, ["faits"]),
+    _t("preparer_demande", "Préremplit une demande d'acquisition (lot, société, activité, emplois, investissement). Ne la dépose jamais: seul le promoteur confirme.",
+       {"faits": {"type": "object", "description": "lot_id, societe, activite, emplois, investissement"}}, ["faits"]),
 ]

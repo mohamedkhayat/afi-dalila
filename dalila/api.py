@@ -63,6 +63,7 @@ def create_app(conn: sqlite3.Connection | None = None, respond=None, learning=No
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["*"], allow_headers=["*"])
     app.include_router(chatbot.router)
     app.include_router(map_routes.router)
+    app.include_router(map_routes.etudes)
     app.include_router(agent_afi.router)
     app.include_router(agent_afi.afi)
     app.include_router(voice_routes.router)
