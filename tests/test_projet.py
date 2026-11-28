@@ -114,3 +114,14 @@ def test_the_guide_carries_the_brains_incitations_and_demarches(conn, monkeypatc
                                                                   "demarches": [{"label": "Déclaration APII", "source": "APII"}], "path": []})
     g = q({"secteur": "pêche", "region": "Sfax", "emplois": "20", "investissement": "2 millions", "superficie": "3000"})["guide"]
     assert g["incitations"][0]["label"] == "Prime de développement régional" and g["demarches"][0]["label"] == "Déclaration APII"
+
+
+def test_preparer_demande_finds_the_lot_from_the_number_the_visitor_gives(conn):
+    from dalila import tools
+    from dalila.fixtures import KORBA, SOLIMAN
+    d = tools.preparer_demande({"lot": "6"})["data"]
+    assert d["formulaire"]["lot_id"] == f"{KORBA}-06" and "lot" not in d["manque"]
+    d = tools.preparer_demande({"lot": "2", "zone_id": SOLIMAN})["data"]
+    assert d["formulaire"]["lot_id"] == f"{SOLIMAN}-02"
+    d = tools.preparer_demande({"lot": "2"})["data"]  # five zones have a lot 2: ask which zone, never guess
+    assert "lot_id" not in d["formulaire"] and "zone" in d["manque"] and d["submitted"] is False

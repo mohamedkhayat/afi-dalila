@@ -32,5 +32,5 @@ TOOL_SPECS = [
        {"faits": {"type": "object", "description": "activite, secteur, region, superficie, emplois, investissement, proximite, demarrage, financement, export"},
         "etape": N}, ["faits"]),
     _t("preparer_demande", "Préremplit une demande d'acquisition (lot, société, activité, emplois, investissement). Ne la dépose jamais: seul le promoteur confirme.",
-       {"faits": {"type": "object", "description": "lot_id, societe, activite, emplois, investissement"}}, ["faits"]),
+       {"faits": {"type": "object", "description": "lot_id, ou lot (le numéro donné par le visiteur) et zone_id si connue; societe, activite, emplois, investissement. Mets seulement ce que tu sais: l'outil dit ce qui manque."}}, ["faits"]),
 ]

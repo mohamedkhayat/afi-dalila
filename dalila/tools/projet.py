@@ -235,6 +235,15 @@ def preparer_demande(faits: dict | None = None) -> dict:
     faits = dict(faits or {})
     formulaire, manque = {}, []
     lot_id = faits.get("lot_id")
+    if not lot_id and str(faits.get("lot") or "").strip():  # the number the visitor gives (« lot 1957 »): one lot, or ask the zone
+        q, args = "SELECT lot_id FROM lots WHERE numero = ?", [str(faits["lot"]).strip()]
+        if faits.get("zone_id"):
+            q, args = q + " AND zone_id = ?", args + [str(faits["zone_id"])]
+        found = [r["lot_id"] for r in conn().execute(q, args).fetchall()]
+        if len(found) == 1:
+            lot_id = found[0]
+        elif len(found) > 1:
+            manque.append("zone")
     if lot_id:
         r = conn().execute("SELECT l.lot_id, l.numero, l.surface_m2, z.nom AS zone, z.gouvernorat FROM lots l JOIN zones z USING(zone_id) WHERE l.lot_id = ?",
                            (str(lot_id),)).fetchone()
