@@ -131,12 +131,37 @@ def check_url(url: str, allowed: set[str] | None = None) -> str:
     return host
 
 
-def _raw_get(url: str) -> tuple[int, dict, str]:
-    """One GET, no redirect followed: (status, lower-cased headers, text)."""
+MAX_PDF_BYTES = 20_000_000
+
+
+def _raw_get(url: str) -> tuple[int, dict, str | bytes]:
+    """One GET, no redirect followed: (status, lower-cased headers, text, or the raw bytes of a PDF)."""
     import httpx
 
     r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=False, headers={"User-Agent": "dalila-sources/0.1"})
-    return r.status_code, {k.lower(): v for k, v in r.headers.items()}, r.text
+    headers = {k.lower(): v for k, v in r.headers.items()}
+    return r.status_code, headers, r.content if _is_pdf(url, headers, r.content[:5]) else r.text
+
+
+def _is_pdf(url: str, headers: dict, head: bytes | str) -> bool:
+    return "pdf" in headers.get("content-type", "") or url.lower().split("?")[0].endswith(".pdf") or head[:5] in (b"%PDF-", "%PDF-")
+
+
+def pdf_text(body: bytes) -> str:
+    """The text of a PDF source (story 106), page by page. Scanned PDFs have no text: that is a failed read, never a guess."""
+    import io
+
+    from pypdf import PdfReader
+
+    if len(body) > MAX_PDF_BYTES:
+        raise ValueError("PDF trop lourd")
+    try:
+        text = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(body)).pages)
+    except Exception as e:  # pypdf raises many types on a broken file
+        raise ValueError(f"PDF illisible: {type(e).__name__}") from e
+    if not text.strip():
+        raise ValueError("PDF sans texte (scanné ?)")
+    return text
 
 
 def http_fetch(url: str, allowed: set[str] | None = None) -> str:
@@ -151,7 +176,7 @@ def http_fetch(url: str, allowed: set[str] | None = None) -> str:
             continue
         if status >= 400:
             raise OSError(f"HTTP {status}")
-        return text
+        return pdf_text(text) if isinstance(text, bytes) else text
     raise Refused("trop de redirections")
 
 

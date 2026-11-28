@@ -52,5 +52,6 @@ def zones_autorisant(activite, gouvernorat=None) -> dict:
         statut = lookup(zid, str(activite), [r for r in rows if str(r["zone_id"]) == zid])["data"]["statut"]
         zones.append({**dict(z), "zdr": bool(z["zdr"]), "statut": statut})
     zones.sort(key=lambda z: (z["statut"] != "autorisée", -z["lots_disponibles"]))
-    return {"data": {"activite": str(activite), "zones": zones, "contact": contact_afi()["data"]["contact"]},
+    # never the model's own activite in the result: the guards trust tool results
+    return {"data": {"zones": zones, "contact": contact_afi()["data"]["contact"]},
             "source": "cahiers des charges (règles de zone); dump: zones, lots"}

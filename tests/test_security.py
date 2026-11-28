@@ -103,3 +103,23 @@ def test_refresh_only_fetches_configured_hosts(conn, monkeypatch):
                                                                                      "www.apii.example", "www.apia.example", "trap.example")}))
     res = sources.refresh(conn)
     assert set(res.values()) == {"ok"} and len(seen) == 6
+
+
+def test_a_pdf_on_a_configured_host_is_read_as_text(monkeypatch):
+    from fpdf import FPDF
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("helvetica", size=12)
+    pdf.cell(text="Guichet unique pour les promoteurs.")
+    body = bytes(pdf.output())
+    monkeypatch.setattr(socket, "getaddrinfo", fake_dns({"tia.gov.tn": ["196.203.1.1"]}))
+    monkeypatch.setattr(sources, "_raw_get", lambda u: (200, {"content-type": "application/pdf"}, body))
+    assert "Guichet unique pour les promoteurs" in sources.clean(sources.http_fetch("https://tia.gov.tn/guide.pdf", ALLOWED))
+
+
+def test_a_broken_pdf_is_a_failed_read_not_a_crash(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", fake_dns({"tia.gov.tn": ["196.203.1.1"]}))
+    monkeypatch.setattr(sources, "_raw_get", lambda u: (200, {"content-type": "application/pdf"}, b"%PDF-1.4 garbage"))
+    with pytest.raises(ValueError):
+        sources.http_fetch("https://tia.gov.tn/guide.pdf", ALLOWED)

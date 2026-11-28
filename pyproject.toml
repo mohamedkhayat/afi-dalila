@@ -14,6 +14,7 @@ dependencies = [
   "owlready2>=0.46",  # Brain: HermiT consistency check
   "fpdf2>=2.8",        # Product: the project study PDF (LGPL-3.0)
   "uharfbuzz>=0.40",   # Product: Arabic text shaping in that PDF (Apache-2.0)
+  "pypdf>=5",          # Product: text of PDFs read from source URLs, story 106 (BSD-3-Clause)
 ]
 
 [project.optional-dependencies]
