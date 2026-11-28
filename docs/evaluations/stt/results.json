@@ -1,0 +1,115 @@
+{
+ "first_run": {
+  "clips": 60,
+  "current": {
+   "wer": 51.8,
+   "cer": 31.2,
+   "t_median": 3.68,
+   "t_p95": 9.31
+  },
+  "linto": {
+   "wer": 26.1,
+   "cer": 16.7,
+   "t_median": 0.59,
+   "t_p95": 1.38
+  },
+  "lid": {
+   "ar": 41,
+   "fr": 11,
+   "en": 2,
+   "nl": 1,
+   "pt": 1,
+   "ro": 1,
+   "he": 1,
+   "fa": 1,
+   "es": 1
+  },
+  "current_routed_to_derja": 43,
+  "TunSwitchCS": {
+   "current": {
+    "wer": 57.5,
+    "cer": 38.0,
+    "t_median": 3.84,
+    "t_p95": 13.35
+   },
+   "linto": {
+    "wer": 23.7,
+    "cer": 14.5,
+    "t_median": 0.69,
+    "t_p95": 1.33
+   }
+  },
+  "TunSwitchTO": {
+   "current": {
+    "wer": 41.2,
+    "cer": 18.7,
+    "t_median": 3.68,
+    "t_p95": 4.12
+   },
+   "linto": {
+    "wer": 30.5,
+    "cer": 20.8,
+    "t_median": 0.49,
+    "t_p95": 1.56
+   }
+  }
+ },
+ "routed": {
+  "tunisien (60)": {
+   "n": 60,
+   "wer": 26.2,
+   "cer": 16.8,
+   "t_median": 1.62,
+   "t_max": 2.76,
+   "lang_ok": 60
+  },
+  "TunSwitchCS": {
+   "n": 30,
+   "wer": 23.7,
+   "cer": 14.5,
+   "t_median": 1.68,
+   "t_max": 2.45,
+   "lang_ok": 30
+  },
+  "TunSwitchTO": {
+   "n": 30,
+   "wer": 31.0,
+   "cer": 20.9,
+   "t_median": 1.55,
+   "t_max": 2.76,
+   "lang_ok": 30
+  },
+  "fr (Piper)": {
+   "n": 3,
+   "wer": 14.8,
+   "cer": 16.2,
+   "t_median": 2.34,
+   "t_max": 2.36,
+   "lang_ok": 3
+  },
+  "en (Piper)": {
+   "n": 3,
+   "wer": 7.1,
+   "cer": 6.9,
+   "t_median": 2.25,
+   "t_max": 2.33,
+   "lang_ok": 3
+  },
+  "de (Piper)": {
+   "n": 2,
+   "wer": 0.0,
+   "cer": 0.0,
+   "t_median": 2.3,
+   "t_max": 2.3,
+   "lang_ok": 2
+  },
+  "tr (Piper)": {
+   "n": 2,
+   "wer": 0.0,
+   "cer": 0.0,
+   "t_median": 2.23,
+   "t_max": 2.23,
+   "lang_ok": 2
+  }
+ }
+}

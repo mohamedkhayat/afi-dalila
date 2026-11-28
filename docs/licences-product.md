@@ -6,7 +6,9 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 |---|---|---|---|
 | faster-whisper (SYSTRAN) | speech to text, runtime | MIT | free |
 | Whisper `small` (OpenAI), CTranslate2 int8 | language detection and transcription fr, en, de, tr | MIT | free |
-| `TheBiggyBang/whisper-small-tunisian-derja-ct2` | second pass for Arabic and Tunisian | **to confirm on its model card before the pitch** | free |
+| LinTO ASR Arabic-Tunisia 0.1 (`linagora/linto-asr-ar-tn-0.1`), Vosk/Kaldi | speech to text for derja, Arabic and derja mixed with French or English (replaces the derja Whisper, see docs/evaluations/stt.md) | Apache-2.0 | free |
+| vosk | runs LinTO on CPU | Apache-2.0 | free |
+| `linagora/linto-dataset-audio-ar-tn` (test splits) | evaluation only, never training | CC-BY-4.0 | free |
 | PyAV 13 | audio decoding for faster-whisper (pinned < 14: later versions break faster-whisper 1.2) | BSD-3-Clause | free |
 | Piper (rhasspy / OHF), piper-tts 1.8 | text to speech, runtime | GPL-3.0 since 1.3 (run as a separate library, unmodified) | free |
 | Piper voice fr: `fr_FR-siwis-medium` | French | dataset CC-BY 4.0 | free |

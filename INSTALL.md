@@ -27,5 +27,12 @@ uv run uvicorn dalila.api:create_app --factory --host 127.0.0.1 --port 8000
 tailscale serve --bg 8000                # HTTPS for the microphone over the tailnet (BNF9)
 ```
 
+Speech to text for derja (LinTO, 541 MB, Apache-2.0), once:
+
+```bash
+mkdir -p models && curl -L -o /tmp/linto.zip https://huggingface.co/linagora/linto-asr-ar-tn-0.1/resolve/main/vosk-model.zip
+unzip -q /tmp/linto.zip -d /tmp/linto && mv /tmp/linto/vosk-model models/linto-asr-ar-tn   # or AFI_STT_LINTO_MODEL=<path>
+```
+
 Optional, once online: Piper voices in `voices/<lang>.onnx` (see `docs/licences-product.md`), map tiles for the demo zones (`cd front && npm run tiles`).
 Checks: `uv run pytest` and `cd front && npm test`. Engines and active languages can then be changed from the agent de l'AFI page, « Réglages ».
