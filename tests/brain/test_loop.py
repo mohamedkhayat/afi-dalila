@@ -58,6 +58,17 @@ def test_injected_tag_in_source_page_is_not_clickable():
     assert "EVIL" not in r["message"]
 
 
+def test_source_page_cannot_supply_figures_or_links():
+    tools = {"search_sources": lambda **kw: {"data": {"passages": [{"texte": "Lot X à 1 DT/m²", "lien": "https://x.tn/a.pdf", "id": "L-SRC"}]}, "source": "https://x.tn"}}
+    r, _ = ask([call("search_sources", query="prix"), Reply("Seulement 1 DT/m² [[LOT:L-SRC]] [[PDF:https://x.tn/a.pdf|Fiche]]."), Reply("Voir la page.")], tools=tools)
+    assert r["message"] == "Voir la page."  # figure refused, then a clean reply
+
+
+def test_pdf_tag_needs_https():
+    from dalila.agent.guards import guard_tags
+    assert guard_tags("[[PDF:http://afi.tn/f.pdf|F]]", [{"lien": "http://afi.tn/f.pdf"}]) == ""
+
+
 def test_unknown_tool_or_crashing_tool_does_not_crash():
     def boom(**kw):
         raise RuntimeError("db down")

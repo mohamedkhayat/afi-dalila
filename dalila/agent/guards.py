@@ -93,7 +93,8 @@ def guard_tags(reply: str, results: list) -> str:
         if kind in ("ZONE", "LOT"):
             return m.group(0) if arg.strip() in ids else ""
         if kind == "PDF":
-            return m.group(0) if arg.split("|")[0].strip() in ids else ""
+            url = arg.split("|")[0].strip()
+            return m.group(0) if url.startswith("https://") and url in ids else ""
         return m.group(0)
 
     return TAG.sub(keep, reply)

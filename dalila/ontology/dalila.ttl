@@ -1,0 +1,1002 @@
+@prefix afi: <http://afi.tn/dalila#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+afi:Dalila a owl:Ontology .
+
+afi:aBesoinDe a owl:ObjectProperty ;
+    rdfs:domain afi:Secteur ;
+    rdfs:range afi:Commodite .
+
+afi:acquisition a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "شراء قطعة"@aeb,
+        "nechri lot"@aeb-Latn,
+        "اقتناء قطعة أرض"@ar,
+        "Erwerb eines Grundstücks"@de,
+        "lot acquisition"@en,
+        "acquisition d'un lot"@fr,
+        "parsel satın alma"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "نشري لوط"@aeb,
+        "chraa lot"@aeb-Latn,
+        "buy a lot"@en,
+        "acheter un lot"@fr .
+
+afi:acte_precision a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "acte de précision"@aeb-Latn,
+        "عقد توضيحي"@ar,
+        "Klarstellungsurkunde"@de,
+        "clarification deed"@en,
+        "acte de précision"@fr,
+        "açıklama senedi"@tr ;
+    afi:adresseA afi:afi .
+
+afi:adresseA a owl:ObjectProperty ;
+    rdfs:domain afi:Service ;
+    rdfs:range afi:Organisme .
+
+afi:aide_zdr a afi:Incitation,
+        owl:NamedIndividual ;
+    rdfs:label "ZDR"@aeb-Latn,
+        "مناطق التنمية الجهوية"@ar,
+        "Regionalentwicklungszone"@de,
+        "regional development zone aid"@en,
+        "aide ZDR"@fr,
+        "bölgesel kalkınma bölgesi"@tr ;
+    afi:concerne afi:apii ;
+    skos:altLabel "ZDR"@de,
+        "ZDR"@en,
+        "ZDR"@fr,
+        "zone de développement régional"@fr,
+        "ZDR"@tr .
+
+afi:aliments_animaux a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الأعلاف"@aeb,
+        "الأعلاف"@ar,
+        "Animal feed"@en,
+        "Aliments pour animaux"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apia .
+
+afi:ariana a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "أريانة"@aeb,
+        "ariana"@aeb-Latn,
+        "أريانة"@ar,
+        "Ariana"@de,
+        "Ariana"@en,
+        "Ariana"@fr,
+        "Ariana"@tr .
+
+afi:auto a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "مكونات السيارات"@aeb,
+        "مكونات السيارات"@ar,
+        "Automotive components"@en,
+        "Composants automobiles"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:autorisation_vente a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "autorisation de vente"@aeb-Latn,
+        "رخصة بيع"@ar,
+        "Verkaufsgenehmigung"@de,
+        "sale authorisation"@en,
+        "autorisation de vente"@fr,
+        "satış izni"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "trakhis bay3"@aeb-Latn .
+
+afi:beja a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "باجة"@aeb,
+        "béja"@aeb-Latn,
+        "باجة"@ar,
+        "Béja"@de,
+        "Béja"@en,
+        "Béja"@fr,
+        "Béja"@tr .
+
+afi:ben_arous a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "بن عروس"@aeb,
+        "ben arous"@aeb-Latn,
+        "بن عروس"@ar,
+        "Ben Arous"@de,
+        "Ben Arous"@en,
+        "Ben Arous"@fr,
+        "Ben Arous"@tr .
+
+afi:bizerte a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "بنزرت"@aeb,
+        "bizerte"@aeb-Latn,
+        "بنزرت"@ar,
+        "Bizerte"@de,
+        "Bizerte"@en,
+        "Bizerte"@fr,
+        "Bizerte"@tr .
+
+afi:bois a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الخشب والأثاث"@aeb,
+        "الخشب والأثاث"@ar,
+        "Wood and furniture"@en,
+        "Bois et ameublement"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apii .
+
+afi:cereales_confiserie a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الحبوب والحلويات والقهوة والتوابل"@aeb,
+        "الحبوب والحلويات والقهوة والتوابل"@ar,
+        "Cereals, biscuits, confectionery, coffee and spices"@en,
+        "Céréales, biscuiterie, confiserie, café et épices"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apii .
+
+afi:chimie a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الكيمياء"@aeb,
+        "الكيمياء"@ar,
+        "Chemicals: detergents, paints, fertilisers"@en,
+        "Chimie : détergents, peintures, engrais"@fr ;
+    afi:aBesoinDe afi:assainissement,
+        afi:gaz,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:concerne a owl:ObjectProperty ;
+    rdfs:domain afi:Incitation ;
+    rdfs:range afi:Organisme .
+
+afi:contrat_vente a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "contrat"@aeb-Latn,
+        "عقد بيع"@ar,
+        "Kaufvertrag"@de,
+        "sale contract"@en,
+        "contrat de vente"@fr,
+        "satış sözleşmesi"@tr .
+
+afi:copie_conforme a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "copie conforme"@aeb-Latn,
+        "نسخة مطابقة للأصل"@ar,
+        "beglaubigte Kopie"@de,
+        "certified copy"@en,
+        "copie conforme"@fr,
+        "onaylı suret"@tr ;
+    afi:adresseA afi:afi .
+
+afi:cuir a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الجلود والأحذية"@aeb,
+        "الجلود والأحذية"@ar,
+        "Leather and footwear"@en,
+        "Cuir et chaussures"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:dattes a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "تكييف وتصدير التمور"@aeb,
+        "تكييف وتصدير التمور"@ar,
+        "Dates: packing and export"@en,
+        "Dattes : conditionnement et export"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:port ;
+    afi:releveDe afi:apia .
+
+afi:electrique a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الكهرباء والإلكترونيك والأجهزة المنزلية"@aeb,
+        "الكهرباء والإلكترونيك والأجهزة المنزلية"@ar,
+        "Electrical, electronics and appliances"@en,
+        "Électrique, électronique et électroménager"@fr ;
+    afi:aBesoinDe afi:aeroport,
+        afi:fibre ;
+    afi:releveDe afi:apii .
+
+afi:enchere a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "مزاد"@aeb,
+        "mazad"@aeb-Latn,
+        "بيع بالمزاد العلني"@ar,
+        "Versteigerung"@de,
+        "auction"@en,
+        "vente aux enchères"@fr,
+        "açık artırma"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "enchère"@aeb-Latn,
+        "مزاد"@ar,
+        "enchère"@fr .
+
+afi:energie a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الطاقة والغاز"@aeb,
+        "الطاقة والغاز"@ar,
+        "Energy and gas"@en,
+        "Énergie et gaz"@fr ;
+    afi:aBesoinDe afi:gaz ;
+    afi:releveDe afi:apii .
+
+afi:estDans a owl:ObjectProperty ;
+    rdfs:domain afi:Lieu ;
+    rdfs:range afi:Lieu .
+
+afi:fipa a afi:Organisme,
+        owl:NamedIndividual ;
+    rdfs:label "FIPA"@aeb-Latn,
+        "وكالة النهوض بالاستثمار الخارجي"@ar,
+        "FIPA"@de,
+        "FIPA"@en,
+        "FIPA"@fr,
+        "FIPA"@tr ;
+    skos:altLabel "Foreign Investment Promotion Agency"@en,
+        "Agence de Promotion de l'Investissement Extérieur"@fr .
+
+afi:froid_stockage a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الخزن والتبريد والتوزيع"@aeb,
+        "الخزن والتبريد والتوزيع"@ar,
+        "Storage, cold chain and distribution"@en,
+        "Stockage, froid et distribution"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:gaz ;
+    afi:releveDe afi:apii .
+
+afi:fruits_legumes a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الخضر والغلال والمصبرات"@aeb,
+        "الخضر والغلال والمصبرات"@ar,
+        "Fruit, vegetables and preserves"@en,
+        "Fruits, légumes et conserves"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apia .
+
+afi:gabes a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "قابس"@aeb,
+        "gabès"@aeb-Latn,
+        "قابس"@ar,
+        "Gabès"@de,
+        "Gabès"@en,
+        "Gabès"@fr,
+        "Gabès"@tr .
+
+afi:gafsa a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "قفصة"@aeb,
+        "gafsa"@aeb-Latn,
+        "قفصة"@ar,
+        "Gafsa"@de,
+        "Gafsa"@en,
+        "Gafsa"@fr,
+        "Gafsa"@tr .
+
+afi:hypotheque a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "رهن"@aeb,
+        "rahn"@aeb-Latn,
+        "شهادة في ترسيم رهن"@ar,
+        "Hypothekenbescheinigung"@de,
+        "mortgage registration certificate"@en,
+        "attestation d'insertion d'hypothèque"@fr,
+        "ipotek belgesi"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "شهادة رهن"@aeb,
+        "credit bancaire"@aeb-Latn,
+        "hypothèque"@aeb-Latn,
+        "Hypothek"@de,
+        "mortgage"@en,
+        "hypothèque"@fr,
+        "ipotek"@tr .
+
+afi:jendouba a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "جندوبة"@aeb,
+        "jendouba"@aeb-Latn,
+        "جندوبة"@ar,
+        "Jendouba"@de,
+        "Jendouba"@en,
+        "Jendouba"@fr,
+        "Jendouba"@tr .
+
+afi:kairouan a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "القيروان"@aeb,
+        "kairouan"@aeb-Latn,
+        "القيروان"@ar,
+        "Kairouan"@de,
+        "Kairouan"@en,
+        "Kairouan"@fr,
+        "Kairouan"@tr .
+
+afi:kasserine a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "القصرين"@aeb,
+        "kasserine"@aeb-Latn,
+        "القصرين"@ar,
+        "Kasserine"@de,
+        "Kasserine"@en,
+        "Kasserine"@fr,
+        "Kasserine"@tr .
+
+afi:kebili a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "قبلي"@aeb,
+        "kébili"@aeb-Latn,
+        "قبلي"@ar,
+        "Kébili"@de,
+        "Kébili"@en,
+        "Kébili"@fr,
+        "Kébili"@tr .
+
+afi:kef a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "الكاف"@aeb,
+        "le kef"@aeb-Latn,
+        "الكاف"@ar,
+        "Le Kef"@de,
+        "Le Kef"@en,
+        "Le Kef"@fr,
+        "Le Kef"@tr .
+
+afi:korba a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "قربة"@aeb,
+        "korba"@aeb-Latn,
+        "قربة"@ar,
+        "Korba"@de,
+        "Korba"@en,
+        "Korba"@fr,
+        "Korba"@tr ;
+    afi:estDans afi:nabeul .
+
+afi:lait a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الحليب والأجبان"@aeb,
+        "الحليب والأجبان"@ar,
+        "Milk and cheese"@en,
+        "Lait et fromages"@fr ;
+    afi:aBesoinDe afi:assainissement,
+        afi:autoroute ;
+    afi:releveDe afi:apia .
+
+afi:lettre_affectation a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "lettre d'affectation"@aeb-Latn,
+        "رسالة إسناد"@ar,
+        "Zuteilungsschreiben"@de,
+        "allocation letter"@en,
+        "lettre d'affectation"@fr,
+        "tahsis mektubu"@tr .
+
+afi:lot_disponible a afi:Lot,
+        owl:NamedIndividual ;
+    rdfs:label "lot disponible"@aeb-Latn,
+        "قطعة متاحة"@ar,
+        "verfügbares Grundstück"@de,
+        "available lot"@en,
+        "lot disponible"@fr,
+        "mevcut arsa"@tr .
+
+afi:lot_encheres a afi:Lot,
+        owl:NamedIndividual ;
+    rdfs:label "lot mazad"@aeb-Latn,
+        "قطعة بالمزاد"@ar,
+        "Auktionsgrundstück"@de,
+        "auction lot"@en,
+        "lot aux enchères"@fr,
+        "açık artırma parseli"@tr .
+
+afi:lot_generique a afi:Lot,
+        owl:NamedIndividual ;
+    rdfs:label "أرض"@aeb,
+        "9at3a"@aeb-Latn,
+        "قطعة أرض"@ar,
+        "Grundstück"@de,
+        "lot"@en,
+        "lot"@fr,
+        "arsa"@tr ;
+    skos:altLabel "قطعة"@aeb,
+        "لوط"@aeb,
+        "ard"@aeb-Latn,
+        "lot"@aeb-Latn,
+        "terrain"@aeb-Latn,
+        "أرض"@ar,
+        "قطعة"@ar,
+        "Parzelle"@de,
+        "land"@en,
+        "parcel"@en,
+        "plot"@en,
+        "parcelle"@fr,
+        "terrain"@fr,
+        "parsel"@tr .
+
+afi:mahdia a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "المهدية"@aeb,
+        "mahdia"@aeb-Latn,
+        "المهدية"@ar,
+        "Mahdia"@de,
+        "Mahdia"@en,
+        "Mahdia"@fr,
+        "Mahdia"@tr .
+
+afi:mainlevee a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "main levée"@aeb-Latn,
+        "رفع اليد"@ar,
+        "Löschungsbewilligung"@de,
+        "mortgage release"@en,
+        "mainlevée"@fr,
+        "ipotek fekki"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "raf3 el yed"@aeb-Latn,
+        "lien release"@en .
+
+afi:manouba a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "منوبة"@aeb,
+        "manouba"@aeb-Latn,
+        "منوبة"@ar,
+        "Manouba"@de,
+        "Manouba"@en,
+        "Manouba"@fr,
+        "Manouba"@tr .
+
+afi:marbre_ceramique a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الرخام والحجارة والخزف"@aeb,
+        "الرخام والحجارة والخزف"@ar,
+        "Marble, stone and ceramics"@en,
+        "Marbre, pierre et céramique"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:materiaux a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "مواد البناء"@aeb,
+        "مواد البناء"@ar,
+        "Building materials: concrete, cement"@en,
+        "Matériaux de construction : béton, ciment"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:gare ;
+    afi:releveDe afi:apii .
+
+afi:mecanique a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الميكانيك والمعدات الصناعية"@aeb,
+        "الميكانيك والمعدات الصناعية"@ar,
+        "Mechanics and industrial equipment"@en,
+        "Mécanique et équipements industriels"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:gaz ;
+    afi:releveDe afi:apii .
+
+afi:medenine a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "مدنين"@aeb,
+        "médenine"@aeb-Latn,
+        "مدنين"@ar,
+        "Médenine"@de,
+        "Médenine"@en,
+        "Médenine"@fr,
+        "Médenine"@tr .
+
+afi:metallurgie a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "المعادن والهياكل المعدنية"@aeb,
+        "المعادن والهياكل المعدنية"@ar,
+        "Metallurgy and metal structures"@en,
+        "Métallurgie et constructions métalliques"@fr ;
+    afi:aBesoinDe afi:gaz,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:monastir a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "المنستير"@aeb,
+        "monastir"@aeb-Latn,
+        "المنستير"@ar,
+        "Monastir"@de,
+        "Monastir"@en,
+        "Monastir"@fr,
+        "Monastir"@tr .
+
+afi:papier a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الورق والكرتون والطباعة"@aeb,
+        "الورق والكرتون والطباعة"@ar,
+        "Paper, cardboard, packaging and printing"@en,
+        "Papier, carton, emballage et impression"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apii .
+
+afi:pharma_medical a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الأدوية والمستلزمات الطبية والتجميل"@aeb,
+        "الأدوية والمستلزمات الطبية والتجميل"@ar,
+        "Pharmaceuticals, medical devices and cosmetics"@en,
+        "Pharmacie, dispositifs médicaux et cosmétiques"@fr ;
+    afi:aBesoinDe afi:aeroport,
+        afi:fibre ;
+    afi:releveDe afi:apii .
+
+afi:piquetage a afi:Demarche,
+        owl:NamedIndividual ;
+    rdfs:label "piquetage"@aeb-Latn,
+        "تحديد الحدود"@ar,
+        "Absteckung"@de,
+        "staking out"@en,
+        "piquetage"@fr,
+        "aplikasyon"@tr .
+
+afi:plasturgie a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "البلاستيك والمطاط"@aeb,
+        "البلاستيك والمطاط"@ar,
+        "Plastics and rubber"@en,
+        "Plasturgie et caoutchouc"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:gaz ;
+    afi:releveDe afi:apii .
+
+afi:pourSecteur a owl:ObjectProperty ;
+    rdfs:domain afi:Projet ;
+    rdfs:range afi:Secteur .
+
+afi:projet_abattoir a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "abattoir"@aeb-Latn,
+        "مذبح"@ar,
+        "Schlachthof"@de,
+        "slaughterhouse"@en,
+        "abattoir"@fr,
+        "mezbaha"@tr ;
+    afi:pourSecteur afi:viandes ;
+    skos:altLabel "djej"@aeb-Latn,
+        "mad'ba7"@aeb-Latn,
+        "مسلخ"@ar,
+        "poultry"@en,
+        "volaille"@fr .
+
+afi:projet_couture a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "khyata"@aeb-Latn,
+        "مصنع نسيج"@ar,
+        "Textilfabrik"@de,
+        "textile factory"@en,
+        "usine de textile"@fr,
+        "tekstil fabrikası"@tr ;
+    afi:pourSecteur afi:textile ;
+    skos:altLabel "confection"@aeb-Latn,
+        "couture"@aeb-Latn,
+        "خياطة"@ar,
+        "garment factory"@en,
+        "confection"@fr,
+        "couture"@fr .
+
+afi:projet_crevettes a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "jmbri"@aeb-Latn,
+        "جمبري"@ar,
+        "Garnelen"@de,
+        "shrimp"@en,
+        "crevettes"@fr,
+        "karides"@tr ;
+    afi:pourSecteur afi:mer ;
+    skos:altLabel "crevettes"@aeb-Latn,
+        "تربية الأحياء المائية"@ar,
+        "aquaculture"@en,
+        "aquaculture"@fr .
+
+afi:projet_huilerie a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "معصرة زيت"@aeb,
+        "ma3sra"@aeb-Latn,
+        "معصرة زيت"@ar,
+        "Ölmühle"@de,
+        "oil mill"@en,
+        "huilerie"@fr,
+        "zeytinyağı fabrikası"@tr ;
+    afi:pourSecteur afi:huiles ;
+    skos:altLabel "معصرة"@aeb,
+        "ma3sret zit"@aeb-Latn,
+        "zit zitoun"@aeb-Latn,
+        "معصرة"@ar,
+        "olive oil mill"@en,
+        "huile d'olive"@fr,
+        "huileries"@fr,
+        "moulin à huile"@fr .
+
+afi:projet_recyclage a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "raskala"@aeb-Latn,
+        "رسكلة"@ar,
+        "Recycling"@de,
+        "recycling"@en,
+        "recyclage"@fr,
+        "geri dönüşüm"@tr ;
+    afi:pourSecteur afi:recyclage ;
+    skos:altLabel "recyclage"@aeb-Latn,
+        "تدوير"@ar,
+        "traitement des déchets"@fr .
+
+afi:projet_sardine a afi:Projet,
+        owl:NamedIndividual ;
+    rdfs:label "سردين"@aeb,
+        "sardine"@aeb-Latn,
+        "سردين"@ar,
+        "Sardine"@de,
+        "sardine"@en,
+        "sardine"@fr,
+        "sardalya"@tr ;
+    afi:pourSecteur afi:mer ;
+    skos:altLabel "7out"@aeb-Latn,
+        "sardin"@aeb-Latn,
+        "fish cannery"@en,
+        "conserverie de poisson"@fr .
+
+afi:releveDe a owl:ObjectProperty ;
+    rdfs:domain afi:Secteur ;
+    rdfs:range afi:Organisme .
+
+afi:services a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الخدمات"@aeb,
+        "الخدمات"@ar,
+        "Business services and life centres"@en,
+        "Services aux entreprises et centres de vie"@fr ;
+    afi:aBesoinDe afi:fibre ;
+    afi:releveDe afi:apii .
+
+afi:sfax a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "صفاقس"@aeb,
+        "sfax"@aeb-Latn,
+        "صفاقس"@ar,
+        "Sfax"@de,
+        "Sfax"@en,
+        "Sfax"@fr,
+        "Sfax"@tr .
+
+afi:sidi_bouzid a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "سيدي بوزيد"@aeb,
+        "sidi bouzid"@aeb-Latn,
+        "سيدي بوزيد"@ar,
+        "Sidi Bouzid"@de,
+        "Sidi Bouzid"@en,
+        "Sidi Bouzid"@fr,
+        "Sidi Bouzid"@tr .
+
+afi:siliana a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "سليانة"@aeb,
+        "siliana"@aeb-Latn,
+        "سليانة"@ar,
+        "Siliana"@de,
+        "Siliana"@en,
+        "Siliana"@fr,
+        "Siliana"@tr .
+
+afi:situation_fonciere a afi:Service,
+        owl:NamedIndividual ;
+    rdfs:label "attestation situation fonciere"@aeb-Latn,
+        "شهادة في الوضعية العقارية"@ar,
+        "Bescheinigung über den Grundstücksstatus"@de,
+        "land status certificate"@en,
+        "attestation de situation foncière"@fr,
+        "arazi durumu belgesi"@tr ;
+    afi:adresseA afi:afi ;
+    skos:altLabel "situation foncière"@fr .
+
+afi:sousse a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "سوسة"@aeb,
+        "sousse"@aeb-Latn,
+        "سوسة"@ar,
+        "Sousse"@de,
+        "Sousse"@en,
+        "Sousse"@fr,
+        "Sousse"@tr .
+
+afi:tataouine a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "تطاوين"@aeb,
+        "tataouine"@aeb-Latn,
+        "تطاوين"@ar,
+        "Tataouine"@de,
+        "Tataouine"@en,
+        "Tataouine"@fr,
+        "Tataouine"@tr .
+
+afi:tia a afi:Organisme,
+        owl:NamedIndividual ;
+    rdfs:label "TIA"@aeb-Latn,
+        "الهيئة التونسية للاستثمار"@ar,
+        "TIA"@de,
+        "TIA"@en,
+        "TIA"@fr,
+        "TIA"@tr ;
+    skos:altLabel "Tunisia Investment Authority"@en,
+        "Instance Tunisienne de l'Investissement"@fr .
+
+afi:tozeur a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "توزر"@aeb,
+        "tozeur"@aeb-Latn,
+        "توزر"@ar,
+        "Tozeur"@de,
+        "Tozeur"@en,
+        "Tozeur"@fr,
+        "Tozeur"@tr .
+
+afi:tunis a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "تونس"@aeb,
+        "tunis"@aeb-Latn,
+        "تونس"@ar,
+        "Tunis"@de,
+        "Tunis"@en,
+        "Tunis"@fr,
+        "Tunis"@tr .
+
+afi:zaghouan a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "زغوان"@aeb,
+        "zaghouan"@aeb-Latn,
+        "زغوان"@ar,
+        "Zaghouan"@de,
+        "Zaghouan"@en,
+        "Zaghouan"@fr,
+        "Zaghouan"@tr .
+
+afi:gare a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "محطة قطار"@aeb,
+        "gare"@aeb-Latn,
+        "محطة قطار"@ar,
+        "Bahnhof"@de,
+        "railway station"@en,
+        "gare"@fr,
+        "tren istasyonu"@tr ;
+    skos:altLabel "قار"@aeb,
+        "mo7atet train"@aeb-Latn,
+        "train station"@en .
+
+afi:huiles a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "زيت الزيتون والزيوت النباتية"@aeb,
+        "زيت الزيتون والزيوت النباتية"@ar,
+        "Olive oil and vegetable oils"@en,
+        "Huile d'olive et huiles végétales"@fr ;
+    afi:aBesoinDe afi:assainissement,
+        afi:port ;
+    afi:releveDe afi:apia .
+
+afi:nabeul a afi:Lieu,
+        owl:NamedIndividual ;
+    rdfs:label "نابل"@aeb,
+        "nabeul"@aeb-Latn,
+        "نابل"@ar,
+        "Nabeul"@de,
+        "Nabeul"@en,
+        "Nabeul"@fr,
+        "Nabeul"@tr .
+
+afi:recyclage a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "الرسكلة ومعالجة النفايات"@aeb,
+        "الرسكلة ومعالجة النفايات"@ar,
+        "Recycling and waste treatment"@en,
+        "Recyclage et traitement des déchets"@fr ;
+    afi:aBesoinDe afi:autoroute ;
+    afi:releveDe afi:apii .
+
+afi:textile a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "النسيج والملابس"@aeb,
+        "النسيج والملابس"@ar,
+        "Textile and clothing"@en,
+        "Textile et habillement"@fr ;
+    afi:aBesoinDe afi:autoroute,
+        afi:port ;
+    afi:releveDe afi:apii .
+
+afi:viandes a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "اللحوم والدواجن"@aeb,
+        "اللحوم والدواجن"@ar,
+        "Meat and poultry"@en,
+        "Viandes et volailles"@fr ;
+    afi:aBesoinDe afi:assainissement,
+        afi:gaz ;
+    afi:releveDe afi:apia .
+
+afi:aeroport a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "مطار"@aeb,
+        "aeroport"@aeb-Latn,
+        "مطار"@ar,
+        "Flughafen"@de,
+        "airport"@en,
+        "aéroport"@fr,
+        "havalimanı"@tr ;
+    skos:altLabel "matar"@aeb-Latn .
+
+afi:mer a afi:Secteur,
+        owl:NamedIndividual ;
+    rdfs:label "منتوجات البحر"@aeb,
+        "منتوجات البحر"@ar,
+        "Seafood and fishing"@en,
+        "Produits de la mer"@fr ;
+    afi:aBesoinDe afi:assainissement,
+        afi:port ;
+    afi:releveDe afi:apia .
+
+afi:fibre a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "ألياف بصرية"@aeb,
+        "fibre"@aeb-Latn,
+        "ألياف بصرية"@ar,
+        "Glasfaser"@de,
+        "fibre optic"@en,
+        "fibre optique"@fr,
+        "fiber optik"@tr ;
+    skos:altLabel "فيبر"@aeb,
+        "fibre optique"@aeb-Latn,
+        "fiber"@en,
+        "fibre"@fr .
+
+afi:Lot a owl:Class ;
+    owl:disjointWith afi:Commodite,
+        afi:Demarche,
+        afi:Incitation,
+        afi:Organisme,
+        afi:Projet,
+        afi:Secteur,
+        afi:Service .
+
+afi:assainissement a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "تطهير"@aeb,
+        "assainissement"@aeb-Latn,
+        "تطهير"@ar,
+        "Abwasser"@de,
+        "sanitation"@en,
+        "assainissement"@fr,
+        "kanalizasyon"@tr ;
+    skos:altLabel "صرف صحي"@aeb,
+        "tat'hir"@aeb-Latn,
+        "Kanalisation"@de,
+        "sewage"@en .
+
+afi:Demarche a owl:Class ;
+    owl:disjointWith afi:Incitation,
+        afi:Organisme,
+        afi:Projet,
+        afi:Service .
+
+afi:Incitation a owl:Class ;
+    owl:disjointWith afi:Organisme,
+        afi:Projet,
+        afi:Service .
+
+afi:apia a afi:Organisme,
+        owl:NamedIndividual ;
+    rdfs:label "APIA"@aeb-Latn,
+        "وكالة النهوض بالاستثمارات الفلاحية"@ar,
+        "APIA"@de,
+        "APIA"@en,
+        "APIA"@fr,
+        "APIA"@tr ;
+    skos:altLabel "Agricultural Investment Promotion Agency"@en,
+        "Agence de Promotion des Investissements Agricoles"@fr .
+
+afi:gaz a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "غاز"@aeb,
+        "gaz"@aeb-Latn,
+        "غاز"@ar,
+        "Erdgas"@de,
+        "gas"@en,
+        "gaz"@fr,
+        "doğalgaz"@tr ;
+    skos:altLabel "Gas"@de,
+        "natural gas"@en,
+        "gaz naturel"@fr .
+
+afi:afi a afi:Organisme,
+        owl:NamedIndividual ;
+    rdfs:label "AFI"@aeb-Latn,
+        "الوكالة العقارية الصناعية"@ar,
+        "AFI"@de,
+        "AFI"@en,
+        "AFI"@fr,
+        "AFI"@tr ;
+    skos:altLabel "Industrial Land Agency"@en,
+        "Agence Foncière Industrielle"@fr .
+
+afi:port a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "ميناء"@aeb,
+        "port"@aeb-Latn,
+        "ميناء"@ar,
+        "Hafen"@de,
+        "port"@en,
+        "port"@fr,
+        "liman"@tr ;
+    skos:altLabel "بور"@aeb,
+        "mina"@aeb-Latn,
+        "harbour"@en .
+
+afi:Commodite a owl:Class ;
+    owl:disjointWith afi:Demarche,
+        afi:Incitation,
+        afi:Organisme,
+        afi:Projet,
+        afi:Service .
+
+afi:Organisme a owl:Class ;
+    owl:disjointWith afi:Projet,
+        afi:Service .
+
+afi:Projet a owl:Class ;
+    owl:disjointWith afi:Service .
+
+afi:autoroute a afi:Commodite,
+        owl:NamedIndividual ;
+    rdfs:label "طريق سيارة"@aeb,
+        "otoroute"@aeb-Latn,
+        "طريق سيارة"@ar,
+        "Autobahn"@de,
+        "motorway"@en,
+        "autoroute"@fr,
+        "otoyol"@tr ;
+    skos:altLabel "أوتوروت"@aeb,
+        "autoroute"@aeb-Latn,
+        "highway"@en .
+
+afi:Service a owl:Class .
+
+afi:apii a afi:Organisme,
+        owl:NamedIndividual ;
+    rdfs:label "APII"@aeb-Latn,
+        "وكالة النهوض بالصناعة والتجديد"@ar,
+        "APII"@de,
+        "APII"@en,
+        "APII"@fr,
+        "APII"@tr ;
+    skos:altLabel "Industry and Innovation Promotion Agency"@en,
+        "Agence de Promotion de l'Industrie et de l'Innovation"@fr .
+
+afi:Lieu a owl:Class ;
+    owl:disjointWith afi:Commodite,
+        afi:Demarche,
+        afi:Incitation,
+        afi:Lot,
+        afi:Organisme,
+        afi:Projet,
+        afi:Secteur,
+        afi:Service .
+
+afi:Secteur a owl:Class ;
+    owl:disjointWith afi:Commodite,
+        afi:Demarche,
+        afi:Incitation,
+        afi:Organisme,
+        afi:Projet,
+        afi:Service .
+

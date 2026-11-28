@@ -12,6 +12,7 @@ from dalila.agent.lang import detect
 from dalila.agent.toolspecs import TOOL_SPECS
 
 MAX_STEPS = 6
+UNTRUSTED = {"search_sources"}
 Tools = dict[str, Callable[..., dict]]
 TOOL_NAMES = [s["function"]["name"] for s in TOOL_SPECS]
 
@@ -77,7 +78,8 @@ def run(message: str, history: list[dict] | None, lang: str | None, contexte: di
                 for tc in r.tool_calls]})
             for tc in r.tool_calls:
                 res = _call(tools, tc["name"], tc["arguments"])
-                results.append(res)
+                if tc["name"] not in UNTRUSTED:  # a partner page never supplies a figure, an id or a link the guards accept
+                    results.append(res)
                 used.append({"name": tc["name"], "arguments": tc["arguments"], "source": res.get("source", "")})
                 msgs.append({"role": "tool", "tool_call_id": tc["id"], "content": _wrap(tc["name"], res)})
             continue
