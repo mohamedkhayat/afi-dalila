@@ -11,13 +11,13 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, Header, Request, UploadFile
+from fastapi import APIRouter, File, Form, Header, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
-from ..voice import VoiceUnavailable, engine, speakable, text_lang, voice_lang
+from ..voice import VoiceUnavailable, calibrate, engine, speakable, text_lang, voice_lang
 
 router = APIRouter(prefix="/voix")
 log = logging.getLogger("dalila.voice")
@@ -54,8 +54,61 @@ def state():
     return {"consentement": "à demander une fois par session", "audio_conserve": False, "budget_stt_s": STT_BUDGET_S}
 
 
+# Voice calibration: one known sentence per language the visitor will speak; the thresholds stay with the session (never the audio).
+CAL_PHRASES = {"tn": "نحب أرض باش نحل مصنع قريب من سوسة.", "fr": "Je cherche un terrain industriel près de Sfax.",
+               "ar": "أبحث عن قطعة أرض صناعية في ولاية نابل.", "en": "I am looking for industrial land near Monastir.",
+               "de": "Ich suche ein Industriegrundstück in der Nähe von Sousse.", "tr": "Nabeul yakınında sanayi arsası arıyorum."}
+
+
+def _calibrations(request: Request) -> dict:
+    if not hasattr(request.app.state, "voice_cal"):
+        request.app.state.voice_cal = {}
+    return request.app.state.voice_cal
+
+
+@router.get("/calibrer")
+def calibration_status(request: Request, response: Response) -> dict:
+    from .chatbot import _session
+    samples = _calibrations(request).get(_session(request, response), {})
+    return {"phrases": CAL_PHRASES, "langues": sorted(samples), "seuils": calibrate(list(samples.values()))}
+
+
+@router.post("/calibrer")
+async def calibrate_voice(request: Request, response: Response, audio: UploadFile = File(...), lang: str = Form(...),
+                          x_voice_consent: str | None = Header(default=None)):
+    if x_voice_consent != "1":
+        return JSONResponse(status_code=403, content={"erreur": "consentement_requis", "message": "Le consentement du visiteur est requis avant d'ouvrir le micro."})
+    if lang not in CAL_PHRASES:
+        return JSONResponse(status_code=422, content={"erreur": "langue_inconnue"})
+    data = await audio.read(MAX_AUDIO_BYTES + 1)
+    if not data or len(data) > MAX_AUDIO_BYTES:
+        return JSONResponse(status_code=422, content={"erreur": "audio_invalide", "message": "Audio vide ou trop long."})
+    eng = request.app.state.stt or engine("stt")
+    if not hasattr(eng, "features"):
+        return _down("this speech engine cannot be calibrated")
+    try:
+        f = await run_in_threadpool(eng.features, data, lang)
+    except VoiceUnavailable as e:
+        return _down(str(e))
+    from .chatbot import _session
+    cals = _calibrations(request)
+    samples = cals.setdefault(_session(request, response), {})
+    samples[lang] = {k: f[k] for k in ("lang", "p", "lp", "linto_conf", "war_lp")}  # numbers only: the words and the audio are not kept
+    while len(cals) > 500:
+        cals.pop(next(iter(cals)))
+    return {"reconnu": f.get("texte", ""), "langues": sorted(samples), "seuils": calibrate(list(samples.values()))}
+
+
+@router.delete("/calibrer")
+def reset_calibration(request: Request, response: Response) -> dict:
+    from .chatbot import _session
+    _calibrations(request).pop(_session(request, response), None)
+    return {"ok": True}
+
+
 @router.post("/stt")
-async def stt(request: Request, audio: UploadFile = File(...), lang: str | None = Form(default=None), x_voice_consent: str | None = Header(default=None)):
+async def stt(request: Request, response: Response, audio: UploadFile = File(...), lang: str | None = Form(default=None),
+              x_voice_consent: str | None = Header(default=None)):
     if x_voice_consent != "1":
         return JSONResponse(status_code=403, content={"erreur": "consentement_requis", "message": "Le consentement du visiteur est requis avant d'ouvrir le micro."})
     data = await audio.read(MAX_AUDIO_BYTES + 1)
@@ -63,7 +116,10 @@ async def stt(request: Request, audio: UploadFile = File(...), lang: str | None 
         return JSONResponse(status_code=422, content={"erreur": "audio_invalide", "message": "Audio vide ou trop long."})
     t0 = time.perf_counter()
     try:
-        tr = await run_in_threadpool((request.app.state.stt or engine("stt")).transcribe, data, lang)
+        from .chatbot import _session
+        cal = calibrate(list(_calibrations(request).get(_session(request, response), {}).values()))
+        eng = request.app.state.stt or engine("stt")
+        tr = await (run_in_threadpool(eng.transcribe, data, lang, cal=cal) if cal else run_in_threadpool(eng.transcribe, data, lang))
     except VoiceUnavailable as e:
         return _down(str(e))
     took = round(time.perf_counter() - t0, 2)

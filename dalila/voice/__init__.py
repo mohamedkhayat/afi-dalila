@@ -191,6 +191,34 @@ LATIN_SURE = 0.8       # a Latin language at least this likely, and Whisper's ow
 LATIN_LP = -0.7        # French 0.94-0.99 at -0.2..-0.5; derja mixed with French at -0.84..-1.0; docs/evaluations/stt.md « Real voices »)
 MSA_LP = -0.42         # otherwise Whisper small in Arabic this sure of its words (mean token log-prob) is MSA (FLEURS ar: all ≥ -0.413)
 _ARABIC_WORD = re.compile("[\u0600-\u06ff]")
+LATIN = ("fr", "en", "de", "tr")
+DEFAULTS = {"latin_sure": LATIN_SURE, "latin_lp": LATIN_LP, "msa_lp": MSA_LP, "linto_sure": LINTO_SURE}
+
+
+def calibrate(samples: list[dict]) -> dict:
+    """Session thresholds from a few known sentences read by this speaker: {lang, p (language probabilities), lp (Whisper's mean
+    log-prob in the Latin language it heard), linto_conf, war_lp (Whisper in Arabic)}. Only what the samples justify is moved:
+    the Latin bar just under this speaker's own French or English, never so low that their derja would pass; the MSA bar only when
+    a derja sample shows the two apart. Bounded, so a bad recording never opens the routing wide."""
+    cal: dict = {}
+    latin = [x for x in samples if x["lang"] in LATIN]
+    derja = [x for x in samples if x["lang"] == "tn"]
+    msa = [x for x in samples if x["lang"] == "ar"]
+    if latin:
+        sure = max(0.5, min(LATIN_SURE, min(x["p"].get(x["lang"], 0.0) for x in latin) - 0.05))
+        own_lp = min(x["lp"] for x in latin)
+        lp = max(-1.2, min(LATIN_LP, own_lp - 0.1))
+        for d in derja:  # this speaker's derja must not pass as French or English
+            heard = max((v for k, v in d["p"].items() if k in LATIN), default=0.0)
+            if heard >= sure and d["lp"] >= lp:
+                lp = d["lp"] + 0.05
+        if lp <= own_lp:  # still separable: keep it; otherwise the defaults stay
+            cal["latin_sure"], cal["latin_lp"] = round(sure, 3), round(lp, 3)
+    if msa and derja:
+        m, d = min(x["war_lp"] for x in msa), max(x["war_lp"] for x in derja)
+        if m > d:
+            cal["msa_lp"] = round((m + d) / 2, 3)
+    return cal
 
 
 def _preload_cuda_dlls() -> None:
@@ -330,16 +358,30 @@ class RoutedSTT:
         words = out.get("result", [])
         return out.get("text", ""), (sum(w["conf"] for w in words) / len(words) if words else 0.0)
 
-    def transcribe(self, audio: bytes, lang_hint: str | None = None) -> Transcript:
+    def features(self, audio: bytes, lang: str) -> dict:
+        """How the engines hear one known sentence of this speaker (voice calibration): language probabilities, Whisper's text and
+        confidence in the Latin language it heard (or the stated one), LinTO's confidence, Whisper's confidence in Arabic."""
+        pcm = self.decode(audio)
+        p = self.detect(pcm)
+        latin = lang if lang in LATIN else max(LATIN, key=lambda k: p.get(k, 0.0))
+        text, lp = self.whisper_lp(pcm, latin)
+        ltext, lconf = self.linto(pcm)
+        atext, alp = self.whisper_ar(pcm)
+        heard = text if lang in LATIN else (atext if lang == "ar" else ltext)
+        return {"lang": lang, "p": {k: round(v, 3) for k, v in p.items()}, "lp": round(lp, 3), "linto_conf": round(lconf, 3),
+                "war_lp": round(alp, 3), "texte": heard}
+
+    def transcribe(self, audio: bytes, lang_hint: str | None = None, cal: dict | None = None) -> Transcript:
         try:
-            return self.transcribe_pcm(self.decode(audio), lang_hint)
+            return self.transcribe_pcm(self.decode(audio), lang_hint, cal)
         except VoiceUnavailable:
             raise
         except Exception as e:
             raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
 
-    def transcribe_pcm(self, pcm: bytes, lang_hint: str | None = None) -> Transcript:
-        """The routing itself, on 16 kHz mono PCM (the evaluation scripts call it directly)."""
+    def transcribe_pcm(self, pcm: bytes, lang_hint: str | None = None, cal: dict | None = None) -> Transcript:
+        """The routing itself, on 16 kHz mono PCM (the evaluation scripts call it directly). `cal`: this speaker's thresholds."""
+        t = {**DEFAULTS, **(cal or {})}
         try:
             p = self.detect(pcm)
             best = max(p, key=p.get)
@@ -347,12 +389,12 @@ class RoutedSTT:
             if hint_ar and lang_hint in DIALECTS:
                 return Transcript(self.linto(pcm)[0], "tn", "linto (interface en dialecte)")
             if hint_ar or p.get("ar", 0) >= AR_MIN or p[best] < 0.1:
-                return self._arabic(pcm, p.get("ar", 0))
+                return self._arabic(pcm, p.get("ar", 0), t)
             if best in ("de", "tr") or p[best] >= SURE:
                 return Transcript(self.whisper(pcm, best), best, f"whisper ({best} {p[best]:.2f})")
-            if p[best] >= LATIN_SURE:  # a Tunisian speaking French or English: Whisper fairly sure, and sure of its own words
+            if p[best] >= t["latin_sure"]:  # a Tunisian speaking French or English: Whisper fairly sure, and sure of its own words
                 text, lp = self.whisper_lp(pcm, best)
-                if lp >= LATIN_LP:
+                if lp >= t["latin_lp"]:
                     return Transcript(text, best, f"whisper ({best} {p[best]:.2f}, {lp:.2f})")
             derja = self.linto(pcm)[0]  # French or English heard: derja mixed with them, or the language itself?
             words = derja.split()
@@ -364,19 +406,20 @@ class RoutedSTT:
         except Exception as e:
             raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
 
-    def _arabic(self, pcm: bytes, p_ar: float) -> Transcript:
+    def _arabic(self, pcm: bytes, p_ar: float, t: dict | None = None) -> Transcript:
         """Derja or MSA. LinTO sure of its words: derja (Whisper's pass is not waited for). Else Whisper small in Arabic sure
         of its words: MSA. Neither sure: derja, LinTO's text."""
         # Alongside LinTO when a slot is free (the MSA clip waits for the longer of the two, not the sum); otherwise in turn, and only
         # if needed: background passes are bounded, so many dictations at once never pile up unread Whisper work.
         msa_pass = _PASSES.submit(self._bounded_ar, pcm) if _SLOTS.acquire(blocking=False) else None
+        t = t or DEFAULTS
         derja, conf = self.linto(pcm)
-        if conf >= LINTO_SURE:
+        if conf >= t["linto_sure"]:
             if msa_pass is not None and msa_pass.cancel():  # not started: never runs, so its slot is freed here
                 _SLOTS.release()  # already running: it finishes once and frees its own slot, still within the bound
             return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")
         msa, lp = msa_pass.result() if msa_pass is not None else self.whisper_ar(pcm)
-        if lp >= MSA_LP:
+        if lp >= t["msa_lp"]:
             return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
         return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
 
