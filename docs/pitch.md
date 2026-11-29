@@ -1,6 +1,6 @@
 # Pitch, 3 minutes, deux projets
 
-Environ 430 mots, lus à un rythme calme. Les minutages sont des repères ; deux voix possibles (une par projet).
+Environ 470 mots parlés : trois minutes à un rythme posé, sans marge. Pour en gagner, couper le paragraphe sur le promoteur. Les minutages sont des repères ; deux voix possibles (une par projet).
 
 ## 0:00, Ouverture (20 s)
 
