@@ -169,3 +169,24 @@ def test_a_tunisian_speaking_french_goes_to_whisper_when_its_french_is_confident
 def test_an_unsure_latin_language_still_falls_back_to_linto():
     f = Fake({"ar": 0.01, "en": 0.7}, linto="هاو مكش", whisper="How much", w_lp=-0.5)  # below 0.8: derja mixed with English is possible
     assert stt(f).transcribe(b"x").lang == "tn"
+
+
+# QA 29/11: a Tunisian speaker's plain French was heard as Arabic (0.80, 0.93) and written by LinTO in Arabic letters
+def test_french_heard_as_arabic_that_no_arabic_engine_is_sure_of_is_tried_in_french():
+    f = Fake({"ar": 0.80, "fr": 0.18}, linto="جي شارش ان تيران", linto_conf=0.83, ar="جي شرش", ar_lp=-0.61,
+             whisper="Je cherche un terrain près de Sfax", w_lp=-0.35)
+    t = stt(f).transcribe(b"x")
+    assert t.lang == "fr" and t.texte == "Je cherche un terrain près de Sfax"
+
+
+def test_derja_whose_french_reading_is_unsure_stays_derja():
+    f = Fake({"ar": 0.80, "fr": 0.18}, linto="نحب أرض قريبة من البحر", linto_conf=0.83, ar="نحب ارض", ar_lp=-0.61,
+             whisper="Nhab ard qriba", w_lp=-0.95)  # derja read as French: Whisper unsure of its words (-0.84..-1.0 measured)
+    t = stt(f).transcribe(b"x")
+    assert t.lang == "tn" and t.texte == "نحب أرض قريبة من البحر"
+
+
+def test_arabic_with_no_chance_of_french_is_not_tried_in_french():
+    f = Fake({"ar": 0.99, "fr": 0.005}, linto="نحب أرض", linto_conf=0.83, ar="نحب ارض", ar_lp=-0.61, w_lp=-0.2)
+    stt(f).transcribe(b"x")
+    assert not any(c.startswith("whisper_lp") for c in f.calls)

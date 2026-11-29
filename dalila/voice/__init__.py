@@ -193,6 +193,8 @@ LATIN_LP = -0.7        # French 0.94-0.99 at -0.2..-0.5; derja mixed with French
 MSA_LP = -0.42         # otherwise Whisper small in Arabic this sure of its words (mean token log-prob) is MSA (FLEURS ar: all ≥ -0.413)
 _ARABIC_WORD = re.compile("[\u0600-\u06ff]")
 LATIN = ("fr", "en", "de", "tr")
+LATIN_TRY = 0.03       # Arabic heard but neither Arabic engine sure: a Latin language at least this likely is tried too (QA 29/11: a
+                       # Tunisian's plain French heard as Arabic 0.80 and 0.93, written by LinTO in Arabic letters)
 DEFAULTS = {"latin_sure": LATIN_SURE, "latin_lp": LATIN_LP, "msa_lp": MSA_LP, "linto_sure": LINTO_SURE}
 
 
@@ -390,7 +392,7 @@ class RoutedSTT:
             if hint_ar and lang_hint in DIALECTS:
                 return Transcript(self.linto(pcm)[0], "tn", "linto (interface en dialecte)")
             if hint_ar or p.get("ar", 0) >= AR_MIN or p[best] < 0.1:
-                return self._arabic(pcm, p.get("ar", 0), t)
+                return self._arabic(pcm, p.get("ar", 0), t, p)
             if best in ("de", "tr") or p[best] >= SURE:
                 return Transcript(self.whisper(pcm, best), best, f"whisper ({best} {p[best]:.2f})")
             if p[best] >= t["latin_sure"]:  # a Tunisian speaking French or English: Whisper fairly sure, and sure of its own words
@@ -407,9 +409,10 @@ class RoutedSTT:
         except Exception as e:
             raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
 
-    def _arabic(self, pcm: bytes, p_ar: float, t: dict | None = None) -> Transcript:
+    def _arabic(self, pcm: bytes, p_ar: float, t: dict | None = None, p: dict | None = None) -> Transcript:
         """Derja or MSA. LinTO sure of its words: derja (Whisper's pass is not waited for). Else Whisper small in Arabic sure
-        of its words: MSA. Neither sure: derja, LinTO's text."""
+        of its words: MSA. Neither sure, and a Latin language somewhat likely: Whisper in that language, if it is sure of its words
+        (the bar that tells a Tunisian's French from derja mixed with French) and surer than in Arabic. Otherwise derja, LinTO's text."""
         # Alongside LinTO when a slot is free (the MSA clip waits for the longer of the two, not the sum); otherwise in turn, and only
         # if needed: background passes are bounded, so many dictations at once never pile up unread Whisper work.
         msa_pass = _PASSES.submit(self._bounded_ar, pcm) if _SLOTS.acquire(blocking=False) else None
@@ -422,6 +425,11 @@ class RoutedSTT:
         msa, lp = msa_pass.result() if msa_pass is not None else self.whisper_ar(pcm)
         if lp >= t["msa_lp"]:
             return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
+        latin = max(LATIN, key=lambda k: (p or {}).get(k, 0.0))
+        if (p or {}).get(latin, 0.0) >= LATIN_TRY:
+            text, llp = self.whisper_lp(pcm, latin)
+            if text and llp >= t["latin_lp"] and llp > lp:
+                return Transcript(text, latin, f"whisper ({latin} {p[latin]:.2f}, {llp:.2f}; entendu arabe {p_ar:.2f}, linto {conf:.2f})")
         return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
 
     def _bounded_ar(self, pcm: bytes):
