@@ -91,6 +91,23 @@ def main() -> None:
                                         weight_decay=0.001, lr_scheduler_type="cosine", seed=3407, report_to="none", output_dir=out,
                                         max_length=MAX_LEN, packing=False))
     trainer = train_on_responses_only(trainer, instruction_part="<|turn>user\n", response_part="<|turn>model\n")
+    # Gemma 4 puts tool results inside the model's turn: never learn to write them (that would be inventing figures)
+    start, end = tok.convert_tokens_to_ids("<|tool_response>"), tok.convert_tokens_to_ids("<tool_response|>")
+
+    def mask_tool_results(ex):
+        labels, inside = list(ex["labels"]), False
+        for i, t in enumerate(ex["input_ids"]):
+            if t == start:
+                inside = True
+            if inside:
+                labels[i] = -100
+            if t == end:
+                inside = False
+        return {"labels": labels}
+
+    trainer.train_dataset = trainer.train_dataset.map(mask_tool_results)
+    if trainer.eval_dataset is not None:
+        trainer.eval_dataset = trainer.eval_dataset.map(mask_tool_results)
     stats = trainer.train()
     print("TRAINED", stats.metrics, f"peak {torch.cuda.max_memory_reserved() / 2**30:.1f} GB", flush=True)
     model.save_pretrained(f"{out}/lora")
