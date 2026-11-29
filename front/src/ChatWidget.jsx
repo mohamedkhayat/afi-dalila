@@ -247,10 +247,10 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
 
   return (
     <div className="convo">
+      {messages.length > 0 && (  // outside the scrolling log: always in reach, even in a long conversation
+        <div className="log-top"><button type="button" className="ghost small" onClick={newConversation} disabled={busy}><Pencil size={14} />{s.newChat}</button></div>
+      )}
       <div className="log" ref={log} role="log" aria-live="polite" aria-relevant="additions">
-        {messages.length > 0 && !busy && (
-          <div className="log-top"><button type="button" className="ghost small" onClick={newConversation}><Pencil size={14} />{s.newChat}</button></div>
-        )}
         {messages.length === 0 && (
           <div className="welcome">
             <AfiImg src="dalila.png" fallback="/mascot.svg" alt="" height="112" className="mascot" />

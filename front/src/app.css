@@ -648,7 +648,7 @@ a.ghost { color: var(--text); text-decoration: none; }
 .fiche-more .fiche-text { margin: 4px 0 8px; font-size: 13px; }
 .depot-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; }
 .depot-foot button.link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; }
-.log-top { display: flex; justify-content: flex-end; margin: -4px 0 -6px; }
+.log-top { display: flex; justify-content: flex-end; padding: 6px 12px 0; flex: none; }
 /* the steps Dalila takes, live, while she works */
 .live-steps { list-style: none; margin: 2px 0 0; padding: 0; padding-inline-start: 32px; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
 .live-steps li { display: flex; align-items: center; gap: 7px; animation: rise .24s cubic-bezier(.2, .8, .2, 1); }
