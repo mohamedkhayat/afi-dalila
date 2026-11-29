@@ -222,7 +222,10 @@ function ConversationView({ session, onClose }) {
   )
 }
 
-function Analyses({ data, all, filters, setFilters, run, onRead }) {
+// the judge writes codes (« recherche_lot »): read as words
+const human = (v) => (v ? String(v).replace(/_/g, ' ') : '—')
+
+function Analyses({ data, all, filters, setFilters, run, onRead, job }) {
   const waiting = all.filter(isUnanalysed).length
   const hasValues = all.some((a) => !isUnanalysed(a))
   return (
@@ -230,15 +233,17 @@ function Analyses({ data, all, filters, setFilters, run, onRead }) {
       <div className="ap-toolbar">
         <p className="count-line"><b>{plural(all.length, 'conversation', 'conversations')}</b> · {all.length - waiting} analysée{all.length - waiting > 1 ? 's' : ''}
           {waiting > 0 && <> · <span className="accent-text">{waiting} en attente</span></>}</p>
-        <button type="button" className={waiting ? 'primary' : 'ghost'} onClick={run}><Refresh size={16} />Analyser les nouvelles conversations</button>
+        <button type="button" className={waiting && !job?.en_cours ? 'primary' : 'ghost'} onClick={run} disabled={!!job?.en_cours || !waiting}>
+          <Refresh size={16} className={job?.en_cours ? 'spin' : ''} />{job?.en_cours ? `Analyse en cours : ${job.faites} / ${job.total}` : waiting ? 'Analyser les nouvelles conversations' : 'Tout est analysé'}</button>
       </div>
-      {waiting > 0 && <p className="hint-line">L’analyse passe chaque conversation au modèle juge ; les résultats apparaissent au fil de l’eau.</p>}
+      {job?.en_cours && <div className="job-bar" role="progressbar" aria-valuemin={0} aria-valuemax={job.total} aria-valuenow={job.faites}><span style={{ width: `${Math.round(100 * job.faites / Math.max(1, job.total))}%` }} /></div>}
+      {!job?.en_cours && waiting > 0 && <p className="hint-line">Le modèle lit chaque conversation et en tire le profil du visiteur, son intention, le stade de son projet, son sentiment, son besoin et les questions restées sans réponse. Une conversation à la fois, seulement quand le GPU est libre ; vous pouvez quitter cette page pendant l’analyse.</p>}
       {hasValues && (
         <div className="filters">{FILTERS.map(([k, l]) => (
           <label key={k}><span>{l}</span>
             <select value={filters[k] || ''} onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}>
               <option value="">Tous</option>
-              {[...new Set(all.map((a) => a[k]).filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
+              {[...new Set(all.map((a) => a[k]).filter(Boolean))].map((v) => <option key={v} value={v}>{human(v)}</option>)}
             </select></label>))}
         </div>
       )}
@@ -251,7 +256,7 @@ function Analyses({ data, all, filters, setFilters, run, onRead }) {
               <td><button type="button" className="ghost small" onClick={() => onRead(a.session)}><Chat size={14} />Lire</button></td>
               {isUnanalysed(a) ? <td colSpan={6}><Status tone="off">Pas encore analysée</Status></td> : (
                 <>
-                  <td>{a.profil || '—'}</td><td>{a.intention || '—'}</td><td>{a.stade || '—'}</td><td>{a.sentiment || '—'}</td>
+                  <td>{human(a.profil)}</td><td>{human(a.intention)}</td><td>{human(a.stade)}</td><td>{human(a.sentiment)}</td>
                   <td dir="auto">{a.besoin || '—'}</td><td dir="auto">{(a.questions_sans_reponse || []).join(' · ') || '—'}</td>
                 </>)}
             </tr>))}
@@ -315,7 +320,30 @@ export default function AgentPage() {
     try { await fn(); setInfo(ok); await load(); loadSummary() } catch (e) { setInfo(e.status === 422 ? 'Adresse refusée (http ou https attendu).' : 'Action impossible pour le moment.') }
   }
   const go = (k) => { setInfo(''); setTab(k); window.scrollTo?.(0, 0) }
-  const run = () => act(agent.runAnalyses, 'Analyse lancée : les résultats apparaissent au fil de l’eau.')
+  // the analysis runs on the service, one conversation at a time: the page follows it, fills the table as results come, and says how it ended
+  const [job, setJob] = useState(null)
+  const follow = useCallback(async () => {
+    let last = -1
+    for (;;) {
+      let st
+      try { st = await agent.analysesState() } catch { return }
+      setJob(st)
+      if (st.faites !== last) { last = st.faites; if (tab === 'analyses') load(); loadSummary() }
+      if (!st.en_cours) {
+        setInfo(st.busy ? `Analyse arrêtée : le GPU est occupé par un autre travail (${st.busy}). Réessayez plus tard ; rien n’est perdu.`
+          : st.erreur ? `Analyse interrompue (${st.erreur}). Réessayez ; les conversations déjà analysées sont gardées.`
+            : st.non_lues ? `${plural(st.faites, 'conversation analysée', 'conversations analysées')} ; ${st.non_lues} n’ont pas pu être lues par le modèle, elles seront reprises au prochain lancement.`
+              : st.total ? `Analyse terminée : ${plural(st.faites, 'conversation analysée', 'conversations analysées')}.` : 'Aucune nouvelle conversation à analyser.')
+        return
+      }
+      await new Promise((r) => setTimeout(r, 2000))
+    }
+  }, [tab, load, loadSummary])
+  const run = async () => {
+    setInfo('')
+    try { setJob(await agent.runAnalyses()); follow() } catch (e) { setErr(accessError(e)) }
+  }
+  useEffect(() => { agent.analysesState().then((st) => { setJob(st); if (st.en_cours) follow() }).catch(() => {}) }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const counts = { rappels: sum.rappels?.filter((r) => r.statut === 'a_traiter').length, journal: sum.journal?.length, connaissances: sum.knowledge?.length, rejetes: sum.candidates?.length, analyses: sum.analyses?.length,
     besoins: sum.needs?.length, mal: sum.misunderstood?.length, sources: sum.sources?.length }
   const todo = attention(sum).length
@@ -385,7 +413,7 @@ export default function AgentPage() {
           )}
           {data && tab === 'analyses' && (
             <><TabHead tab="analyses" />
-              <Analyses data={data} all={allAnalyses} filters={filters} setFilters={setFilters} run={run} onRead={setReading} /></>
+              <Analyses data={data} all={allAnalyses} filters={filters} setFilters={setFilters} run={run} onRead={setReading} job={job} /></>
           )}
           {data && tab === 'reglages' && (
             <><TabHead tab="reglages" />

@@ -66,3 +66,15 @@ plafonnée à la durée de l'audio), et une sortie qui boucle (taux de compressi
 Les 4 clips TunSwitchCS envoyés en français contiennent beaucoup de français (2 à 9 mots latins dans la référence) et passent par la règle
 existante (`latin_sure` 0,8, `latin_lp` -0,7), pas par la nouvelle : cas limite du derja mêlé de français, inchangé en nature.
 Scripts (hors dépôt, dans le brouillon de la session) : rejouer les dictées gardées, minuter, compter le routage par jeu.
+
+## Balayage avant la démo (29/11, matin)
+
+- **« Analyser les nouvelles conversations »** : fonctionnait, mais bloquait la requête jusqu'à la fin (≈ 10 × 5–20 s) en affichant « lancée »,
+  et un refus « GPU occupé » était perdu. Désormais en arrière-plan, une conversation à la fois (la règle GPU de Brain avant chacune), suivi
+  sur la page (« Analyse en cours : 0 / 1 », barre, message de fin). Vérifié sur le vrai modèle : 11 conversations analysées.
+- **Toutes les routes GET** du service (carte, lots, comparaison, QR, dépôt, voix, agent de l'AFI) : 200, < 0,02 s.
+- **Les 11 onglets de l'agent de l'AFI** et **la carte en fr / en / ar** : aucune erreur dans la console, pas de défilement horizontal,
+  droite-à-gauche juste en arabe.
+- **Ajouté** : après une réponse en mode simplifié, « Réessayer avec l'assistant complet ».
+- **Non vérifié** : le service worker des tuiles hors ligne ne s'enregistre pas dans le navigateur intégré de l'application (le serveur sert
+  `sw.js` correctement) ; à vérifier dans Chrome ou sur le téléphone.

@@ -1,7 +1,7 @@
 // The conversation with Dalila survives a reload: kept in this browser tab (sessionStorage) for anyone, and on the server for a
 // signed-in promoteur, so it follows them to another device. What the visitor reads, never an error or a half-typed comment.
 const KEY = 'dalila.conversation'
-const FIELDS = ['role', 'text', 'logId', 'etapes', 'card', 'demande', 'rated']
+const FIELDS = ['role', 'text', 'logId', 'etapes', 'card', 'demande', 'rated', 'degraded']
 export const MAX_KEPT = 60
 
 export function keep(messages) {

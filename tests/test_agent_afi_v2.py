@@ -43,7 +43,6 @@ def test_needs_screen_filters_by_intention_stage_and_sentiment(make_client):
     assert len(c.get("/agent-afi/analyses").json()) == 2
     assert [a["session"] for a in c.get("/agent-afi/analyses", params={"sentiment": "négatif"}).json()] == ["s2"]
     assert [a["session"] for a in c.get("/agent-afi/analyses", params={"intention": "acheter", "stade": "recherche"}).json()] == ["s1"]
-    assert c.post("/agent-afi/analyses/lancer").json() == {"analysed": 2} and "analyse" in calls
 
 
 def test_the_new_screens_are_closed_without_the_token(make_client):

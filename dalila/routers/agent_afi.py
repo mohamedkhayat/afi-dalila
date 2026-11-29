@@ -142,10 +142,52 @@ def analyses(request: Request, intention: str | None = None, stade: str | None =
     return [a for a in request.app.state.learning.analyses() if all((a.get(k) or "") == v for k, v in want.items())]
 
 
+def _job(app) -> dict:
+    if not hasattr(app.state, "analyse_job"):
+        app.state.analyse_job = {"en_cours": False, "faites": 0, "total": 0, "non_lues": 0, "busy": None, "erreur": None}
+    return app.state.analyse_job
+
+
 @afi.post("/analyses/lancer")
-async def lancer_analyses(request: Request):
-    """Fill the analyses with the model, one conversation at a time; the Brain's function applies the GPU rules."""
-    return await run_in_threadpool(request.app.state.learning.analyse_pending)
+def lancer_analyses(request: Request) -> dict:
+    """Start the analysis of the conversations not analysed yet, in the background, one at a time (the Brain's `analyse_pending` checks
+    the GPU before each one), and return at once; `GET /agent-afi/analyses/etat` follows it. A second click while it runs changes nothing."""
+    import threading
+
+    learning = request.app.state.learning
+    job = _job(request.app)
+    if job["en_cours"]:
+        return dict(job)
+    try:
+        todo = sum(1 for a in learning.analyses() if not any(a.get(k) for k in ("profil", "intention", "stade", "sentiment", "besoin")))
+    except Exception:
+        todo = 0
+    job.update(en_cours=todo > 0, faites=0, total=todo, non_lues=0, busy=None, erreur=None)
+
+    def run():
+        try:
+            while job["faites"] < job["total"]:
+                r = learning.analyse_pending(limit=1) or {}
+                if r.get("busy"):
+                    job["busy"] = str(r["busy"])[:200]
+                    break
+                if not r.get("analysed"):  # the model could not read the next one: it stays pending, tried again next time
+                    job["non_lues"] = job["total"] - job["faites"]
+                    break
+                job["faites"] += 1
+        except Exception as e:  # never a trace for the agent de l'AFI: the reason, in a word
+            job["erreur"] = type(e).__name__
+        finally:
+            job["en_cours"] = False
+
+    if job["en_cours"]:
+        threading.Thread(target=run, name="analyses", daemon=True).start()
+    return dict(job)
+
+
+@afi.get("/analyses/etat")
+def etat_analyses(request: Request) -> dict:
+    return dict(_job(request.app))
 
 
 
