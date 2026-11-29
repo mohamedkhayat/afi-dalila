@@ -95,6 +95,8 @@ def mark(i: int, on: bool) -> None:
         c["verifications"].append({"zone_id": str(r["zone_id"]), "page": r.get("page"), "article": r.get("article"), "texte_lu": r["texte"],
                                    "par": "une personne de l'équipe, comparé au scan (scripts/team_tools.py)",
                                    "quand": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    if on:
+        c["rejets"] = [v for v in c.get("rejets", []) if not (_key(v) == _key(r) and v.get("texte_lu") == r["texte"])]
     CHECKS.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
@@ -107,18 +109,34 @@ def pdf_for(name: str) -> Path | None:
     return hits[0] if hits else None
 
 
-def scan(i: int) -> Path | None:
+def scan(i: int, delta: int = 0) -> Path | None:
+    """The rule's page of the scan (or a neighbour: lists continue on the next page), sharp enough to read when zoomed."""
     r = rules()[i]
     pdf = pdf_for(r["pdf"])
     tool = shutil.which("pdftocairo")
-    if not pdf or not tool:
+    page = int(r["page"]) + max(-3, min(3, delta))
+    if not pdf or not tool or page < 1:
         return None
-    out = SCANS / f"{pdf.stem}-p{int(r['page'])}"
+    out = SCANS / f"{pdf.stem}-p{page}-r170"
     if not out.with_suffix(".png").exists():
         SCANS.mkdir(parents=True, exist_ok=True)
-        subprocess.run([tool, "-png", "-r", "110", "-singlefile", "-f", str(int(r["page"])), "-l", str(int(r["page"])), str(pdf), str(out)],
-                       check=True, timeout=60)
+        subprocess.run([tool, "-png", "-r", "170", "-singlefile", "-f", str(page), "-l", str(page), str(pdf), str(out)], check=True, timeout=60)
     return out.with_suffix(".png")
+
+
+def reject(i: int, raison: str) -> None:
+    """The person says the rule does not match the scan: kept with the reason, for Brain to fix the extraction; any tick is removed."""
+    mark(i, False)
+    r, c = rules()[i], checks()
+    c.setdefault("rejets", [])
+    c["rejets"] = [v for v in c["rejets"] if not (_key(v) == _key(r) and v.get("texte_lu") == r["texte"])]
+    c["rejets"].append({"zone_id": str(r["zone_id"]), "page": r.get("page"), "article": r.get("article"), "texte_lu": r["texte"],
+                        "raison": raison[:500], "quand": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    CHECKS.write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def rejected(r: dict, c: dict) -> str | None:
+    return next((v["raison"] for v in c.get("rejets", []) if _key(v) == _key(r) and v.get("texte_lu") == r["texte"]), None)
 
 
 def zones() -> list[dict]:
@@ -153,11 +171,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"zones": zones(), "pdftocairo": bool(shutil.which("pdftocairo"))})
         if u.path == "/api/rules":
             c = checks()
-            return self._json([{**r, "i": i, "ok": is_checked(r, c), "par": checked_by(r, c), "scan": bool(pdf_for(r["pdf"]))}
+            return self._json([{**r, "i": i, "ok": is_checked(r, c), "par": checked_by(r, c), "rejet": rejected(r, c), "scan": bool(pdf_for(r["pdf"]))}
                                for i, r in enumerate(rules()) if str(r["zone_id"]) == q.get("zone")])
         if u.path == "/scan" and q.get("i", "").isdigit():
             try:
-                p = scan(int(q["i"]))
+                p = scan(int(q["i"]), int(q.get("d", "0")) if re.fullmatch(r"-?\d", q.get("d", "0")) else 0)
             except (subprocess.SubprocessError, OSError, IndexError):
                 p = None
             return self._send(200, p.read_bytes(), "image/png") if p else self._send(404, b"scan introuvable", "text/plain")
@@ -171,6 +189,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 20_000_000))
         if u.path == "/api/save" and q.get("id") in {p["id"] for p in phrases()}:
             save(q["id"], body)
+            return self._json({"ok": True})
+        if u.path == "/api/reject" and q.get("i", "").isdigit():
+            reject(int(q["i"]), body.decode("utf-8", "replace"))
             return self._json({"ok": True})
         if u.path == "/api/mark" and q.get("i", "").isdigit():
             mark(int(q["i"]), q.get("on") == "1")
@@ -193,10 +214,19 @@ h2{font-size:15px;margin:20px 0 8px;color:var(--muted);text-transform:uppercase;
 .row{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}
 .row .t{flex:1;font-size:17px} .row.done{border-color:var(--ok)} .row button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .row button.rec{background:#b3261e;color:#fff;border-color:#b3261e} .badge{font-size:12px;color:var(--ok);font-weight:600}
-.note{color:var(--muted)} .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:800px){.grid{grid-template-columns:1fr}}
-.rule{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer} .rule.sel{outline:2px solid var(--brand)}
+.note{color:var(--muted)} .grid{display:grid;grid-template-columns:minmax(320px,2fr) 3fr;gap:16px} main{max-width:1500px} @media(max-width:800px){.grid{grid-template-columns:1fr}}
+.how{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:10px 14px;margin:0 0 10px}
+.detail{background:#fff;border:2px solid var(--brand);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.where{color:var(--muted);font-size:13px} .quote{font-size:18px;line-height:1.5;background:#fffbe6;border-radius:8px;padding:10px 12px;margin:8px 0}
+.steps{margin:8px 0;padding-inline-start:20px} .steps li{margin:4px 0} #why textarea{width:100%;font:inherit;box-sizing:border-box}
+.viewer{position:sticky;top:64px;align-self:start} .bar{display:flex;gap:6px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+.bar button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer} .bar span{min-width:70px;text-align:center}
+.pane{height:calc(100vh - 140px);overflow:auto;border:1px solid var(--line);background:#fff} .pane img{display:block;width:100%;cursor:zoom-in}
+.rule .chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2f6;margin-inline-end:6px}
+.rule .chip.interdite{background:#fde7e5;color:#9b1c13} .rule .chip.autorisée{background:#e3f4ea;color:#1d7a46} .rule .chip.sous_conditions{background:#fff3d6;color:#7a5200}
+.rule.bad{border-color:#b3261e} .rule{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer} .rule.sel{outline:2px solid var(--brand)}
 .rule.ok{border-color:var(--ok)} .rule small b{color:#b3261e} .rule small{color:var(--muted)} .scan img{width:100%;border:1px solid var(--line);background:#fff}
-.scan{position:sticky;top:64px;align-self:start} select{font:inherit;padding:6px}
+select{font:inherit;padding:6px}
 .act{display:flex;gap:8px;margin:8px 0} .act button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .act .yes{background:var(--ok);color:#fff;border-color:var(--ok)}
 </style>
@@ -208,11 +238,39 @@ h2{font-size:15px;margin:20px 0 8px;color:var(--muted);text-transform:uppercase;
 <div id="phr"></div>
 </section>
 <section id="chk" hidden>
-<p class="note">Choisissez une zone, cliquez une règle pour voir la page du scan, lisez-la, puis « Conforme au scan » seulement si le texte
-est le même. Rien n'est coché sans vous. Ensuite: <code>uv run python -m dalila.seed "Chatbot Dalila/Dalila use case 1/afi.sql"</code>.</p>
-<p><select id="zone"></select> <span id="zstat" class="note"></span></p>
-<div class="grid"><div id="rules"></div><div class="scan"><div class="act" id="act" hidden><button class="yes" id="yes">✓ Conforme au scan</button>
-<button id="no">Retirer la coche</button></div><img id="img" alt=""></div></div>
+<div class="how"><b>Votre rôle :</b> Dalila cite ces règles mot pour mot aux investisseurs. Elles ont été lues sur les scans par un modèle,
+qui peut se tromper. Pour chaque règle : trouvez l'article sur la page à droite, comparez les mots, vérifiez le statut. Seules les règles
+sur les activités (autorisée, interdite, sous conditions) comptent pour la démo : commencez par Korba.</div>
+<p><select id="zone"></select> <span id="zstat" class="note"></span>
+<label class="note"><input type="checkbox" id="all"> montrer aussi les articles généraux</label></p>
+<div class="grid">
+ <div>
+  <div id="detail" class="detail" hidden>
+   <div class="where" id="where"></div>
+   <div class="quote" id="quote" dir="auto"></div>
+   <ol class="steps">
+    <li>Sur la page à droite, trouvez <b id="art"></b> <span class="note" id="printed"></span>. Pas sur cette page ? Regardez la page d'avant ou d'après.</li>
+    <li>Les mots du cadre ci-dessus sont-ils <b>les mêmes</b> que sur le scan ? (accents et ponctuation : peu importe)</li>
+    <li>Le passage dit-il bien que l'activité est <b id="stat"></b> ?</li>
+   </ol>
+   <div class="act">
+    <button class="yes" id="yes">✓ Oui aux trois : conforme</button>
+    <button id="diff">✗ Différent…</button>
+    <button id="no">Retirer la coche</button>
+    <button id="skip">Passer →</button>
+   </div>
+   <form id="why" hidden><textarea id="raison" rows="2" placeholder="Ce qui ne va pas : mots différents, mauvais statut, passage introuvable…"></textarea>
+    <button class="yes" type="submit">Enregistrer</button></form>
+   <p class="note" id="state"></p>
+  </div>
+  <div id="rules"></div>
+ </div>
+ <div class="viewer">
+  <div class="bar"><button id="prev">◀ page d'avant</button><span id="pg"></span><button id="next">page d'après ▶</button>
+   <button id="zout">−</button><button id="zin">+</button><a id="big" target="_blank">ouvrir en grand ↗</a></div>
+  <div class="pane" id="pane"><img id="img" alt=""></div>
+ </div>
+</div>
 </section>
 </main>
 <script>
@@ -249,33 +307,76 @@ async function loadPhrases() {
   }
 }
 
-let current = null
+let current = null, rows = [], delta = 0, zoom = 100
+const ACT = new Set(['autorisée', 'interdite', 'sous_conditions'])
+const LABEL = { 'autorisée': 'autorisée', interdite: 'interdite', sous_conditions: 'autorisée sous conditions', vocation: '(article général)' }
+const byAgent = (r) => r.ok && /claude|agent/i.test(r.par || '')
+const state = (r) => r.rejet ? 'bad' : r.ok && !byAgent(r) ? 'ok' : 'todo'
+
 async function loadZones() {
   const d = await (await fetch('/api/zones')).json(), sel = $('#zone'), was = sel.value
-  sel.innerHTML = d.zones.map((z) => `<option value="${z.zone_id}">${z.demo ? '★ ' : ''}${z.zone_id} · ${z.pdf.replace(/^\\d+__/, '').replace('.pdf', '')} (${z.ok}/${z.n})</option>`).join('')
+  sel.innerHTML = d.zones.map((z) => `<option value="${z.zone_id}">${z.demo ? '★ ' : ''}${z.zone_id} · ${z.pdf.replace(/^\\d+__/, '').replace(/(-compressed)?\\.pdf$/, '')}</option>`).join('')
   if (was) sel.value = was
-  if (!d.pdftocairo) $('#zstat').textContent = 'pdftocairo introuvable: pas de scan.'
+  if (!d.pdftocairo) $('#zstat').textContent = 'pdftocairo introuvable : pas de scan.'
   loadRules()
 }
-$('#zone').onchange = () => loadRules()
+$('#zone').onchange = () => { current = null; loadRules() }
+$('#all').onchange = () => loadRules()
 async function loadRules() {
-  const rows = await (await fetch('/api/rules?zone=' + $('#zone').value)).json(), box = $('#rules')
-  box.innerHTML = ''; $('#zstat').textContent = rows.filter((r) => r.ok).length + ' / ' + rows.length + ' vérifiées'
+  rows = (await (await fetch('/api/rules?zone=' + $('#zone').value)).json()).filter((r) => $('#all').checked || ACT.has(r.statut))
+  const box = $('#rules'); box.innerHTML = ''
+  const done = rows.filter((r) => state(r) !== 'todo').length
+  $('#zstat').textContent = `${done} / ${rows.length} faites`
   for (const r of rows) {
-    const byAgent = r.ok && /claude|agent/i.test(r.par || '')  // an agent's tick is not a person's check: redo it
-    const d = document.createElement('div'); d.className = 'rule' + (r.ok && !byAgent ? ' ok' : '') + (current === r.i ? ' sel' : '')
+    const d = document.createElement('div'); d.className = 'rule ' + (state(r) === 'ok' ? 'ok' : state(r) === 'bad' ? 'bad' : '') + (current === r.i ? ' sel' : '')
     d.innerHTML = '<small></small><div dir="auto"></div>'
-    d.querySelector('small').textContent = `p.${r.page} (imprimé ${r.page_imprimee ?? '?'}) · ${r.sous_zone || '—'} · ${r.article || '?'} · ${r.statut}${r.ok ? ' · ✓ vérifiée par ' + r.par : ''}${r.scan ? '' : ' · scan absent'}`
-    if (byAgent) d.querySelector('small').insertAdjacentHTML('beforeend', ' · <b>cochée par un agent: à revoir par une personne</b>')
-    d.querySelector('div').textContent = r.texte
-    d.onclick = () => { current = r.i; document.querySelectorAll('.rule').forEach((x) => x.classList.remove('sel')); d.classList.add('sel')
-      $('#img').src = '/scan?i=' + r.i; $('#img').alt = 'Scan p.' + r.page; $('#act').hidden = false; $('#yes').hidden = r.ok && !byAgent; $('#no').hidden = !r.ok }
-    if (r.i === current) { $('#yes').hidden = r.ok && !byAgent; $('#no').hidden = !r.ok }
+    const tag = state(r) === 'ok' ? '✓ conforme' : state(r) === 'bad' ? '✗ différent' : byAgent(r) ? 'cochée par un agent : à revoir' : 'à faire'
+    d.querySelector('small').innerHTML = `<span class="chip ${r.statut}">${LABEL[r.statut] || r.statut}</span>`
+    d.querySelector('small').append(`${r.article || '?'} · p.${r.page} · ${tag}`)
+    d.querySelector('div').textContent = r.texte.length > 140 ? r.texte.slice(0, 140) + '…' : r.texte
+    d.onclick = () => select(r.i)
     box.append(d)
   }
+  if (current == null) { const first = rows.find((r) => state(r) === 'todo') || rows[0]; if (first) select(first.i) }
+  else select(current, true)
 }
-$('#yes').onclick = async () => { await fetch('/api/mark?on=1&i=' + current, { method: 'POST' }); loadZones() }
+function select(i, keepPage) {
+  const r = rows.find((x) => x.i === i); if (!r) return
+  const changed = current !== i
+  current = i
+  document.querySelectorAll('.rule').forEach((x, k) => x.classList.toggle('sel', rows[k].i === i))
+  $('#detail').hidden = false
+  $('#where').textContent = `${r.sous_zone ? 'Sous-zone ' + r.sous_zone + ' · ' : ''}page ${r.page} du PDF`
+  $('#quote').textContent = r.texte
+  $('#art').textContent = '« ' + (r.article || "l'article") + ' »'
+  $('#printed').textContent = r.page_imprimee ? `(numéro imprimé en bas : ${r.page_imprimee})` : ''
+  $('#stat').textContent = LABEL[r.statut] || r.statut
+  $('#yes').hidden = state(r) === 'ok'; $('#no').hidden = !r.ok; $('#why').hidden = true
+  $('#state').textContent = r.rejet ? 'Marquée différente : ' + r.rejet : r.ok ? 'Cochée par : ' + r.par : ''
+  if (changed || !keepPage) { delta = 0; showPage() }
+}
+function showPage() {
+  const r = rows.find((x) => x.i === current); if (!r) return
+  const url = `/scan?i=${current}&d=${delta}`
+  $('#img').src = url; $('#big').href = url; $('#pg').textContent = 'page ' + (r.page + delta)
+  $('#pane').scrollTop = 0
+}
+$('#prev').onclick = () => { if (delta > -3) { delta--; showPage() } }
+$('#next').onclick = () => { if (delta < 3) { delta++; showPage() } }
+const setZoom = (z) => { zoom = Math.max(60, Math.min(300, z)); $('#img').style.width = zoom + '%' }
+$('#zin').onclick = () => setZoom(zoom + 30); $('#zout').onclick = () => setZoom(zoom - 30)
+$('#img').onclick = (e) => {  // click: zoom in where you clicked, click again: back to the whole page
+  const pane = $('#pane'), rect = e.target.getBoundingClientRect(), fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height
+  setZoom(zoom > 100 ? 100 : 200)
+  requestAnimationFrame(() => { pane.scrollLeft = fx * pane.scrollWidth - pane.clientWidth / 2; pane.scrollTop = fy * pane.scrollHeight - pane.clientHeight / 2 })
+}
+const nextTodo = () => { const k = rows.findIndex((x) => x.i === current); const n = rows.slice(k + 1).find((r) => state(r) === 'todo'); current = n ? n.i : current }
+$('#yes').onclick = async () => { await fetch('/api/mark?on=1&i=' + current, { method: 'POST' }); nextTodo(); loadZones() }
 $('#no').onclick = async () => { await fetch('/api/mark?on=0&i=' + current, { method: 'POST' }); loadZones() }
+$('#skip').onclick = () => { nextTodo(); select(current) }
+$('#diff').onclick = () => { $('#why').hidden = false; $('#raison').focus() }
+$('#why').onsubmit = async (e) => { e.preventDefault(); const t = $('#raison').value.trim(); if (!t) return
+  await fetch('/api/reject?i=' + current, { method: 'POST', body: t }); $('#raison').value = ''; nextTodo(); loadZones() }
 loadPhrases()
 </script></html>"""
 
