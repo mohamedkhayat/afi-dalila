@@ -129,3 +129,25 @@ def test_linto_and_whispers_arabic_pass_run_at_the_same_time():
     f.whisper_ar = lambda pcm: (started.set(), ("نص فصيح", -0.2))[1]
     f.linto = lambda pcm: (seen.append(started.wait(2)), ("نص", 0.7))[1]
     assert stt(f).transcribe(b"x").lang == "ar" and seen == [True]
+
+
+def test_background_arabic_passes_are_bounded_and_slots_come_back():
+    """Many dictations at once never queue unread Whisper work: with no free slot the pass runs in turn, only if needed."""
+    import dalila.voice as v
+    held = [v._SLOTS.acquire(blocking=False) for _ in range(2)]
+    try:
+        calls = []
+        s = v.RoutedSTT.__new__(v.RoutedSTT)
+        s.linto = lambda pcm: ("نحب أرض", 0.99)
+        s.whisper_ar = lambda pcm: calls.append(1) or ("x", -1.0)
+        assert s._arabic(b"\0\0", 0.9).lang == "tn" and calls == []  # no slot, LinTO sure: Whisper never runs
+    finally:
+        for h in held:
+            if h:
+                v._SLOTS.release()
+    for _ in range(5):  # slots come back after sure-LinTO answers (cancelled or finished passes)
+        s._arabic(b"\0\0", 0.9)
+    import time
+    time.sleep(0.2)
+    assert v._SLOTS.acquire(blocking=False) and v._SLOTS.acquire(blocking=False)
+    v._SLOTS.release(); v._SLOTS.release()

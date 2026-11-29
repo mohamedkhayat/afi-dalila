@@ -344,17 +344,28 @@ class RoutedSTT:
     def _arabic(self, pcm: bytes, p_ar: float) -> Transcript:
         """Derja or MSA. LinTO sure of its words: derja (Whisper's pass is not waited for). Else Whisper small in Arabic sure
         of its words: MSA. Neither sure: derja, LinTO's text."""
-        msa_pass = _PASSES.submit(self.whisper_ar, pcm)  # alongside LinTO: the MSA clip's wait is the longer of the two, not the sum
+        # Alongside LinTO when a slot is free (the MSA clip waits for the longer of the two, not the sum); otherwise in turn, and only
+        # if needed: background passes are bounded, so many dictations at once never pile up unread Whisper work.
+        msa_pass = _PASSES.submit(self._bounded_ar, pcm) if _SLOTS.acquire(blocking=False) else None
         derja, conf = self.linto(pcm)
         if conf >= LINTO_SURE:
-            return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")  # ponytail: Whisper's pass finishes unread
-        msa, lp = msa_pass.result()
+            if msa_pass is not None and msa_pass.cancel():  # not started: never runs, so its slot is freed here
+                _SLOTS.release()  # already running: it finishes once and frees its own slot, still within the bound
+            return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")
+        msa, lp = msa_pass.result() if msa_pass is not None else self.whisper_ar(pcm)
         if lp >= MSA_LP:
             return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
         return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
 
+    def _bounded_ar(self, pcm: bytes):
+        try:
+            return self.whisper_ar(pcm)
+        finally:
+            _SLOTS.release()
+
 
 _PASSES = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt-ar")
+_SLOTS = threading.BoundedSemaphore(2)  # at most 2 Arabic passes in the background, running or queued
 
 
 class PiperTTS:
