@@ -49,7 +49,12 @@ def _wrap(name: str, res: dict) -> str:
 def _safe_answer(lang: str, tools: Tools, script: str = "") -> str:
     text = prompts.by_script(prompts.SAFE, prompts.SAFE_ARABIZI, lang, script)
     res = _call(tools, "contact_afi", {}) if "contact_afi" in tools else None
-    contact = res and " ".join(str(v) for v in guards._leaves(res.get("data"))) if res else ""
+    data = (res or {}).get("data") or {}
+    card = data.get("contact") if isinstance(data.get("contact"), dict) else data
+    # the contact text itself (or its phone), never the record's ids and flags (« connaissance#26 True False »)
+    if not isinstance(card, dict):
+        card = {}
+    contact = card.get("texte") or " ".join(str(v) for k, v in card.items() if isinstance(v, str) and v and k != "source")
     return f"{text} : {contact}" if contact else f"{text}."
 
 

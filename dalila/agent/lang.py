@@ -47,7 +47,8 @@ def detect(text: str) -> tuple[str, str]:
     latin_words = [w for w in words if not w.isdigit()]
     n_lat = sum(len(w) for w in latin_words)
     raw = LATIN_WORD.findall(text)
-    arabizi = sum(1 for w in raw if len(w) >= 3 and ARABIZI_DIGIT.search(w) and not re.fullmatch(r"[A-Z]+\d+", w))  # not ids like ZONE12
+    # not ids: ZONE12, lot 52B, 12a, A3B (arabizi words carry lowercase letters around the digit: 3andi, n7eb, 9at3a)
+    arabizi = sum(1 for w in raw if len(w) >= 3 and ARABIZI_DIGIT.search(w) and not re.fullmatch(r"[A-Z]*\d+[A-Z]*|\d+[a-z]", w))
 
     if n_ar and n_lat >= 3 and n_lat >= 0.15 * (n_ar + n_lat):
         script = "mixed"

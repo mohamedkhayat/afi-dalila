@@ -28,9 +28,18 @@ def _canon(s: str) -> Decimal | None:
 
 def numbers(text: str) -> list[set[Decimal]]:
     """Each number token in `text` as the set of its plausible values (1.234 may be 1.234 or 1234)."""
+    return [alts for _, alts in _figures(text)]
+
+
+def _figures(text: str) -> list[tuple[str, set[Decimal]]]:
+    """(token, plausible values) for each number in `text`."""
     out = []
-    for m in NUMBER.finditer(text.translate(_ARABIC_DIGITS)):
+    text = text.translate(_ARABIC_DIGITS)
+    for m in NUMBER.finditer(text):
         tok = m.group(0)
+        before, after = text[m.start() - 1: m.start()], text[m.end(): m.end() + 1]
+        if len(tok) == 1 and tok in "235789" and (before.isalpha() or after.isalpha()) and not before.isdigit():
+            continue  # arabizi: a lone digit standing for a letter (n7eb, 3tini, 9a3ed), or a unit's exponent (m2), not a figure
         alts = set()
         grouped = re.sub(r"[   .,](?=\d{3}(?:\D|$))", "", tok)  # read separators as thousands
         for cand in (grouped, tok.replace(",", ".")):
@@ -39,7 +48,7 @@ def numbers(text: str) -> list[set[Decimal]]:
         if " " in tok or " " in tok or " " in tok:  # a space is never a decimal point
             alts = {a for a in alts if a == _canon(grouped)}
         if alts:
-            out.append(alts)
+            out.append((tok, alts))
     return out
 
 
@@ -77,7 +86,7 @@ def bad_figures(reply: str, results: list, extra_texts: list[str] = ()) -> list[
     """Numbers in the reply that no tool returned this turn (and the visitor did not say)."""
     body = LIST_MARKER.sub("", ANY_TAG.sub("", reply))
     ok = allowed_numbers(results, extra_texts)
-    return [m.group(0) for m, alts in zip(NUMBER.finditer(body.translate(_ARABIC_DIGITS)), numbers(body)) if not (alts & ok)]
+    return [tok for tok, alts in _figures(body) if not (alts & ok)]
 
 
 def returned_ids(results: list) -> set[str]:
