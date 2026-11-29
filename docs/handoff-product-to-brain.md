@@ -185,3 +185,11 @@ the activité); a commodité with no distance no longer breaks `recommander_lots
 answer (`answer(message, lang, script)`); the rappel card's summary goes through `guards.bad_figures` (in `loop.py`, after the loop);
 the open routes are rate-limited per address (`/carte/rappels` 5/h, `/carte/dossier/verifier` 6 per 10 min, 3 photos each), a handled
 call-back erases the contact.
+
+## Round 7, QA on the real model (29/11)
+
+All features exercised on `gemma4-31b` through the web app: `docs/evaluations/qa-modele-reel-29-11.md`. The new tools are called by the
+model even without prompt lines (recommander_lots 3×, comparer_regions 2×, demander_conseiller 1×). Product fixed a real bug (shared
+SQLite connection across threads → wrong lot rows under load; `dalila/tools/_ctx.py`). For you: arabizi answer lost to the figures guard
+once in two tries; the rappel summary pulls the signed-in promoteur's memory and lists Dalila's own questions as « questions sans
+réponse »; the Korba answer lacks the sous-zone and an alternative zone.
