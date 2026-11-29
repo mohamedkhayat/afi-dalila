@@ -39,7 +39,11 @@ def _option_label(fait: str, value: str, lang: str) -> str:
     return value
 
 
-def write(path: Path, f: dict, g: dict, regles: list[dict], fiche: dict, analyse: str, lang: str = "fr") -> Path:
+QR_CAPTION = {"fr": "Scannez pour retrouver cette étude sur votre téléphone", "en": "Scan to open this study on your phone",
+              "ar": "امسح الرمز لفتح هذه الدراسة على هاتفك"}
+
+
+def write(path: Path, f: dict, g: dict, regles: list[dict], fiche: dict, analyse: str, lang: str = "fr", lien: str | None = None) -> Path:
     h = HEAD.get(lang, HEAD["fr"])
     pdf = FPDF()
     pdf.set_auto_page_break(True, margin=15)
@@ -132,5 +136,18 @@ def write(path: Path, f: dict, g: dict, regles: list[dict], fiche: dict, analyse
     pdf.set_font(font, "", 8)
     pdf.set_text_color(85, 101, 111)
     pdf.multi_cell(0, 5, h["note"], new_x="LMARGIN", new_y="NEXT")
+    if lien:  # the study's own link as a QR code: the investor leaves with it on their phone
+        try:
+            import io
+
+            import segno
+            buf = io.BytesIO()
+            segno.make(lien, error="m").save(buf, kind="png", scale=5, border=1)
+            buf.seek(0)
+            pdf.ln(3)
+            pdf.image(buf, w=32)
+            pdf.cell(0, 5, QR_CAPTION.get(lang, QR_CAPTION["fr"]), new_x="LMARGIN", new_y="NEXT")
+        except Exception:  # noqa: BLE001 - the study without its QR code is still the study
+            pass
     pdf.output(str(path))
     return path

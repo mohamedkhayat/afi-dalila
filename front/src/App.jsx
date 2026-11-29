@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import AgentPage from './AgentPage.jsx'
+import SharedComparison from './SharedComparison.jsx'
 import ChatWidget from './ChatWidget.jsx'
 import MapView from './MapView.jsx'
 import PromoteurPanel, { pt } from './PromoteurPanel.jsx'
@@ -22,6 +23,7 @@ export default function App() {
   const [lang, setLangState] = useState(savedLang())
   const setLang = (l) => { setLangState(l); try { sessionStorage.setItem('dalila.lang', l) } catch { /* private mode */ } }
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr' }, [lang])
+  if (hash.startsWith('#/comparer')) return <SharedComparison lang={lang} />
   return hash.startsWith('#/agent') ? <AgentPage /> : <MapPage lang={lang} setLang={setLang} />
 }
 

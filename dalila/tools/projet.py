@@ -219,8 +219,8 @@ def etude_projet(faits: dict | None = None, etape: int = 0) -> dict:
     sid = hashlib.sha256(json.dumps(f, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
     from .etude_pdf import write
 
-    write(etudes_dir() / f"{sid}.pdf", f, g, regles, fiche, analyse, lang)
     url = f"{_public_url()}/etudes/{sid}.pdf"
+    write(etudes_dir() / f"{sid}.pdf", f, g, regles, fiche, analyse, lang, lien=url)
     resume = {"lots": [{"lot_id": l["lot_id"], "zone_id": l["zone_id"]} for l in g["lots"]],
               "organismes": [o["label"] for o in g["organismes"]], "regles": [{"zone_id": r["zone_id"], "statut": r["statut"]} for r in regles],
               "ecartees": [{"zone_id": r["zone_id"], "statut": r["statut"]} for r in regles if r["zone_id"] in banned]}

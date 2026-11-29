@@ -42,3 +42,13 @@ def test_a_demande_wins_over_the_other_cards(conn):
     client = FakeClient([Reply("", [{"id": "1", "name": "comparer_lots", "arguments": {"lot_ids": [f"{KORBA}-01", f"{KORBA}-02"]}},
                                     {"id": "2", "name": "preparer_demande", "arguments": {"faits": form}}]), Reply("Voici.")])
     assert respond("prépare la demande pour le moins cher", [], "fr", {}, client=client, tools=fake)["action"]["type"] == "demande"
+
+
+def test_a_comparison_and_its_qr_code_are_served(make_client):
+    c = make_client()
+    d = c.get("/api/comparer", params={"lots": f"{KORBA}-01,{KORBA}-02"}).json()
+    assert len(d["lots"]) == 2
+    assert c.get("/api/comparer", params={"lots": f"{KORBA}-01"}).status_code == 422
+    r = c.get("/api/qr", params={"texte": "https://dalila.example/#/comparer?lots=1,2"})
+    assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert c.get("/api/qr", params={"texte": "javascript:alert(1)"}).status_code == 422

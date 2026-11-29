@@ -1,0 +1,77 @@
+import { Arrow, MapIcon, Steps } from './icons.jsx'
+
+// Answer cards (the `action` of a reply): a lot comparison and the reasoning path of a « pourquoi ». Every figure comes from the tool.
+const T = {
+  fr: { compare: 'Comparaison des lots', lot: 'Lot', zone: 'Zone', surface: 'Surface', price: 'Prix / m²', total: 'Prix total', zdr: 'ZDR',
+    port: 'Port', autoroute: 'Autoroute', aeroport: 'Aéroport', gare: 'Gare', open: 'Ouvrir sur la carte', cheapest: 'le moins cher',
+    biggest: 'le plus grand', yes: 'oui', no: 'non', why: 'Pourquoi ce conseil', share: 'Emporter sur mon téléphone' },
+  en: { compare: 'Lot comparison', lot: 'Lot', zone: 'Zone', surface: 'Area', price: 'Price / m²', total: 'Total price', zdr: 'ZDR',
+    port: 'Port', autoroute: 'Highway', aeroport: 'Airport', gare: 'Station', open: 'Open on the map', cheapest: 'cheapest',
+    biggest: 'largest', yes: 'yes', no: 'no', why: 'Why this advice', share: 'Take it on my phone' },
+  ar: { compare: 'مقارنة القطع', lot: 'قطعة', zone: 'منطقة', surface: 'المساحة', price: 'السعر / م²', total: 'السعر الجملي', zdr: 'منطقة تنمية جهوية',
+    port: 'ميناء', autoroute: 'طريق سيارة', aeroport: 'مطار', gare: 'محطة', open: 'فتح على الخريطة', cheapest: 'الأرخص',
+    biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي' },
+}
+const nf = new Intl.NumberFormat('fr-FR')
+const num = (v, unit) => (v == null ? '—' : `${nf.format(v)}${unit}`)
+
+export function shareUrl(card) {
+  return `${window.location.origin}${window.location.pathname}#/comparer?lots=${encodeURIComponent(card.lots.map((l) => l.lot_id).join(','))}`
+}
+
+export function ComparisonCard({ card, lang, onLot, qr = true }) {
+  const s = T[lang] || T.fr
+  const lots = card.lots || []
+  const dist = ['port', 'autoroute', 'aeroport', 'gare'].filter((k) => lots.some((l) => l.distances_km?.[k] != null))
+  const rows = [
+    [s.zone, (l) => `${l.zone} · ${l.gouvernorat}`],
+    [s.surface, (l) => num(l.surface_m2, ' m²')],
+    [s.price, (l) => num(l.prix_m2, ' DT')],
+    [s.total, (l) => num(l.prix_total, ' DT')],
+    [s.zdr, (l) => (l.zdr ? s.yes : s.no)],
+    ...dist.map((k) => [s[k], (l) => num(l.distances_km?.[k], ' km')]),
+  ]
+  return (
+    <section className="card compare" aria-label={s.compare}>
+      <header><b>{s.compare}</b></header>
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th />{lots.map((l) => (
+            <th key={l.lot_id} scope="col">{s.lot} {l.numero}
+              {card.moins_cher === l.lot_id && <span className="tag good">{s.cheapest}</span>}
+              {card.plus_grand === l.lot_id && <span className="tag">{s.biggest}</span>}</th>))}</tr></thead>
+          <tbody>
+            {rows.map(([label, cell]) => <tr key={label}><th scope="row">{label}</th>{lots.map((l) => <td key={l.lot_id}>{cell(l)}</td>)}</tr>)}
+            <tr><th scope="row" />{lots.map((l) => (
+              <td key={l.lot_id}>{onLot && <button type="button" className="ghost small" onClick={() => onLot(l.lot_id)}><MapIcon size={14} />{s.open}</button>}</td>))}</tr>
+          </tbody>
+        </table>
+      </div>
+      {lots.some((l) => l.zdr) && card.aide_zdr && <p className="muted small">ZDR : {card.aide_zdr}</p>}
+      {qr && (
+        <details className="share">
+          <summary>{s.share}</summary>
+          <img src={`/api/qr?texte=${encodeURIComponent(shareUrl(card))}`} alt={s.share} width="160" height="160" />
+        </details>
+      )}
+    </section>
+  )
+}
+
+export function ReasoningCard({ card, lang, onZone }) {
+  const s = T[lang] || T.fr
+  return (
+    <details className="card reasoning">
+      <summary><Steps size={15} />{s.why}{card.secteur ? ` : ${card.secteur}` : ''}</summary>
+      <ol>
+        {(card.chemin || []).map((e, i) => (
+          <li key={i}>
+            <span>{e.de}</span> <Arrow size={12} /> <em>{e.lien}</em> <Arrow size={12} />{' '}
+            {e.zone_id ? <button type="button" className="link" onClick={() => onZone?.(e.zone_id)}>{e.vers}{e.distance_km != null ? ` (${num(e.distance_km, ' km')})` : ''}</button> : <b>{e.vers}</b>}
+          </li>
+        ))}
+      </ol>
+      {card.source && <p className="muted small">{card.source}</p>}
+    </details>
+  )
+}

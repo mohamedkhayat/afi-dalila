@@ -3,12 +3,34 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 
 from .. import tools
 from ..tools.lots import prix_total
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/comparer")
+def comparer(lots: str) -> dict:
+    """A comparison card opened from its link or QR code (« emporter sur mon téléphone »): the same data as the tool."""
+    ids = [x.strip() for x in lots.split(",") if x.strip()][:4]
+    if len(ids) < 2:
+        raise HTTPException(422, "2 à 4 lots")
+    return tools.comparer_lots(ids)["data"]
+
+
+@router.get("/qr")
+def qr(texte: str) -> Response:
+    """A QR code (PNG) for a link of this service, so an investor takes a comparison or a study to their phone."""
+    if len(texte) > 500 or not texte.startswith(("http://", "https://")):
+        raise HTTPException(422, "un lien http(s) de 500 caractères au plus")
+    import io
+
+    import segno
+    buf = io.BytesIO()
+    segno.make(texte, error="m").save(buf, kind="png", scale=6, border=2)
+    return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/zones")
