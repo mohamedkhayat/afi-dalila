@@ -41,9 +41,8 @@ Il n'attribue rien, ne signe rien et ne paie rien.
 ## Diapositive 5, ce qui les relie (20 s)
 
 Les deux agents tournent sur une carte graphique chez nous : aucune offre, aucun prix ne part vers un service externe. Ils partagent la
-même reconnaissance vocale. Et ils suivent la même règle : l'agent prépare, la personne décide.
+même reconnaissance vocale. Ni Dalila ni Amine ne déposent, ne signent ou ne paient quoi que ce soit : une personne décide.
 
 ## Diapositive 6, à vous de tester (10 s)
 
-Dalila fait venir les investisseurs. Amine tient les délais une fois qu'ils sont là. Vous pouvez les essayer maintenant, dans la
-langue que vous voulez.
+Vous pouvez essayer Dalila et Amine maintenant, dans la langue que vous voulez.
