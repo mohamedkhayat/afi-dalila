@@ -59,6 +59,15 @@ An unknown id never becomes a chip: the guard is on the server, and the widget a
 | Empty map zone (no free lot) | « Aucun lot disponible pour le moment » with the AFI contact |
 | Agent de l'AFI, empty tables | a neutral line per table (« Rien à signaler ») |
 
+## Promoteur space (story 105)
+
+- **Header button:** a person icon and « Se connecter » / « Mon espace promoteur »; filled icon once signed in, brand-tinted while the space is open (`aria-expanded`). Under 600 px only the round 44 px icon shows, named by its `aria-label`, so the banner keeps one line.
+- **The space takes the zone panel's place** (same side, same sheet on phone). Opening a zone or lot from the map, a chat chip or a favourite closes it; a demande draft stays and is there again when the space reopens.
+- **Demande draft card:** the brand-light card, figures in tabular digits (« 16 154 »), « À compléter » for what is missing, the « never submits » line, then **Confirmer ma demande** (primary, full width) above **Ignorer** (ghost). Signed out: a soft card asks to sign in instead of the confirm button.
+- **Favourites:** rows like the lot list (44 px), an accent ★, the type in muted text, then the name. The ☆/★ toggle on the zone header and on the lot card's title line is named in words (« Ajouter aux favoris » / « Retirer des favoris ») with `aria-pressed`; accent when on.
+- **Mes demandes:** each confirmed demande in a card, « ✓ Confirmée par vous » in the disponible green with the time in the visitor's own time zone and language (the service stores UTC).
+- **Phone:** the sheet keeps 96 px at its end so the Dalila button never covers the last action.
+
 ## Accessibility
 
 Real buttons with labels, focus rings in the accent, `aria-live="polite"` on the chat log, the transcript field editable, every spoken answer also text, 44 px touch targets, keyboard path for map markers (they are buttons in the panel list too).

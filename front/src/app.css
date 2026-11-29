@@ -113,7 +113,29 @@ th { background: var(--afi-brand-50); }
 .modal { position: absolute; inset: 0; background: rgba(10, 25, 30, .5); display: grid; place-items: center; padding: 16px; z-index: 5; }
 .modal-card { background: var(--surface); border-radius: var(--r); padding: 18px; max-width: 360px; box-shadow: var(--shadow); }
 .modal-card h3 { margin-top: 0; }
-.row-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.row-actions.start { justify-content: flex-start; }
+
+/* promoteur space (story 105) */
+.space-btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.space-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.space-btn.signed .space-icon { color: var(--afi-brand); }
+.space-btn.signed .space-icon circle { fill: var(--afi-brand); }
+.space-btn.on { border-color: var(--afi-brand); background: var(--afi-brand-50); color: var(--afi-brand); font-weight: 600; }
+.note { font-size: 13px; color: var(--muted); }
+.draft-actions { display: grid; gap: 8px; margin-top: 10px; }
+.signin { display: grid; gap: 10px; margin-top: 12px; }
+.signin label { display: grid; gap: 6px; font-weight: 600; }
+.signin input { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; background: var(--surface); font-weight: 400; }
+.signin input:focus { border-color: var(--afi-brand); }
+.signin .primary { justify-self: start; }
+.lotcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 0; }
+.lotcard-head h3 { margin: 0; }
+.star { font-size: 22px; color: var(--muted); }
+.star.on { color: var(--afi-accent); }
+.fav-mark { color: var(--afi-accent); flex: none; }
+.fav-type { color: var(--muted); font-size: 13px; flex: none; }
+.confirmed { color: var(--lot-disponible); font-weight: 600; font-size: 13px; }
 
 /* agent de l'AFI */
 .agentpage { min-height: 100%; background: var(--surface-2); }
@@ -141,5 +163,8 @@ th { background: var(--afi-brand-50); }
   .banner .link { font-size: 13px; }
   .leaflet-control-zoom { display: none; } /* pinch to zoom; the Dalila button owns that corner */
   .dock { z-index: 1300; }
+  .space-label { display: none; }                      /* the header keeps one line: the icon, named by aria-label */
+  .space-btn { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .panel { padding-bottom: 96px; }                     /* the Dalila button sits over the sheet's last lines */
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
