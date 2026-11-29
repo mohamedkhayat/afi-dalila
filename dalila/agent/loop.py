@@ -8,7 +8,7 @@ from typing import Callable
 
 from dalila.agent import guards, memory, prompts
 from dalila.agent.client import Client, Reply, Unavailable
-from dalila.agent.lang import detect
+from dalila.agent.lang import detect, reply_rule
 from dalila.agent.toolspecs import TOOL_SPECS
 
 MAX_STEPS = 6
@@ -99,7 +99,7 @@ def _run(message, history, lang, contexte, client, tools):
     results: list[dict] = []
     used: list[dict] = []
     action = None  # a prepared demande goes to the front, where only the promoteur's button confirms it (story 93, 105)
-    retried = False
+    retried = lang_retried = False
     reply = None
     for _ in range(MAX_STEPS):
         r = client.chat(msgs, TOOL_SPECS)
@@ -123,11 +123,28 @@ def _run(message, history, lang, contexte, client, tools):
             retried = True
             msgs += [{"role": "assistant", "content": r.content}, {"role": "user", "content": prompts.RETRY.format(bad=", ".join(bad))}]
             continue
+        if not bad and not lang_retried and len(message.split()) >= 4 and not _same_language(r.content, lang_d, script):  # a short question's language is a guess
+            # a conversation begun in another language pulls the model along (seen live with a derja start): one rewrite
+            lang_retried = True
+            msgs += [{"role": "assistant", "content": r.content}, {"role": "user", "content": prompts.LANG_RETRY.format(rule=reply_rule(lang_d, script))}]
+            continue
         reply = _safe_answer(lang_d, tools, script) if bad or not r.content.strip() else guards.guard_tags(r.content, results)
         break
     if reply is None:  # ran out of steps
         reply = _safe_answer(lang_d, tools, script)
     return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script, action)
+
+
+AR_FAMILY = {"tn", "ar", "dz", "ly"}
+
+
+def _same_language(reply: str, lang: str, script: str) -> bool:
+    """The reply's language matches the question's, as the golden set measures it. Very short replies are not judged."""
+    if len(reply.split()) < 6:
+        return True
+    got_lang, got_script = detect(reply)
+    same_lang = got_lang == lang or (lang in AR_FAMILY and got_lang in AR_FAMILY)
+    return same_lang and (got_script == script or {got_script, script} <= {"arabic", "mixed"} or script == "latin")
 
 
 def _out(message, source, log_id, used, lang, script, action=None):

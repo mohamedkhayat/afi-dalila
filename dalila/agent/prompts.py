@@ -36,6 +36,9 @@ def system_prompt(lang: str, script: str, contexte: dict | None, knowledge: str 
     return "\n\n".join(parts)
 
 
+LANG_RETRY = ("Ta réponse n'est pas dans la langue du visiteur. Réécris la même réponse, mêmes faits, mêmes balises, sans rien ajouter. "
+              "Langue: {rule}")
+
 RETRY = ("Ton message contient des chiffres qu'aucun outil n'a renvoyés dans ce tour: {bad}. Réécris la réponse sans eux, "
          "ou appelle l'outil qui les donne.")
 
