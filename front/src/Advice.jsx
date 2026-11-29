@@ -109,7 +109,7 @@ export function Depot({ q, lang }) {
   const [checkErr, setCheckErr] = useState(false)
   const [rappel, setRappel] = useState(false)
   const input = useRef(null)
-  useEffect(() => { depot(q).then(setFiche).catch(() => setErr(true)) }, [q.zone_id, q.lot_id])
+  useEffect(() => { setFiche(null); setCheck(null); depot(q).then(setFiche).catch(() => setErr(true)) }, [q.zone_id, q.lot_id, q.variante])
   const run = (files) => {
     if (!files?.length) return
     setBusy(true); setCheckErr(false)
@@ -118,43 +118,44 @@ export function Depot({ q, lang }) {
   if (err) return <p className="softcard small">{s.checkError}</p>
   if (!fiche) return <p className="muted small">…</p>
   const items = check?.pieces || fiche.pieces.map((p) => ({ ...p, etat: p.type === 'paiement' ? 'a_payer' : null }))
-  const phases = [...new Set(items.map((p) => p.phase || ''))]
+  const docs = items.filter((p) => p.etat !== 'a_payer')
+  const paid = items.filter((p) => p.etat === 'a_payer')
+  const phases = [...new Set(docs.map((p) => p.phase || ''))]
+  const nCond = (fiche.conditions || '').match(/^\s*\d+\)/gm)?.length || 0
   return (
     <div className="depot">
-      <p className="depot-case"><span className="pill">{s.depotCase[fiche.variante] || fiche.variante}</span><span className="muted small">{fiche.verifie ? s.verbatim : s.unverified}</span></p>
-      {fiche.conditions && <section><h4>{s.conditions}</h4><p className="fiche-text">{fiche.conditions}</p></section>}
-      {fiche.etapes && <section><h4>{s.etapes}</h4><p className="fiche-text">{fiche.etapes}</p></section>}
-      {fiche.lieu && <section><h4>{s.lieu}</h4><p className="fiche-text">{fiche.lieu}</p></section>}
-      {fiche.frais && <section><h4>{s.frais}</h4><p className="fiche-text">{fiche.frais}</p></section>}
-      <section>
-        <h4>{s.pieces}</h4>
-        {check && <p className={check.manquants ? 'accent-line' : 'ok'}>{check.manquants ? <Alert size={15} /> : <Check size={15} />}{s.summary(check.fournis, check.manquants)}</p>}
-        {phases.map((ph) => (
-          <div key={ph} className="phase">
-            {ph && <p className="phase-name">{ph}</p>}
-            <ul className="checklist">{items.filter((p) => (p.phase || '') === ph).map((p, i) => (
-              <li key={i} className={p.etat || ''}>
-                {p.etat === 'fourni' ? <Check size={15} /> : p.etat === 'manquant' ? <Close size={15} /> : p.etat === 'a_payer' ? <span className="dot-off" aria-hidden /> : <File size={15} />}
-                <span><span className="fiche-text">{p.texte}</span>{p.etat && p.etat !== 'a_payer' && <span className={`pill ${p.etat === 'fourni' ? 'ok' : 'warn'}`}>{s[p.etat]}{p.document ? ` · ${p.document}` : ''}</span>}
-                  {p.etat === 'a_payer' && <span className="pill">{s.a_payer}</span>}</span>
-              </li>))}
-            </ul>
-          </div>))}
-        {check?.illisibles?.length > 0 && <p className="muted small">{s.unread} : {check.illisibles.join(', ')}</p>}
-        {check?.non_reconnus?.length > 0 && <p className="muted small">{s.unmatched} : {check.non_reconnus.join(', ')}</p>}
-      </section>
-      <section className="dossier-check">
-        <h4><Plot size={15} />{s.check}</h4>
-        <p className="muted small">{s.checkIntro}</p>
+      <div className="depot-top">
+        {check ? <p className={check.manquants ? 'accent-line' : 'ok'}>{check.manquants ? <Alert size={15} /> : <Check size={15} />}{s.summary(check.fournis, check.manquants)}</p>
+          : <p className="depot-count">{s.count(docs.length, paid.length)}</p>}
         <input ref={input} type="file" multiple hidden accept="application/pdf,image/jpeg,image/png,image/webp,text/plain" onChange={(e) => { run(e.target.files); e.target.value = '' }} />
-        <button type="button" className="ghost" disabled={busy} onClick={() => input.current?.click()}><File size={16} />{busy ? s.checking : s.choose}</button>
-        {checkErr && <p className="softcard small" role="alert">{s.checkError}</p>}
-      </section>
-      <section>
+        <button type="button" className="primary small" disabled={busy} onClick={() => input.current?.click()}><File size={15} />{busy ? s.checking : s.checkShort}</button>
+      </div>
+      <p className="muted small depot-hint">{s.hintShort}</p>
+      {checkErr && <p className="softcard small" role="alert">{s.checkError}</p>}
+      {phases.map((ph) => (
+        <div key={ph} className="phase">
+          {ph && <p className="phase-name">{ph}</p>}
+          <ul className="checklist">{docs.filter((p) => (p.phase || '') === ph).map((p, i) => (
+            <li key={i} className={p.etat || ''}>
+              {p.etat === 'fourni' ? <Check size={14} /> : p.etat === 'manquant' ? <Close size={14} /> : <span className="dot-off" aria-hidden />}
+              <span>{p.texte}{p.document && <span className="muted"> · {p.document}</span>}</span>
+            </li>))}
+          </ul>
+        </div>))}
+      {paid.length > 0 && <p className="pay-line"><b>{s.a_payer} :</b> {paid.map((p) => p.texte).join(' · ')}</p>}
+      {(check?.illisibles?.length > 0 || check?.non_reconnus?.length > 0) && (
+        <p className="muted small">{[check.illisibles?.length && `${s.unread} : ${check.illisibles.join(', ')}`, check.non_reconnus?.length && `${s.unmatched} : ${check.non_reconnus.join(', ')}`].filter(Boolean).join(' · ')}</p>)}
+      {(fiche.conditions || fiche.etapes || fiche.lieu || fiche.frais) && (
+        <details className="fiche-more">
+          <summary>{s.conditionsN(nCond)}</summary>
+          {[fiche.conditions, fiche.etapes, fiche.lieu, fiche.frais].filter(Boolean).map((t, i) => <p key={i} className="fiche-text">{t}</p>)}
+          <p className="muted small">{fiche.verifie ? s.verbatim : s.unverified}</p>
+        </details>)}
+      <div className="depot-foot">
         {fiche.lien && <a className="link" href={fiche.lien} target="_blank" rel="noreferrer">{s.fiche}</a>}
-        {!rappel ? <button type="button" className="ghost wide-btn" onClick={() => setRappel(true)}><Phone size={16} />{s.rappel}</button>
-          : <RappelForm lang={lang} />}
-      </section>
+        {!rappel && <button type="button" className="link" onClick={() => setRappel(true)}><Phone size={14} />{s.rappelShort}</button>}
+      </div>
+      {rappel && <RappelForm lang={lang} />}
     </div>
   )
 }

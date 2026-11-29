@@ -621,3 +621,21 @@ a.ghost { color: var(--text); text-decoration: none; }
 .chip-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .chip-btn:hover { border-color: var(--afi-brand); }
 .chip-btn.on { background: var(--afi-brand); border-color: var(--afi-brand); color: var(--afi-brand-ink); }
+
+/* « comment la déposer »: the count and the check first, the checklist, the fiche's text folded away */
+.depot { gap: 10px; }
+.depot-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.depot-top > p { margin: 0; }
+.depot-count { font-weight: 600; }
+.depot-hint { margin: -4px 0 0; }
+.depot .phase { margin: 0; }
+.depot .phase-name { margin: 4px 0 2px; }
+.depot .checklist { gap: 2px; font-size: 14px; }
+.depot .checklist li { align-items: baseline; line-height: 1.4; }
+.depot .checklist li > .ico, .depot .checklist li > .dot-off { margin-top: 0; align-self: center; }
+.pay-line { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.pay-line b { color: var(--text); font-weight: 600; }
+.fiche-more > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 600; font-size: 14px; color: var(--afi-brand); }
+.fiche-more .fiche-text { margin: 4px 0 8px; font-size: 13px; }
+.depot-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; }
+.depot-foot button.link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; }
