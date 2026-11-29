@@ -124,6 +124,7 @@ export const agent = {
   restore: (version) => call(`/agent-afi/versions/${version}/restaurer`, { method: 'POST', headers: h() }),
   analyses: (filters) => call('/agent-afi/analyses?' + new URLSearchParams(Object.entries(filters || {}).filter(([, v]) => v)), { headers: h() }),
   runAnalyses: () => call('/agent-afi/analyses/lancer', { method: 'POST', headers: h() }),
+  analysesState: () => call('/agent-afi/analyses/etat', { headers: h() }),
   settings: () => call('/agent-afi/reglages', { headers: h() }),
   saveSettings: (body) => call('/agent-afi/reglages', json('POST', body, h())),
   rappels: () => call('/agent-afi/rappels', { headers: h() }),

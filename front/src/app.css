@@ -682,3 +682,8 @@ a.ghost { color: var(--text); text-decoration: none; }
 .conv-rating.up { color: var(--ok); }
 .conv-rating.down { color: var(--accent-text); }
 .conv-rating span { font-weight: 400; color: var(--text); }
+/* the analysis of conversations, followed while it runs */
+.job-bar { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.job-bar span { display: block; height: 100%; background: var(--afi-brand); transition: width .4s ease-out; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
