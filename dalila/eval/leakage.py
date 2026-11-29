@@ -35,9 +35,11 @@ class Index:
 
 
 def golden_texts(path: Path = GOLDEN) -> list[str]:
-    flows = path.with_name("flows.jsonl")  # the v2 flow lines are test questions too: never trained on
-    paths = [path] + ([flows] if path == GOLDEN and flows.exists() else [])
-    return [json.loads(l)["question"] for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    # the v2 flow lines and the multi-turn lines are test questions too: never trained on, their earlier turns included
+    extra = [path.with_name(n) for n in ("flows.jsonl", "multiturn.jsonl")]
+    paths = [path] + ([x for x in extra if x.exists()] if path == GOLDEN else [])
+    rows = [json.loads(l) for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [q["question"] for q in rows] + [m["content"] for q in rows for m in q.get("history", []) if m.get("role") == "user"]
 
 
 def is_leak(text: str, idx: Index) -> str | None:
