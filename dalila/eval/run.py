@@ -189,6 +189,7 @@ def table(result: dict, title: str = "Mesures") -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--sample", type=int, help="about N lines spread over the whole set (every k-th line): every intent and language, faster")
     ap.add_argument("--intent", action="append", help="only these intents (repeatable)")
     ap.add_argument("--workers", type=int, default=1, help="questions asked at once (latency then includes queueing)")
     ap.add_argument("--out", default="runs/measure.md")
@@ -198,7 +199,10 @@ def main(argv=None):
     if not free:
         print(f"GPU busy, not running a real model call ({why}). Nothing was changed.", file=sys.stderr)
         return 2
-    qs = [q for q in load() if not args.intent or q["intent"] in args.intent][: args.limit]
+    qs = [q for q in load() if not args.intent or q["intent"] in args.intent]
+    if args.sample:
+        qs = qs[:: max(1, len(qs) // args.sample)]
+    qs = qs[: args.limit]
     res = evaluate(qs, workers=args.workers)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(table(res), encoding="utf-8")

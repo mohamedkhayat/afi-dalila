@@ -8,9 +8,10 @@ for m in "$@"; do
   curl -s -m 30 -H "Authorization: Bearer $AFI_LLM_API_KEY" http://100.80.43.34:8080/unload > /dev/null
   sleep 5
   echo "== $m $(date)"
-  AFI_LLM_MAIN="$m" uv run python -m dalila.eval.run --workers 6 --out "runs/gate_$m.md" --json "runs/gate_$m.json" > "runs/gate_$m.log" 2>&1
-  head -3 "runs/gate_$m.md"
-  uv run python -m dalila.eval.gate runs/measure3.json "runs/gate_$m.json" > "runs/gate_$m.decision.txt" 2>&1
-  cat "runs/gate_$m.decision.txt"
+  t="$m${GATE_SAMPLE:+_s$GATE_SAMPLE}"  # GATE_SAMPLE=150: about 150 lines spread over the set, for a quick comparison
+  AFI_LLM_MAIN="$m" uv run --no-sync python -m dalila.eval.run --workers 6 ${GATE_SAMPLE:+--sample $GATE_SAMPLE} --out "runs/gate_$t.md" --json "runs/gate_$t.json" > "runs/gate_$t.log" 2>&1
+  head -3 "runs/gate_$t.md"
+  uv run --no-sync python -m dalila.eval.gate runs/measure3.json "runs/gate_$t.json" > "runs/gate_$t.decision.txt" 2>&1
+  cat "runs/gate_$t.decision.txt"
 done
 echo "gate done $(date)"
