@@ -226,7 +226,7 @@ def _session(request: Request, response: Response) -> str:
     return session
 
 
-MAX_DOC_BYTES, MAX_DOC_CHARS = 5 * 1024 * 1024, 8000
+MAX_DOC_BYTES, MAX_DOC_CHARS = 50 * 1024 * 1024, 8000
 DOC_TYPES = {"application/pdf": "pdf", "text/plain": "text", "image/png": "image", "image/jpeg": "image", "image/webp": "image"}
 
 
@@ -242,12 +242,31 @@ def read_image(data: bytes, mime: str) -> str:
     import base64
 
     from dalila.agent.client import HttpClient, Unavailable
+    data, mime = _shrink(data, mime)
     r = HttpClient().chat([{"role": "user", "content": [
         {"type": "text", "text": "Recopie fidèlement tout le texte de ce document, sans rien ajouter ni résumer."},
         {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}}]}])
     if isinstance(r, Unavailable) or not r.content.strip():
         raise ValueError("lecture d'image indisponible")
     return r.content
+
+
+def _shrink(data: bytes, mime: str, side: int = 2000) -> tuple[bytes, str]:
+    """A large photo (up to 50 Mo) is resized to 2000 px and re-encoded as JPEG before it goes to the model: the text stays
+    legible and the request stays small. Anything Pillow cannot open is sent as it came."""
+    if len(data) < 2 * 1024 * 1024:
+        return data, mime
+    try:
+        import io
+
+        from PIL import Image
+        im = Image.open(io.BytesIO(data))
+        im.thumbnail((side, side))
+        out = io.BytesIO()
+        im.convert("RGB").save(out, "JPEG", quality=85)
+        return out.getvalue(), "image/jpeg"
+    except Exception:
+        return data, mime
 
 
 @router.post("/carte/chatbot/document")
@@ -258,7 +277,7 @@ async def document(request: Request, response: Response, fichier: UploadFile = F
         raise HTTPException(415, "PDF, image ou texte seulement")
     data = await fichier.read(MAX_DOC_BYTES + 1)
     if len(data) > MAX_DOC_BYTES:
-        raise HTTPException(413, "document trop lourd (5 Mo au plus)")
+        raise HTTPException(413, "document trop lourd (50 Mo au plus)")
     try:
         if kind == "pdf":
             from .. import sources

@@ -38,7 +38,7 @@ def test_a_pdf_is_read_and_bad_files_are_refused(make_client):
     r = c.post("/carte/chatbot/document", files={"fichier": ("plan.pdf", bytes(pdf.output()), "application/pdf")})
     assert r.status_code == 200 and r.json()["caracteres"] > 20
     assert c.post("/carte/chatbot/document", files={"fichier": ("x.exe", b"MZ...", "application/octet-stream")}).status_code == 415
-    big = io.BytesIO(b"a" * (5 * 1024 * 1024 + 1))
+    big = io.BytesIO(b"a" * (50 * 1024 * 1024 + 1))
     assert c.post("/carte/chatbot/document", files={"fichier": ("big.txt", big, "text/plain")}).status_code == 413
 
 
@@ -56,3 +56,14 @@ def test_figures_written_in_the_document_are_the_visitors_own():
     r = respond("Que pensez-vous de mon projet décrit dans le document ?", [], "fr", {"document": doc},
                 client=FakeClient([Reply("Votre projet prévoit 800000 DT et 12 emplois, c'est un projet de taille moyenne.")]), tools={})
     assert "800000" in r["message"]
+
+
+def test_a_large_photo_is_shrunk_before_the_model_reads_it():
+    from PIL import Image
+
+    from dalila.routers.chatbot import _shrink
+    buf = io.BytesIO()
+    Image.effect_noise((4000, 3000), 100).convert("RGB").save(buf, "PNG")
+    data, mime = _shrink(buf.getvalue(), "image/png")
+    assert mime == "image/jpeg" and max(Image.open(io.BytesIO(data)).size) == 2000 and len(data) < len(buf.getvalue())
+    assert _shrink(b"small", "image/png") == (b"small", "image/png")

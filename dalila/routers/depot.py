@@ -1,7 +1,7 @@
 """« Comment la déposer », « Vérifier mon dossier » and the call-back to an AFI adviser (DALILA.pptx slides 4, 12, 13).
 
 - `GET /carte/depot?zone_id=`: the acquisition fiche for that zone's case (ZDR, or coast and Grand Tunis), verbatim, pièces as a checklist.
-- `POST /carte/dossier/verifier?zone_id=`: the visitor's documents (PDF, image or text, 6 at most, 5 MB each) matched to the pièces.
+- `POST /carte/dossier/verifier?zone_id=`: the visitor's documents (PDF, image or text, 6 at most, 50 MB each) matched to the pièces.
   Read in memory and dropped: never stored, never logged, never learned.
 - `POST /carte/rappels`: the visitor sends Dalila's summary (which they read and may correct) and how to reach them, with consent.
   `GET /agent-afi/rappels`, `POST /agent-afi/rappels/{n}/traite`: the agent de l'AFI's queue, behind the agent token.
@@ -26,7 +26,7 @@ from .agent_afi import guard
 router = APIRouter()
 agent = APIRouter(prefix="/agent-afi", dependencies=[Depends(guard)])
 
-MAX_FILES, MAX_BYTES, MAX_CHARS, MAX_IMAGES = 6, 5 * 1024 * 1024, 20000, 3
+MAX_FILES, MAX_BYTES, MAX_CHARS, MAX_IMAGES = 6, 50 * 1024 * 1024, 20000, 3
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
 
 
@@ -78,7 +78,7 @@ async def _read(f: UploadFile, images_left: list[int]) -> dict:
         return {"nom": nom, "texte": "", "erreur": "type non lu (PDF, image ou texte)"}
     data = await f.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
-        return {"nom": nom, "texte": "", "erreur": "plus de 5 Mo"}
+        return {"nom": nom, "texte": "", "erreur": "plus de 50 Mo"}
     try:
         if kind == "pdf":
             from .. import sources
