@@ -45,6 +45,9 @@ export const promoteur = {
   delFavori: (f) => call('/carte/promoteur/favoris', json('DELETE', f)),
   demandes: () => call('/carte/promoteur/demandes'),
   confirmer: (formulaire) => call('/carte/promoteur/demandes', json('POST', { formulaire })),
+  alertes: () => call('/carte/promoteur/alertes'),
+  creerAlerte: (criteres) => call('/carte/promoteur/alertes', json('POST', { criteres })),
+  supprimerAlerte: (n) => call(`/carte/promoteur/alertes/${n}`, { method: 'DELETE' }),
 }
 
 // No language hint: the engine detects it, so derja dictated under a French interface still gets the derja pass.

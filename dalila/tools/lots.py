@@ -92,6 +92,28 @@ def search_lots(gouvernorat=None, zone=None, surface_min=None, surface_max=None,
             "source": "dump: lots, zones, commodites"}
 
 
+ALERT_KEYS = ("gouvernorat", "zone", "surface_min", "surface_max", "prix_max_m2", "near")
+
+
+def alert_criteria(criteres) -> dict:
+    """The search criteria an alert may keep (the ones search_lots understands); anything else is dropped."""
+    c = criteres if isinstance(criteres, dict) else {}
+    return {k: c[k] for k in ALERT_KEYS if c.get(k) not in (None, "")}
+
+
+def matching_lots(criteres: dict) -> list[str]:
+    """Ids of the free lots matching an alert's criteria, today."""
+    return [l["lot_id"] for l in search_lots(**alert_criteria(criteres), limit=500)["data"]["lots"]]
+
+
+def proposer_alerte(criteres) -> dict:
+    """An alert the promoteur can create (« préviens-moi si un lot de 3000 m² se libère à Sousse »): the criteria kept and how many
+    free lots match today. Dalila never creates it herself: the promoteur's own button does."""
+    crit = alert_criteria(criteres)
+    return {"data": {"criteres": crit, "correspondent_aujourdhui": len(matching_lots(crit)) if crit else 0},
+            "source": "dump: lots, zones"}
+
+
 COMPARE_COMMODITES = ("port", "autoroute", "aeroport", "gare")
 
 

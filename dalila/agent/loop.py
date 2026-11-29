@@ -147,6 +147,8 @@ def _card(name: str, res: dict, current: dict | None) -> dict | None:
         return {"type": "demande", "formulaire": data["formulaire"], "manque": data.get("manque", []), "submitted": False}
     if current and current["type"] == "demande":
         return current
+    if name == "proposer_alerte" and data.get("criteres"):
+        return {"type": "alerte", "criteres": data["criteres"], "correspondent_aujourdhui": data.get("correspondent_aujourdhui", 0)}
     if name == "comparer_lots" and len(data.get("lots") or []) >= 2:
         return {"type": "comparaison", "lots": data["lots"], "moins_cher": data.get("moins_cher"), "plus_grand": data.get("plus_grand"),
                 "aide_zdr": data.get("aide_zdr")}

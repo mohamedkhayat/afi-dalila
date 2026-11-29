@@ -31,6 +31,7 @@ def _db() -> sqlite3.Connection:
     con = sqlite3.connect(p)
     con.executescript("""
 CREATE TABLE IF NOT EXISTS favoris(promoteur TEXT, type TEXT, id TEXT, label TEXT, PRIMARY KEY(promoteur, type, id));
+CREATE TABLE IF NOT EXISTS alertes(n INTEGER PRIMARY KEY AUTOINCREMENT, promoteur TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP, criteres TEXT, vus TEXT);
 CREATE TABLE IF NOT EXISTS demandes(n INTEGER PRIMARY KEY AUTOINCREMENT, promoteur TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP, formulaire TEXT);
 """)
     return con
@@ -134,3 +135,48 @@ def confirmer(body: Demande, request: Request) -> dict:
                 return _demande(n, ts, f)
         n = con.execute("INSERT INTO demandes(promoteur, formulaire) VALUES (?,?)", (pid, data)).lastrowid
         return _demande(*con.execute("SELECT n, ts, formulaire FROM demandes WHERE n=?", (n,)).fetchone())
+
+
+class Alerte(BaseModel):
+    criteres: dict[str, Any]
+
+
+def _alerte(n, ts, criteres, vus) -> dict:
+    """An alert with the free lots that match now and were not there when it was made (checked on the current data)."""
+    from dalila import tools
+    crit, seen = json.loads(criteres), set(json.loads(vus))
+    now = tools.search_lots(**tools.alert_criteria(crit), limit=500)["data"]["lots"]
+    return {"n": n, "ts": ts, "criteres": crit, "nouveaux": [{k: l[k] for k in ("lot_id", "zone_id", "zone", "numero", "surface_m2", "prix_m2")}
+                                                             for l in now if l["lot_id"] not in seen]}
+
+
+@router.get("/alertes")
+def alertes(request: Request) -> list[dict]:
+    pid = _need(request)
+    with _db() as con:
+        rows = con.execute("SELECT n, ts, criteres, vus FROM alertes WHERE promoteur=? ORDER BY n DESC", (pid,)).fetchall()
+    return [_alerte(*r) for r in rows]
+
+
+@router.post("/alertes")
+def creer_alerte(body: Alerte, request: Request) -> dict:
+    """The promoteur's own button (Dalila only proposes). The lots matching today are remembered so only new ones are shown."""
+    from dalila import tools
+    pid = _need(request)
+    crit = tools.alert_criteria(body.criteres)
+    if not crit:
+        raise HTTPException(422, "aucun critère de recherche")
+    with _db() as con:
+        if con.execute("SELECT COUNT(*) FROM alertes WHERE promoteur=?", (pid,)).fetchone()[0] >= 20:
+            raise HTTPException(422, "20 alertes au plus")
+        n = con.execute("INSERT INTO alertes(promoteur, criteres, vus) VALUES (?,?,?)",
+                        (pid, json.dumps(crit, ensure_ascii=False), json.dumps(tools.matching_lots(crit)))).lastrowid
+        return _alerte(*con.execute("SELECT n, ts, criteres, vus FROM alertes WHERE n=?", (n,)).fetchone())
+
+
+@router.delete("/alertes/{n}")
+def supprimer_alerte(n: int, request: Request) -> dict:
+    pid = _need(request)
+    with _db() as con:
+        con.execute("DELETE FROM alertes WHERE n=? AND promoteur=?", (n, pid))
+    return {"ok": True}

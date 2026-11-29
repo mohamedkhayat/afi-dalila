@@ -358,3 +358,9 @@ th { background: var(--afi-brand-50); }
 .reasoning li { margin: 3px 0; } .reasoning em { color: var(--muted, #5b6b7c); }
 
 .shared { max-width: 760px; margin: 0 auto; padding: 12px 16px; }
+
+/* promoteur alerts */
+.alert-card p { margin: 4px 0; }
+.alerts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.alerts .alert-head { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.ok { color: var(--ok, #1d7a46); display: flex; gap: 4px; align-items: center; }

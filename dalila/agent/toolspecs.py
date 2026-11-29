@@ -20,6 +20,9 @@ TOOL_SPECS = [
     _t("comparer_lots", "Compare 2 à 4 lots côte à côte (surface, prix au m² et total, zone, ZDR, distances au port, à l'autoroute, à l'aéroport, à la gare). "
        "À appeler quand le visiteur veut comparer des lots déjà cités (prends leurs ids dans les balises [[LOT:id:nom]] de la conversation).",
        {"lot_ids": {"type": "array", "items": S, "description": "2 à 4 lot_id"}}, ["lot_ids"]),
+    _t("proposer_alerte", "Propose une alerte au promoteur (« préviens-moi si un lot de 3000 m² se libère à Sousse ») : critères gardés et nombre de lots "
+       "qui correspondent aujourd'hui. Tu ne crées jamais l'alerte : le promoteur la confirme avec son bouton (il doit être connecté).",
+       {"criteres": {"type": "object", "description": "gouvernorat, zone, surface_min, surface_max, prix_max_m2, near"}}, ["criteres"]),
     _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
     _t("pourquoi", "À appeler dès qu'un visiteur parle d'un projet ou d'un secteur (pêche, huilerie, textile…) et demande à qui s'adresser, quel organisme, quelles autorisations ou quelles commodités et quelle zone: donne le chemin secteur → organisme et commodités utiles. Ne réponds jamais à cela de mémoire.", {"secteur": S, "zone_id": S}, ["secteur"]),
     _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",

@@ -6,6 +6,7 @@ import { ArrowUp, Check, Close, File, Mic, Pencil, Speaker, SpeakerOff, Steps, T
 import Answer from './Rich.jsx'
 import VoiceCalibration from './VoiceCalibration.jsx'
 import { ComparisonCard, ReasoningCard } from './Cards.jsx'
+import { AlertCard } from './Alerts.jsx'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -93,7 +94,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
       const r = await ask({ message, history, lang, contexte: { ...contexte, ...extraContexte } })
       const down = r.source === 'agent_indisponible'
       const demande = r.action?.type === 'demande' ? r.action : null
-      const card = ['comparaison', 'raisonnement'].includes(r.action?.type) ? r.action : null
+      const card = ['comparaison', 'raisonnement', 'alerte'].includes(r.action?.type) ? r.action : null
       setMessages((m) => [...m, { id: mid(), role: 'assistant', text: r.message, logId: r.log_id, etapes: r.etapes || [], demande, card, error: down ? 'unavailable' : null }])
       if (r.action) onAction?.(r.action)
       onAnswer?.()
@@ -240,6 +241,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
             )}
             {m.card?.type === 'comparaison' && <ComparisonCard card={m.card} lang={lang} onLot={onLot} />}
             {m.card?.type === 'raisonnement' && <ReasoningCard card={m.card} lang={lang} onZone={onZone} />}
+            {m.card?.type === 'alerte' && <AlertCard card={m.card} lang={lang} />}
             {m.demande && (
               <button type="button" className="action-card" onClick={() => onOpenDemande?.()}>
                 <span className="entity-icon"><File size={18} /></span>

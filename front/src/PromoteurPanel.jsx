@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { MyAlerts } from './Alerts.jsx'
 import { promoteur as api } from './api.js'
 import { Check, File, Pin, Plot, Star as StarIcon, StarFilled } from './icons.jsx'
 
@@ -112,6 +113,7 @@ export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris
         </form>
       ) : (
         <>
+          <MyAlerts lang={lang} onLot={onLot} />
           <section className="block">
             <div className="block-head"><h3>{s.mine} <span className="count">{mine.length}</span></h3></div>
             {mine.length === 0 ? <p className="empty">{s.noMine}</p> : (
