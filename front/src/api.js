@@ -16,6 +16,13 @@ const json = (method, data, headers = {}) => ({ method, headers: { 'Content-Type
 export const ask = ({ message, history, lang, contexte }) => call('/carte/chatbot', json('POST', { message, history, lang, contexte }))
 // « utile / pas utile » with an optional comment: badly rated questions feed the learning cycle (F06)
 export const rate = (log_id, utile, commentaire) => call('/carte/chatbot/avis', json('POST', { log_id, utile, commentaire: commentaire || null }))
+// The visitor's document (business plan, scan, photo), read on the server for this session only
+export function uploadDocument(file) {
+  const fd = new FormData()
+  fd.append('fichier', file, file.name)
+  return call('/carte/chatbot/document', { method: 'POST', body: fd })
+}
+export const removeDocument = () => call('/carte/chatbot/document', { method: 'DELETE' })
 export const getZones = () => call('/api/zones')
 export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
 export const getContact = () => call('/api/contact')

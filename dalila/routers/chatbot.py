@@ -9,10 +9,11 @@ from __future__ import annotations
 import asyncio
 import inspect
 import os
+import re
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -37,7 +38,7 @@ class ChatRequest(BaseModel):
 
 
 SESSION_COOKIE = "dalila_session"
-SERVER_KEYS = ("session_id", "promoteur_id")
+SERVER_KEYS = ("session_id", "promoteur_id", "document")
 
 
 class Avis(BaseModel):
@@ -85,16 +86,14 @@ async def _call(respond, req: ChatRequest, contexte: dict) -> dict:
 async def chatbot(req: ChatRequest, request: Request, response: Response) -> ChatResponse:
     state = request.app.state
     timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
-    # The session is the server's: learning counts distinct sessions, so a visitor must not be able to pick one.
-    session = request.cookies.get(SESSION_COOKIE) or ""
-    if not (len(session) == 32 and session.isalnum()):
-        session = uuid.uuid4().hex
-    response.set_cookie(SESSION_COOKIE, session, httponly=True, samesite="lax", max_age=60 * 60 * 24)
+    session = _session(request, response)
     # session_id and promoteur_id belong to the server: the browser's copy is dropped. The promoteur id (memory across conversations) is set here
     # from the signed promoteur cookie (routers/promoteur.py), never from the request body.
     contexte = {**{k: v for k, v in (req.contexte or {}).items() if k not in SERVER_KEYS}, "session_id": session}
     if pid := promoteur.current(request):
         contexte["promoteur_id"] = pid
+    if doc := _documents(request).get(session):
+        contexte["document"] = doc
     try:
         out = await asyncio.wait_for(_call(state.respond, req, contexte), timeout=timeout)
         if not isinstance(out, dict) or not str(out.get("message") or "").strip():
@@ -106,6 +105,74 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
     if len(state.trace) > 500:
         state.trace.pop(next(iter(state.trace)))
     return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"))
+
+
+def _session(request: Request, response: Response) -> str:
+    """The session is the server's: learning counts distinct sessions, so a visitor must not be able to pick one."""
+    session = request.cookies.get(SESSION_COOKIE) or ""
+    if not (len(session) == 32 and session.isalnum()):
+        session = uuid.uuid4().hex
+    response.set_cookie(SESSION_COOKIE, session, httponly=True, samesite="lax", max_age=60 * 60 * 24)
+    return session
+
+
+MAX_DOC_BYTES, MAX_DOC_CHARS = 5 * 1024 * 1024, 8000
+DOC_TYPES = {"application/pdf": "pdf", "text/plain": "text", "image/png": "image", "image/jpeg": "image", "image/webp": "image"}
+
+
+def _documents(request: Request) -> dict:
+    """The visitor's attached document, per session, in memory only: never logged, never learned, gone on restart."""
+    if not hasattr(request.app.state, "documents"):
+        request.app.state.documents = {}
+    return request.app.state.documents
+
+
+def read_image(data: bytes, mime: str) -> str:
+    """A photo or a scan: the main model's vision copies the text. ponytail: one page per image; multi-page scans as PDF need a text layer."""
+    import base64
+
+    from dalila.agent.client import HttpClient, Unavailable
+    r = HttpClient().chat([{"role": "user", "content": [
+        {"type": "text", "text": "Recopie fidèlement tout le texte de ce document, sans rien ajouter ni résumer."},
+        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}"}}]}])
+    if isinstance(r, Unavailable) or not r.content.strip():
+        raise ValueError("lecture d'image indisponible")
+    return r.content
+
+
+@router.post("/carte/chatbot/document")
+async def document(request: Request, response: Response, fichier: UploadFile = File(...)) -> dict:
+    """Grid « analyse intelligente d'un document »: a business plan, a scan or a photo; Dalila reads it and matches the project."""
+    kind = DOC_TYPES.get((fichier.content_type or "").split(";")[0])
+    if not kind:
+        raise HTTPException(415, "PDF, image ou texte seulement")
+    data = await fichier.read(MAX_DOC_BYTES + 1)
+    if len(data) > MAX_DOC_BYTES:
+        raise HTTPException(413, "document trop lourd (5 Mo au plus)")
+    try:
+        if kind == "pdf":
+            from .. import sources
+            text = sources.pdf_text(data)
+        elif kind == "text":
+            text = data.decode("utf-8", "replace")
+        else:
+            text = await run_in_threadpool(read_image, data, fichier.content_type)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    text = re.sub(r"\[\[[^\]]*\]\]", " ", text).strip()[:MAX_DOC_CHARS]  # no tags smuggled in through a document
+    if not text:
+        raise HTTPException(422, "aucun texte lisible")
+    docs = _documents(request)
+    docs[_session(request, response)] = {"nom": (fichier.filename or "document")[:80], "texte": text}
+    while len(docs) > 200:
+        docs.pop(next(iter(docs)))
+    return {"nom": (fichier.filename or "document")[:80], "caracteres": len(text)}
+
+
+@router.delete("/carte/chatbot/document")
+def remove_document(request: Request, response: Response) -> dict:
+    _documents(request).pop(_session(request, response), None)
+    return {"ok": True}
 
 
 @router.post("/carte/chatbot/avis")

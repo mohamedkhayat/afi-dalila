@@ -94,7 +94,10 @@ def _run(message, history, lang, contexte, client, tools):
     msgs = [{"role": "system", "content": prompts.system_prompt(lang_d, script, contexte, knowledge, concepts, memoire)}]
     msgs += [{"role": h["role"], "content": h["content"]} for h in history if h.get("role") in ("user", "assistant") and h.get("content")]
     msgs.append({"role": "user", "content": message})
+    doc = (contexte or {}).get("document")
     visitor = [message, memoire] + [h["content"] for h in history if h.get("role") == "user" and h.get("content")]
+    if isinstance(doc, dict):
+        visitor.append(str(doc.get("texte") or ""))  # figures written in the visitor's own document are theirs
 
     results: list[dict] = []
     used: list[dict] = []

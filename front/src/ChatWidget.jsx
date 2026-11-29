@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
-import { ApiError, ask, getLot, rate, stt, tts } from './api.js'
+import { ApiError, ask, getLot, rate, removeDocument, stt, tts, uploadDocument } from './api.js'
 import { t } from './i18n.js'
 import { parseBlocks, parseInline, parseTags, safeUrl } from './tags.js'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
@@ -89,6 +89,9 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
   const [consentOpen, setConsentOpen] = useState(false)
   const [voiceNotice, setVoiceNotice] = useState('')
   const [speak, setSpeakState] = useState(getSpeak())
+  const [doc, setDoc] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef(null)
   const [talk, setTalk] = useState(false)   // continuous voice (story 107): listen again after each answer
   const talkRef = useRef(false)
   const speakRef = useRef(speak)
@@ -167,6 +170,22 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     if (talk) { stopTalk(); stopPlayback(); if (recording) { await recording.stop(); setRecording(null) } setVoiceNotice(''); return }
     if (!hasConsent()) { setConsentOpen('talk'); return }
     talkRef.current = true; setTalk(true); listen()
+  }
+
+  // Grid « analyse intelligente d'un document »: the visitor attaches a business plan, a scan or a photo; Dalila reads it and
+  // matches the project to lots, zones and démarches. The text stays on the server for this session only.
+  async function attach(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setUploading(true); setVoiceNotice('')
+    try {
+      const r = await uploadDocument(f)
+      setDoc(r)
+      send(s.docAsk(r.nom))
+    } catch (err) {
+      setVoiceNotice(err?.status === 413 ? s.docTooBig : s.docError)
+    } finally { setUploading(false) }
   }
 
   async function micClick() {
@@ -255,7 +274,13 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
       {voiceNotice && <p className="notice" role="status">{voiceNotice}</p>}
       {transcribing && <p className="notice" role="status">…</p>}
 
+      {doc && (
+        <p className="notice doc-chip" role="status">📎 {doc.nom}
+          <button type="button" className="icon" aria-label={s.docRemove} title={s.docRemove} onClick={() => { removeDocument().catch(() => {}); setDoc(null) }}>×</button></p>
+      )}
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send() }}>
+        <input ref={fileRef} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" onChange={attach} />
+        <button type="button" className="icon" aria-label={s.attach} title={s.attach} disabled={busy || uploading} onClick={() => fileRef.current?.click()}>{uploading ? '…' : '📎'}</button>
         {micSupported() && (
           <button type="button" className={`icon mic ${recording ? 'rec' : ''}`} onClick={micClick} aria-pressed={!!recording} aria-label={recording ? s.micStop : s.mic} title={recording ? s.micStop : s.mic}>{recording ? '■' : '🎙'}</button>
         )}
