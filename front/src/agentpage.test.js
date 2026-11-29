@@ -39,3 +39,16 @@ describe('« essayer sur la carte » links from the guide', () => {
     expect(questionFromHash('#/agent')).toBe(null)
   })
 })
+
+describe('a partner source that fails, in words', () => {
+  it('names the cause and keeps the raw error for the tooltip', async () => {
+    const { sourceState } = await import('./agentData.js')
+    expect(sourceState({ etat: 'échec', cause: 'delai', erreur: 'ReadTimeout: The read operation timed out' }))
+      .toEqual({ label: 'Le site ne répond pas', tone: 'warn', detail: 'ReadTimeout: The read operation timed out' })
+    expect(sourceState({ etat: 'ok' })).toEqual({ label: 'ok', tone: 'ok', detail: null })
+  })
+  it('says Dalila keeps the text of a source that cannot be read', () => {
+    const items = attention({ sources: [{ etat: 'échec', texte_garde: true }, { etat: 'échec', texte_garde: true }, { etat: 'ok' }] })
+    expect(items[0].text(2)).toBe('2 sources partenaires n’ont pas pu être relues : Dalila cite leur dernier texte gardé')
+  })
+})

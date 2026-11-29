@@ -245,6 +245,27 @@ def list_sources(conn: sqlite3.Connection) -> list[dict]:
             for r in conn.execute("SELECT id, url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id")]
 
 
+def cause(detail: str | None) -> str | None:
+    """Why a read failed, as a word the agent de l'AFI can act on: `delai` (the site does not answer), `injoignable` (no such host,
+    connection refused), `introuvable` (404), `erreur_site` (5xx or another HTTP error), `page_vide`, `refusee` (not an allowed public
+    address), `autre`."""
+    if not detail:
+        return None
+    d = detail.lower()
+    if "timeout" in d or "timed out" in d:
+        return "delai"
+    if "nom introuvable" in d or "name or service" in d or "getaddrinfo" in d or "connecterror" in d or "connection refused" in d:
+        return "injoignable"
+    m = re.search(r"http (\d{3})", d)
+    if m:
+        return "introuvable" if m.group(1) in ("404", "410") else "erreur_site"
+    if "empty page" in d:
+        return "page_vide"
+    if d.startswith("refused"):
+        return "refusee"
+    return "autre"
+
+
 def status(conn: sqlite3.Connection) -> list[dict]:
     """Each active source: last good read, the outcome of the last attempt (ok, échec with its reason, or jamais lu), text kept."""
     out = []
@@ -252,8 +273,11 @@ def status(conn: sqlite3.Connection) -> list[dict]:
         last = conn.execute("SELECT quand, action, detail FROM sources_journal WHERE url = ? AND action IN ('lecture', 'lecture_echec') ORDER BY id DESC LIMIT 1",
                             (s["url"],)).fetchone()
         etat = "jamais lu" if last is None else ("ok" if last["action"] == "lecture" else "échec")
+        erreur = last["detail"] if last and last["action"] == "lecture_echec" else None
         out.append({"url": s["url"], "nom": s["nom"], "derniere_lecture": s["lu_le"], "etat": etat, "derniere_tentative": last["quand"] if last else None,
-                    "erreur": last["detail"] if last and last["action"] == "lecture_echec" else None, "texte_garde": bool(s["texte"])})
+                    "erreur": erreur, "cause": cause(erreur), "texte_garde": bool(s["texte"]),
+                    # the text Dalila still cites: read by us at `derniere_lecture`, or given with AFI's own list of sources (the dump)
+                    "texte_origine": ("lecture" if s["lu_le"] else "base") if s["texte"] else None})
     return out
 
 

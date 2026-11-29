@@ -9,8 +9,12 @@ export function attention({ rappels, analyses, misunderstood, needs, sources, ca
   const items = [
     rappels && { key: 'rappels', tab: 'rappels', count: rappels.filter((r) => r.statut === 'a_traiter').length, level: 'alerte',
       text: (n) => (n > 1 ? `${n} visiteurs attendent d’être rappelés par un conseiller` : 'Un visiteur attend d’être rappelé par un conseiller') },
-    sources && { key: 'sources', tab: 'sources', count: sources.filter((s) => s.etat === 'échec').length,
-      text: (n) => `${n > 1 ? `${n} sources partenaires n'ont` : 'Une source partenaire n\'a'} pas pu être lue${n > 1 ? 's' : ''} à la dernière tentative`, level: 'alerte' },
+    sources && (() => {
+      const failed = sources.filter((s) => s.etat === 'échec')
+      const kept = failed.length > 0 && failed.every((s) => s.texte_garde)  // Dalila still cites what she read last: less urgent
+      return { key: 'sources', tab: 'sources', count: failed.length, level: kept ? 'info' : 'alerte',
+        text: (n) => `${n > 1 ? `${n} sources partenaires n\u2019ont` : 'Une source partenaire n\u2019a'} pas pu être relue${n > 1 ? 's' : ''}${kept ? ` : Dalila cite leur dernier texte gardé` : ' : Dalila ne peut pas les citer'}` }
+    })(),
     misunderstood && { key: 'mal', tab: 'mal', count: misunderstood.length,
       text: (n) => `${n > 1 ? `${n} questions que Dalila n'a` : 'Une question que Dalila n\'a'} pas comprise${n > 1 ? 's' : ''}` },
     needs && { key: 'besoins', tab: 'besoins', count: needs.length,
@@ -48,7 +52,7 @@ export const TAB_INFO = {
     empty: 'Aucun besoin non couvert : chaque demande a trouvé un service ou une donnée.' },
   mal: { title: 'Questions mal comprises', lede: 'Les questions où Dalila n\'a pas su quoi faire, avec la langue et l\'écriture (arabe, arabizi, latin). Une question qui revient appelle un synonyme ou une source.',
     empty: 'Dalila a compris toutes les questions reçues.' },
-  sources: { title: 'Sources partenaires', lede: 'Les pages des partenaires (TIA, APII, APIA, FIPA…) que Dalila lit et cite avec leur lien. Elle ne lit que ces adresses. Relisez-les après une mise à jour d\'un site.',
+  sources: { title: 'Sources partenaires', lede: 'Les pages des partenaires (TIA, APII, APIA, FIPA…) que Dalila lit et cite avec leur lien. Elle ne lit que ces adresses. Quand un site ne répond pas, Dalila continue de citer le dernier texte gardé ; elle réessaie à chaque relecture. Relisez-les après une mise à jour d\'un site.',
     empty: 'Aucune source : Dalila ne répond alors qu\'avec les données de l\'AFI.' },
   reglages: { title: 'Réglages', lede: 'Le modèle, la voix et les langues que Dalila propose aux visiteurs. Ils s\'appliquent sans redémarrer.', empty: '' },
 }
@@ -94,3 +98,12 @@ export const LEARNING_STEPS = [
   ['La publication', 'Ce qui passe est publié seul, en une nouvelle version, et noté dans le « Journal ».'],
   ['Votre contrôle', 'Vous annulez une version, désactivez une connaissance ou revenez en arrière : la réponse suivante en tient compte.'],
 ]
+
+// why a partner source failed, as the agent de l'AFI reads it; the raw error stays for the tooltip
+const CAUSES = { delai: 'Le site ne répond pas', injoignable: 'Site injoignable', introuvable: 'Page introuvable', erreur_site: 'Erreur du site',
+  page_vide: 'Page vide', refusee: 'Adresse refusée', autre: 'Lecture impossible' }
+export function sourceState(r) {
+  if (r.etat === 'ok') return { label: 'ok', tone: 'ok', detail: null }
+  if (r.etat !== 'échec') return { label: r.etat, tone: 'off', detail: null }
+  return { label: CAUSES[r.cause] || CAUSES.autre, tone: 'warn', detail: r.erreur || null }
+}

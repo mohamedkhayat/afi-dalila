@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
-import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed } from './agentData.js'
+import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed, sourceState } from './agentData.js'
 import {
   Alert, Arrow, Back, Book, Bulb, Chat, Check, Close, Dashboard, Database, File, Globe, Help, History, Link, Pencil, Plot, Refresh, Reject, Search,
   Phone, Sliders, Steps, Users,
@@ -404,10 +404,10 @@ export default function AgentPage() {
               <Table rows={[...data.status].sort((x, y) => (y.etat === 'échec') - (x.etat === 'échec'))} empty={TAB_INFO.sources.empty}
                 cols={[['nom', 'Source', (r) => <span className="src-cell"><b>{r.nom || r.url}</b>
                     <a className="url" href={r.url} target="_blank" rel="noreferrer" title={r.url}>{r.url.replace(/^https?:\/\/(www\.)?/, '')}</a></span>],
-                  ['etat', 'État', (r) => <Status tone={r.etat === 'ok' ? 'ok' : 'warn'}>{r.etat}</Status>],
-                  ['derniere_lecture', 'Dernière bonne lecture', (r) => <span className="when">{quand(r.derniere_lecture)}
-                    {r.etat === 'échec' && <small>tentative {quand(r.derniere_tentative)}{r.erreur ? ` : ${r.erreur}` : ''}</small>}</span>],
-                  ['texte_garde', 'Texte gardé', (r) => (r.texte_garde ? 'oui' : 'non')]]}
+                  ['etat', 'État', (r) => { const st = sourceState(r); return <span title={st.detail || undefined}><Status tone={st.tone}>{st.label}</Status></span> }],
+                  ['derniere_lecture', 'Texte cité par Dalila', (r) => <span className="when">
+                    {r.derniere_lecture ? `lu le ${quand(r.derniere_lecture)}` : r.texte_origine === 'base' ? 'texte de la base de l’AFI' : 'aucun'}
+                    {r.etat === 'échec' && <small>dernier essai {quand(r.derniere_tentative)}</small>}</span>]]}
                 action={(r) => <button className="ghost small" onClick={() => act(() => agent.removeSource(r.url), 'Source retirée.')}>Retirer</button>} />
               <h3 className="section-title">Journal des sources</h3>
               <Table rows={data.journal.slice(0, 50)} empty="Aucune lecture pour le moment."
