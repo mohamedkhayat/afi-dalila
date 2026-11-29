@@ -30,3 +30,15 @@ def test_a_second_wrong_reply_is_kept_not_looped():
     client = FakeClient([Reply("مرحبا، عندنا برشا أراضي متاحة في سوسة توا."), Reply("مرحبا، عندنا برشا أراضي متاحة في سوسة توا.")])
     r = respond("I am looking for land in Sousse, what are the options?", DERJA_HISTORY, "en", {}, client=client, tools={})
     assert len(client.calls) == 2 and r["message"]
+
+
+# ---- the brief's tag format: [[ZONE:id:nom]], [[LOT:id:nom]], [[CHOIX:texte]], [[PDF:url:libellé]] (BF5, contract) ---------------
+
+def test_brief_format_tags_survive_the_guard_when_the_id_was_returned():
+    from dalila.agent.guards import guard_tags
+    results = [{"data": {"zones": [{"zone_id": "932112"}], "lots": [{"lot_id": "755"}], "lien": "https://afi.example/fiche.pdf"}}]
+    reply = "Voir [[ZONE:932112:ZI Korba]], [[LOT:755:Lot 12]], [[PDF:https://afi.example/fiche.pdf:Fiche acquisition]] et [[CHOIX:Oui]]."
+    assert guard_tags(reply, results) == reply
+    assert "[[ZONE:999:Fausse]]" not in guard_tags("[[ZONE:999:Fausse]]", results)
+    assert guard_tags("[[PDF:https://evil.example/x.pdf:Piège]]", results) == ""
+    assert guard_tags("[[PDF:https://afi.example/fiche.pdf|Fiche]]", results) == "[[PDF:https://afi.example/fiche.pdf|Fiche]]"

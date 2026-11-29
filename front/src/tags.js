@@ -12,9 +12,14 @@ export function parseTags(raw) {
     const raw = m[2].trim()
     if (type === 'choix') {  // the Brain writes the options of one question in one tag: [[CHOIX:a|b|c]]
       for (const opt of raw.split('|').map((o) => o.trim()).filter(Boolean)) parts.push({ type, value: opt, label: null })
-    } else if (type === 'pdf') {  // [[PDF:url|label]]
+    } else if (type === 'pdf') {  // [[PDF:url|label]] or the brief's [[PDF:url:libellé]]
       const bar = raw.indexOf('|')
-      parts.push(bar >= 0 ? { type, value: raw.slice(0, bar).trim(), label: raw.slice(bar + 1).trim() || null } : { type, value: raw, label: null })
+      if (bar >= 0) parts.push({ type, value: raw.slice(0, bar).trim(), label: raw.slice(bar + 1).trim() || null })
+      else {
+        const host = raw.indexOf('://'), cut = raw.lastIndexOf(':')
+        const label = cut > host + 2 ? raw.slice(cut + 1) : ''
+        parts.push(label && !label.includes('/') ? { type, value: raw.slice(0, cut).trim(), label: label.trim() || null } : { type, value: raw, label: null })
+      }
     } else {
       const cut = raw.indexOf(':')
       parts.push(cut >= 0 ? { type, value: raw.slice(0, cut).trim(), label: raw.slice(cut + 1).trim() || null } : { type, value: raw, label: null })

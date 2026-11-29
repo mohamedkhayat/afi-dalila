@@ -74,3 +74,11 @@ describe('bold that straddles a tag', () => {
     expect(parseInline(':**')).toEqual([{ b: false, t: ':' }])
   })
 })
+
+describe("the brief's tag format", () => {
+  it('reads [[PDF:url:libellé]] and keeps a bare url whole', () => {
+    expect(parseTags('[[PDF:https://afi.example/f.pdf:Fiche acquisition]]')[0]).toMatchObject({ type: 'pdf', value: 'https://afi.example/f.pdf', label: 'Fiche acquisition' })
+    expect(parseTags('[[PDF:https://afi.example/f.pdf]]')[0]).toMatchObject({ value: 'https://afi.example/f.pdf', label: null })
+    expect(parseTags('[[ZONE:932112:ZI Korba]]')[0]).toMatchObject({ type: 'zone', value: '932112', label: 'ZI Korba' })
+  })
+})

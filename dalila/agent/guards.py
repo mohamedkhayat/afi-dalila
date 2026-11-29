@@ -84,16 +84,28 @@ def returned_ids(results: list) -> set[str]:
     return {str(v) for r in results for v in _leaves(r) if isinstance(v, (str, int))}
 
 
+def pdf_url(arg: str) -> str:
+    """The link of a PDF tag: the brief's [[PDF:url:libellé]] or [[PDF:url|libellé]]. The label starts at the last « : » after the host
+    that is not followed by a « / » (a port or a path never contains one there)."""
+    arg = arg.split("|", 1)[0].strip()
+    scheme, sep, rest = arg.partition("://")
+    if sep and ":" in rest:
+        head, _, label = rest.rpartition(":")
+        if "/" not in label:
+            return f"{scheme}://{head}".strip()
+    return arg
+
+
 def guard_tags(reply: str, results: list) -> str:
     """Drop ZONE/LOT tags whose id no tool returned, and PDF tags whose link no tool returned."""
     ids = returned_ids(results)
 
     def keep(m):
         kind, arg = m.group(1), m.group(2)
-        if kind in ("ZONE", "LOT"):
-            return m.group(0) if arg.strip() in ids else ""
+        if kind in ("ZONE", "LOT"):  # the brief's [[ZONE:id:nom]] and the short [[ZONE:id]]
+            return m.group(0) if arg.split(":", 1)[0].strip() in ids else ""
         if kind == "PDF":
-            url = arg.split("|")[0].strip()
+            url = pdf_url(arg)
             return m.group(0) if url.startswith("https://") and url in ids else ""
         return m.group(0)
 
