@@ -68,23 +68,40 @@ def _industrial(activite: str) -> bool:
     return any((AFI[c], RDF.type, AFI.Secteur) in g or (AFI[c], RDF.type, AFI.Projet) in g for c in find_concepts(activite, extra))
 
 
+# A permissive passage naming the whole agro-food branch covers an agro-food project (an huilerie is an « industrie agro-alimentaire »).
+AGRO = re.compile(r"agro\W?alimentaire|industries? alimentaires?")
+
+
+def _agro(activite: str) -> bool:
+    """The activité reaches a projet or secteur of the agro-food branch (the APIA secteurs: huiles, dattes, lait, mer…)."""
+    from dalila.ontology.data import APIA_SECTEURS
+    extra = _published()
+    g, _ = graph(extra)
+    for c in find_concepts(activite, extra):
+        secteurs = {c} | {str(o).rsplit("#", 1)[-1].rsplit("/", 1)[-1] for o in g.objects(AFI[c], AFI.pourSecteur)}
+        if secteurs & APIA_SECTEURS:
+            return True
+    return False
+
+
 def matches(zone_id: str, activite: str, rows: list[dict] | None = None) -> list[dict]:
     rows = load() if rows is None else rows
-    ts, industrial = terms(activite), _industrial(activite)
+    ts, industrial, agro = terms(activite), _industrial(activite), _agro(activite)
     out = []
     for r in rows:
         if str(r["zone_id"]) != str(zone_id):
             continue
         text = norm(r["texte"])
         via = "mot" if any(_hit(text, t) for t in ts) else (
-            "catégorie" if industrial and ((r["statut"] == "interdite" and ALL_INDUSTRY.search(text)) or (r["statut"] in PERMISSIVE and ALL_CATEGORIES.search(text))) else None)
+            "catégorie" if industrial and ((r["statut"] == "interdite" and ALL_INDUSTRY.search(text)) or (r["statut"] in PERMISSIVE and ALL_CATEGORIES.search(text))) else (
+                "branche" if agro and r["statut"] in PERMISSIVE and AGRO.search(text) else None))
         if via:  # a vocation passage can only match by word
             out.append({"sous_zone": r["sous_zone"], "article": r["article"], "page": r["page"], "page_imprimee": r.get("page_imprimee"), "pdf": r["pdf"],
                         "statut": "autorisée" if r["statut"] == "vocation" else r["statut"], "via": via if r["statut"] != "vocation" else "vocation",
                         "verifie": bool(r["verifie"]), "extrait": r["texte"], "texte_verbatim": r["texte"] if r["verifie"] else None})
     # a forbidden word beats a permission by category in the same sous-zone (« huileries » interdites, établissements de 1ère à 3ème catégorie autorisés)
     banned = {m["sous_zone"] for m in out if m["via"] == "mot" and m["statut"] == "interdite"}
-    return [m for m in out if not (m["via"] == "catégorie" and m["statut"] in PERMISSIVE and m["sous_zone"] in banned)]
+    return [m for m in out if not (m["via"] in ("catégorie", "branche") and m["statut"] in PERMISSIVE and m["sous_zone"] in banned)]
 
 
 def lookup(zone_id: str, activite: str, rows: list[dict] | None = None) -> dict:

@@ -147,7 +147,7 @@ def _is_pdf(url: str, headers: dict, head: bytes | str) -> bool:
     return "pdf" in headers.get("content-type", "") or url.lower().split("?")[0].endswith(".pdf") or head[:5] in (b"%PDF-", "%PDF-")
 
 
-def pdf_text(body: bytes) -> str:
+def pdf_text(body: bytes, max_pages: int = 200, max_chars: int = 2_000_000) -> str:
     """The text of a PDF source (story 106), page by page. Scanned PDFs have no text: that is a failed read, never a guess."""
     import io
 
@@ -156,7 +156,14 @@ def pdf_text(body: bytes) -> str:
     if len(body) > MAX_PDF_BYTES:
         raise ValueError("PDF trop lourd")
     try:
-        text = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(body)).pages)
+        parts, n = [], 0
+        for page in PdfReader(io.BytesIO(body)).pages[:max_pages]:
+            t = page.extract_text() or ""
+            parts.append(t)
+            n += len(t)
+            if n >= max_chars:
+                break
+        text = "\n".join(parts)[:max_chars]
     except Exception as e:  # pypdf raises many types on a broken file
         raise ValueError(f"PDF illisible: {type(e).__name__}") from e
     if not text.strip():

@@ -162,14 +162,14 @@ async def document(request: Request, response: Response, fichier: UploadFile = F
     try:
         if kind == "pdf":
             from .. import sources
-            text = sources.pdf_text(data)
+            text = await run_in_threadpool(sources.pdf_text, data, 30, MAX_DOC_CHARS * 2)  # off the event loop, pages and text capped
         elif kind == "text":
             text = data.decode("utf-8", "replace")
         else:
             text = await run_in_threadpool(read_image, data, fichier.content_type)
     except ValueError as e:
         raise HTTPException(422, str(e))
-    text = re.sub(r"\[\[[^\]]*\]\]", " ", text).strip()[:MAX_DOC_CHARS]  # no tags smuggled in through a document
+    text = text[:MAX_DOC_CHARS].replace("[[", " ").replace("]]", " ").strip()  # capped first; no tags smuggled in through a document
     if not text:
         raise HTTPException(422, "aucun texte lisible")
     docs = _documents(request)

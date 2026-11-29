@@ -92,3 +92,18 @@ def test_a_published_synonym_reaches_the_cahier_and_an_undo_takes_it_away(tmp_pa
     assert zr.lookup("Z1", "maasra zit", ROWS)["data"]["statut"] == "interdite"
     learning.undo(r["version"])
     assert zr.lookup("Z1", "maasra zit", ROWS)["data"]["statut"] == "inconnu"
+
+
+def test_an_agro_food_project_matches_its_branch_unless_named_and_banned():
+    rows = [
+        {"zone_id": "K", "pdf": "k.pdf", "page": 81, "page_imprimee": "79", "sous_zone": "UIb", "article": "Nomenclature", "statut": "autorisée",
+         "texte": "Industries agro-alimentaires", "verifie": False},
+        {"zone_id": "B", "pdf": "b.pdf", "page": 5, "page_imprimee": "3", "sous_zone": "UIb", "article": "Art. 1", "statut": "autorisée",
+         "texte": "les industries agro-alimentaires", "verifie": True},
+        {"zone_id": "B", "pdf": "b.pdf", "page": 4, "page_imprimee": "2", "sous_zone": "UIb", "article": "Art. 2", "statut": "interdite",
+         "texte": "les tanneries et huileries", "verifie": True},
+    ]
+    assert zr.zones_allowing("huilerie", rows) == ["K"]
+    m = zr.matches("K", "huilerie", rows)
+    assert m and m[0]["via"] == "branche"
+    assert zr.zones_allowing("menuiserie", rows) == []  # not an agro-food project: the branch does not apply

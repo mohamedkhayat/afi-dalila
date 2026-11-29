@@ -134,7 +134,8 @@ def test_zones_autorisant_lists_zones_whose_cahier_allows_the_activite(conn):
 
 
 def test_zones_autorisant_lists_silent_cahiers_apart_never_as_allowed(conn):
-    d = shape(tools.zones_autorisant("abattoir"))  # Sousse forbids it; Korba, Soliman, Sfax say nothing about it
-    assert d["zones"] == [] and SOUSSE not in {z["zone_id"] for z in d["sans_mention"]}
-    assert {KORBA, SOLIMAN, SFAX} <= {z["zone_id"] for z in d["sans_mention"]}
+    d = shape(tools.zones_autorisant("abattoir"))  # Sousse forbids it; Soliman allows the agro-food branch; Korba, Sfax say nothing
+    assert [z["zone_id"] for z in d["zones"]] == [SOLIMAN]
+    assert SOUSSE not in {z["zone_id"] for z in d["sans_mention"] + d["zones"]}
+    assert {KORBA, SFAX} <= {z["zone_id"] for z in d["sans_mention"]}
     assert all(z["statut"] == "inconnu" for z in d["sans_mention"])
