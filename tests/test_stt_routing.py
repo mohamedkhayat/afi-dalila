@@ -31,17 +31,35 @@ def stt(f):
     return RoutedSTT(detect=f.detect, linto=f.linto, whisper=f.whisper, whisper_ar=f.whisper_ar, decode=lambda b: b)
 
 
-def test_derja_linto_is_sure_of_stays_with_linto_without_asking_whisper():
+def test_derja_linto_is_sure_of_stays_with_linto_without_waiting_for_whisper():
+    import threading
+
+    release = threading.Event()  # Whisper's Arabic pass runs alongside LinTO (CPU time, docs/evaluations/stt.md); never awaited here
     f = Fake({"ar": 0.62, "fr": 0.3}, linto="نحب أرض في نابل", linto_conf=0.99)
-    t = stt(f).transcribe(b"x")
-    assert t.texte == "نحب أرض في نابل" and t.lang == "tn" and "linto" in t.modele and f.calls == ["detect", "linto"]
+    f.whisper_ar = lambda pcm: (release.wait(5), ("", 0.0))[1]
+    try:
+        t = stt(f).transcribe(b"x")
+    finally:
+        release.set()
+    assert t.texte == "نحب أرض في نابل" and t.lang == "tn" and "linto" in t.modele
 
 
 def test_standard_arabic_whisper_is_sure_of_goes_to_whisper():
     f = Fake({"ar": 0.99}, linto="يا صاحب مصنع دخان", linto_conf=0.78, ar="يتصاعد من المصنع دخان أبيض", ar_lp=-0.19)
     t = stt(f).transcribe(b"x")
     assert t.texte == "يتصاعد من المصنع دخان أبيض" and t.lang == "ar" and "whisper" in t.modele
-    assert f.calls == ["detect", "linto", "whisper_ar"]
+    assert sorted(f.calls) == ["detect", "linto", "whisper_ar"]
+
+
+def test_a_failing_arabic_pass_is_voice_unavailable():
+    import pytest
+
+    from dalila.voice import VoiceUnavailable
+
+    f = Fake({"ar": 0.99}, linto_conf=0.5)
+    f.whisper_ar = lambda pcm: 1 / 0
+    with pytest.raises(VoiceUnavailable):
+        stt(f).transcribe(b"x")
 
 
 def test_arabic_neither_engine_is_sure_of_is_derja():
@@ -101,3 +119,13 @@ def test_french_or_english_heard_with_certainty_goes_to_whisper_without_asking_l
     f = Fake({"ar": 0.0, "en": 0.999}, linto="و الله هاو مكش are costing لسانس", whisper="Hello, how much does a lot cost in Sousse?")
     t = stt(f).transcribe(b"x")
     assert t.lang == "en" and t.texte.startswith("Hello") and "linto" not in f.calls
+
+
+def test_linto_and_whispers_arabic_pass_run_at_the_same_time():
+    import threading
+
+    started, seen = threading.Event(), []
+    f = Fake({"ar": 0.99}, linto="نص", linto_conf=0.7, ar="نص فصيح", ar_lp=-0.2)
+    f.whisper_ar = lambda pcm: (started.set(), ("نص فصيح", -0.2))[1]
+    f.linto = lambda pcm: (seen.append(started.wait(2)), ("نص", 0.7))[1]
+    assert stt(f).transcribe(b"x").lang == "ar" and seen == [True]

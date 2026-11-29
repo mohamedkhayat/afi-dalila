@@ -112,6 +112,38 @@ def msa_sure(r, m="small", lp_min=-0.42, linto_sure=0.95):
     return eng, lang, text, sec
 
 
+def measured(r):
+    """What the real RoutedSTT returned on CPU, and its wall time (bench_fast.py)."""
+    f = r["fast"]
+    eng = "whisper-ar" if f["modele"].startswith("whisper ar") else f["modele"].split()[0]
+    return eng, f["lang"], f["texte"], f["t"]
+
+
+def fast(r, ar_min=0.05, lp_min=-0.42, linto_sure=0.95, sure=0.99, share=0.3):
+    """The shipped rule re-run offline on bench_fast.py's features (detection on VAD-cut audio, shared encoder), to try other
+    thresholds. Times are the CPU step times of bench_fast.py; a step the route did not run there is estimated from a similar one."""
+    f = r["fast"]
+    p = f["p"]
+    best = max(p, key=p.get)
+    t_l = f.get("t_linto", r.get("t_linto_cpu", r["t_linto"]))
+    t_ar = f.get("t_whisper_ar", f.get("t_whisper_ar_after", 0))
+    t_w = f.get("t_whisper", t_ar)
+    latin = f["texte"] if f["lang"] == best else r.get(f"{best}_small", "")
+    t = f["t_detect"]
+    if p.get("ar", 0) >= ar_min or p[best] < 0.1:  # LinTO and Whisper's Arabic pass side by side; LinTO sure: no wait for Whisper
+        if r["conf_linto"] >= linto_sure:
+            return "linto", "tn", r["linto"], t + t_l
+        t += max(t_l, t_ar)
+        if f["lp_ar"] >= lp_min:
+            return "whisper-ar", "ar", f["ar"], t
+        return "linto", "tn", r["linto"], t
+    if best in ("de", "tr") or p[best] >= sure:
+        return "whisper", best, latin, t + t_w
+    if arabic_share(r["linto"]) >= share:
+        return "linto", "tn", r["linto"], t + t_l
+    return "whisper", best, latin, t + t_l + t_w
+
+
 RIGHT = {"ar": {"whisper-ar"}, "tn": {"linto"}, "fr": {"whisper"}, "en": {"whisper"}, "de": {"whisper"}, "tr": {"whisper"}}
 
 
@@ -143,7 +175,11 @@ if __name__ == "__main__":
         rules += [(f"msa lp>={x}", msa, {"lp_min": x}) for x in (-0.30, -0.35, -0.42, -0.50)]
         rules += [(f"msa_sure lp>={x} linto<{y}", msa_sure, {"lp_min": x, "linto_sure": y}) for x, y in ((-0.42, 0.95), (-0.42, 0.93), (-0.42, 0.97), (-0.38, 0.95), (-0.45, 0.95))]
     arabic = {k: r for k, r in cache.items() if "lp_ar_small_cpu" in r}
-    for name, rule, kw in rules + [("msa_sure on CPU (Arabic and derja clips)", msa_sure_cpu, {})]:
+    rules += [("msa_sure on CPU (Arabic and derja clips)", msa_sure_cpu, {})]
+    if all("fast" in r for r in cache.values()):  # bench_fast.py has run
+        rules += [("measured: RoutedSTT on CPU, shared encoder (bench_fast)", measured, {}), ("fast, offline", fast, {})]
+        rules += [(f"fast {kw}", fast, kw) for kw in ({"ar_min": 0.02}, {"ar_min": 0.1}, {"lp_min": -0.38}, {"lp_min": -0.45}, {"sure": 0.98}, {"sure": 0.995})]
+    for name, rule, kw in rules:
         print(f"\n{name}")
         for k, v in score(arabic if rule is msa_sure_cpu else cache, rule, **kw).items():
             print(f"  {k:20} route {v['route']:7} WER {v['wer']:5}  p95 {v['t_p95']} s")

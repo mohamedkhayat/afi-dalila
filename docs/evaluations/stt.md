@@ -179,7 +179,7 @@ measured on the test split of its own dataset.
 
 The fr/en/de times in `route_eval.txt` were taken with detection on the GPU and are not CPU figures.
 
-**The 4 s budget is missed** for MSA and for derja clips LinTO is not sure of. Whisper small costs about 2 s per pass on CPU
+**The 4 s budget is missed** for MSA and for derja clips LinTO is not sure of (fixed below, in « CPU time under the 4 s budget »). Whisper small costs about 2 s per pass on CPU
 even on a 2 s clip, because it encodes a fixed 30 s window, and the route makes two passes: detection, then `ar`.
 
 Upgrade path, not measured: detect and transcribe in one Whisper call. `transcribe(language=None)` returns the language
@@ -192,13 +192,84 @@ probabilities and, when Arabic wins, the Arabic text. That saves about 2 s, but 
   `SURE` to 0.98 would fix most of them, but derja mixed with French reached 0.988 on the earlier 60 clips. Deciding needs
   real mixed recordings.
 
+## CPU time under the 4 s budget (29/11)
+
+Why: the MSA route above made two Whisper passes plus LinTO, one after the other, at 7.6 s p95 on CPU. Each Whisper small pass
+on CPU is about 1.5 to 1.9 s of encoder (a fixed 30 s window, whatever the clip's length) plus 0.3 to 1.5 s of decoding.
+Detection and the Arabic transcription encoded the same window twice.
+
+**Microbenchmark** (3 MSA clips of 10 to 12 s, CPU int8; seconds):
+
+| CPU threads | detection | `ar` pass | `ar` pass, `without_timestamps` |
+|---|---|---|---|
+| 4 (faster-whisper default) | 1.84–1.91 | 2.59–2.95 | 2.50–2.98 |
+| 8 | 1.42–1.50 | 2.17–2.59 | 2.16–2.58 |
+| 12 | 1.09–1.14 | 1.91–2.28 | 1.86–2.24 |
+
+`without_timestamps` gains less than 0.1 s and would change the decoding, so it is not used.
+
+**What `RoutedSTT` does now:**
+1. **One encoder pass per clip.** `WhisperModel.encode` is wrapped. It keeps the encoder output of the last 4 windows, keyed by
+   their content and shared across threads, so a later pass on the same window only decodes. `transcribe(language=None)`
+   does not help in faster-whisper 1.2.1, because its detection encodes the window separately.
+2. **Detection on the VAD-cut audio.** Silero VAD runs once per clip. Detection then encodes the window exactly as the
+   transcription will, which is what makes the cache hit. Before, detection heard the raw audio.
+3. **LinTO and Whisper's `ar` pass run side by side** on the Arabic route (a pool of 2 threads). An MSA clip waits for the
+   longer of the two, not their sum. When LinTO is sure (derja), the answer does not wait for Whisper, whose pass finishes
+   unread.
+4. **8 CPU threads for Whisper** (`AFI_STT_THREADS`; default half the logical cores, at least 4).
+
+Detection changed (step 2), so the thresholds were measured again. `bench_fast.py` runs the real `RoutedSTT` end to end on CPU
+on all 120 clips. It records the wall time, the routed result and each step's output under `fast` in the cache, and
+`route_eval.py` re-runs the rule offline on those features (`fast`):
+- `AR_MIN` 0.05: unchanged. On VAD-cut audio, MINDS reaches at most 0.0042 for Arabic. A TunSwitchCS clip heard as French is at
+  0.082 for Arabic, so 0.1 would lose it (CS 18/20, 23.8). 0.02 gives the same routing as 0.05.
+- `MSA_LP` −0.42 and `LINTO_SURE` 0.95: unchanged. Whisper's `ar` decoding and LinTO are the same as before.
+- `SURE` 0.99: unchanged. On the new detection, 0.98 would route en 20/20 (21.8) and fr 19/20 (29.0) with no derja clip lost on
+  these 40. Derja mixed with French reached 0.988 on the earlier set (raw-audio detection), so this needs real mixed
+  recordings before it moves.
+
+    uv run python -I docs/evaluations/stt/bench_fast.py data/cache/asr data/cache/asr/cache.json --redo
+    uv run python -I docs/evaluations/stt/route_eval.py data/cache/asr/cache.json
+
+**Measured end to end on CPU** (this laptop, `RoutedSTT.transcribe_pcm` on 16 kHz PCM, models loaded). "Before" is commit
+781f000 run with the same script from a worktree. Routed correctly / WER % / wall time median and p95, in seconds:
+
+| set (audio median) | before (781f000) | after, 8 threads | after, 12 threads |
+|---|---|---|---|
+| MSA (9.8 s) | 20/20, 25.6, 5.8 / 7.3 | 20/20, 25.6, **3.3 / 4.4** | 3.5 / 4.7 |
+| derja CS (2.1 s) | 19/20, 19.4, 3.5 / 7.0 | 19/20, 19.4, **2.0 / 3.8** | 1.9 / 3.3 |
+| derja TO (5.2 s) | 19/20, 22.6, 3.6 / 5.2 | 19/20, 21.6, **2.3 / 2.7** | 2.2 / 2.5 |
+| de, phone | 20/20, 30.8, 4.2 / 5.0 | 20/20, 30.8, **2.1 / 2.6** | 1.8 / 2.9 |
+| en, phone | 16/20, 39.5, 4.1 / 5.5 | 18/20, 30.6, **1.8 / 3.1** | 1.6 / 2.8 |
+| fr, phone | 18/20, 33.8, 4.6 / 8.8 | 17/20, 37.7, **2.1 / 4.0** | 1.8 / 3.9 |
+
+Notes on this table:
+- WER here is from the CPU int8 texts, so it differs slightly from the GPU texts in the tables above.
+- The en and fr routing changed with VAD detection: en gained 2 clips, fr lost 1.
+- 12 threads makes the MSA p95 worse, because LinTO competes with Whisper for the cores. 8 is the default.
+- The 8- and 12-thread figures are in `runs/route_eval.txt` and `runs/route_eval_t12.txt`; the baseline is in
+  `runs/route_eval_before.txt`.
+
+**Budget**: 8 of the 120 clips are over 4 s:
+- 5 MSA clips of 14 to 16 s, at 4.1 to 4.4 s.
+- A French call of 18.3 s, at 8.4 s.
+- A German call of 16.6 s, at 4.2 s.
+- A 0.6 s derja clip, at 4.6 s. Whisper heard it as Turkish or nothing, then decoded at length. Clips of 10 s or less (93 of 120): p95 3.2 s, and 1 over 4 s. MSA clips up to 13 s take 2.4 to 3.8 s.
+
+Not measured:
+- Two dictations at once. The shared encoder memo and the side-by-side pass are thread-safe, but they share the cores.
+- An unread Whisper pass (derja that LinTO is sure of) still uses the CPU until it ends, about 1 s, and can slow the next
+  request.
+
 ## Limits and to do
 
 - The 0.99 and 0.05 thresholds come from 60 derja clips and 10 synthetic sentences: calibrate on real recordings (the team,
   phones, noisy rooms) before the demo. Record 20 phrases per person in derja, French and mixed, and rerun `bench_routed.py`.
 - LinTO writes derja the way its training data does; spelling varies (« قربة » vs « كوربة »).
 - MSA: `LINTO_SURE` and `MSA_LP` come from 20 FLEURS and 40 LinTO clips, with thin margins (see above). Record MSA questions
-  dictated by the team and rerun `bench_conf.py` and `route_eval.py`. The MSA route is over the 4 s CPU budget.
+  dictated by the team and rerun `bench_conf.py` and `route_eval.py`. CPU time: see « CPU time under the 4 s budget »; MSA
+  clips over 13 s are still over 4 s.
 - `montachouig/whisper-large-v3-tunisian` was not evaluated: large-v3 is too slow on CPU for the budget.
 - Algerian and Libyan speech: not measured; they go to LinTO like derja.
 - The models: LinTO (541 MB zip, 1.4 GB unpacked) in `models/linto-asr-ar-tn` (gitignored), Whisper small downloaded on first use.

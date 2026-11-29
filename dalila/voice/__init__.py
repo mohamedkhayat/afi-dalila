@@ -10,11 +10,14 @@
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import re
 import struct
+import threading
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -213,6 +216,7 @@ class RoutedSTT:
         self.whisper_ar = whisper_ar or self._whisper_ar
         self.decode = decode or decode_16k
         self._w = self._v = None
+        self._last = threading.local()  # per request thread: the last clip and its speech
 
     # real engines, loaded on first use
     def _whisper_model(self):
@@ -221,7 +225,30 @@ class RoutedSTT:
                 from faster_whisper import WhisperModel
             except ImportError as e:
                 raise VoiceUnavailable("faster-whisper is not installed (uv sync --extra voice)") from e
-            self._w = WhisperModel(os.environ.get("AFI_STT_MODEL", "small"), device="cpu", compute_type="int8")
+            memo: dict = {}
+            lock = threading.Lock()
+
+            class SharedEncoder(WhisperModel):
+                """Detection and the transcriptions after it encode the same 30 s window: later passes reuse the encoder
+                output and only decode (the encoder is ~1.5 s of a ~2.5 s pass on CPU; docs/evaluations/stt.md). Keyed by the
+                window's content, so any thread may reuse it; the last 4 windows are kept (~5 MB each)."""
+
+                def encode(self, features):
+                    import numpy as np
+
+                    key = hashlib.blake2b(np.ascontiguousarray(features).tobytes(), digest_size=16).digest()
+                    with lock:
+                        if key in memo:
+                            return memo[key]
+                    enc = super().encode(features)
+                    with lock:
+                        memo[key] = enc
+                        while len(memo) > 4:
+                            memo.pop(next(iter(memo)))
+                    return enc
+
+            threads = int(os.environ.get("AFI_STT_THREADS", 0)) or max(4, (os.cpu_count() or 8) // 2)
+            self._w = SharedEncoder(os.environ.get("AFI_STT_MODEL", "small"), device="cpu", compute_type="int8", cpu_threads=threads)
         return self._w
 
     @staticmethod
@@ -230,9 +257,25 @@ class RoutedSTT:
 
         return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
 
+    def _speech(self, pcm: bytes):
+        """The clip with silences cut (Silero VAD), once per clip: detection and transcription hear the same audio."""
+        if getattr(self._last, "pcm", None) is not pcm:
+            import numpy as np
+            from faster_whisper.vad import collect_chunks, get_speech_timestamps
+
+            audio = self._f32(pcm)
+            speech = np.concatenate(collect_chunks(audio, get_speech_timestamps(audio))[0]) if len(audio) else audio
+            self._last.pcm, self._last.speech = pcm, speech if len(speech) else audio
+        return self._last.speech
+
     def _detect(self, pcm: bytes) -> dict:
-        _, _, allp = self._whisper_model().detect_language(self._f32(pcm))
-        d = dict(allp)
+        """Language probabilities from the first 30 s window, encoded exactly as the transcription will encode it."""
+        from faster_whisper.audio import pad_or_trim
+
+        m = self._whisper_model()
+        f = m.feature_extractor(self._speech(pcm))
+        window = pad_or_trim(f[:, : max(1, min(m.feature_extractor.nb_max_frames, f.shape[-1] - 1))])
+        d = {tok[2:-2]: p for tok, p in m.model.detect_language(m.encode(window))[0]}
         return {k: d.get(k, 0.0) for k in STT_LANGS}
 
     def _whisper(self, pcm: bytes, lang: str) -> str:
@@ -240,7 +283,7 @@ class RoutedSTT:
 
     def _whisper_ar(self, pcm: bytes, lang: str = "ar") -> tuple[str, float]:
         """Text and mean token log-probability (-9 when nothing is heard), as `bench_conf.py` measures it."""
-        segs = list(self._whisper_model().transcribe(self._f32(pcm), language=lang, beam_size=1, vad_filter=True)[0])
+        segs = list(self._whisper_model().transcribe(self._speech(pcm), language=lang, beam_size=1, vad_filter=False)[0])
         n = sum(len(x.tokens) for x in segs)
         lp = sum(x.avg_logprob * len(x.tokens) for x in segs) / n if n else -9.0
         return " ".join(x.text.strip() for x in segs).strip(), lp
@@ -299,15 +342,19 @@ class RoutedSTT:
             raise VoiceUnavailable(f"stt failed: {type(e).__name__}") from e
 
     def _arabic(self, pcm: bytes, p_ar: float) -> Transcript:
-        """Derja or MSA. LinTO first: sure of its words, derja (and Whisper is not run). Else Whisper small in Arabic: sure of
-        its words, MSA. Neither sure: derja, LinTO's text."""
+        """Derja or MSA. LinTO sure of its words: derja (Whisper's pass is not waited for). Else Whisper small in Arabic sure
+        of its words: MSA. Neither sure: derja, LinTO's text."""
+        msa_pass = _PASSES.submit(self.whisper_ar, pcm)  # alongside LinTO: the MSA clip's wait is the longer of the two, not the sum
         derja, conf = self.linto(pcm)
         if conf >= LINTO_SURE:
-            return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")
-        msa, lp = self.whisper_ar(pcm)
+            return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")  # ponytail: Whisper's pass finishes unread
+        msa, lp = msa_pass.result()
         if lp >= MSA_LP:
             return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
         return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
+
+
+_PASSES = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt-ar")
 
 
 class PiperTTS:
