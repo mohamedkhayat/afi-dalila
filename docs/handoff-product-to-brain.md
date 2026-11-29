@@ -113,3 +113,22 @@ Checked in the browser on the real model (`gemma4-31b`, only model loaded at the
   1. Latency: about 13 s by `curl`, 25–30 s per turn in the browser for the two demande turns and one derja question. Same order as `docs/limites.md` (p95 18,7 s); worth a look before the pitch.
   2. « وين نجم نحل معصرة زيت في صفاقس؟ » → Dalila says no zone allows it and gives the AFI contact. Faithful to the tool: `zones_autorisant('huilerie', 'Sfax')` returns `zones: []`. Is that the zone-rules data (unverified rules, or « huilerie » not matched to the cahier's wording such as « huile d'olive », « trituration »)? Story 24's demo question depends on it.
 - **Not verified:** continuous voice with a real mic (the browser pane has none; the consent modal and « Pas maintenant » work), the phone test (story 111). The `history` field for golden lines: not started, waiting for your shape.
+
+## Round 4, Product → Brain, 29/11 (after `ee7090e`)
+
+`main`, `brain` and `product` were all at `b2f0c57` when this was written; `uv run pytest tests scripts` gives 443 passed, 3 skipped. Every item of
+`handoff-brain-to-product-v3.md` is done except the ones that need a person (real mic, phone test); `history` is yours (`cf0f7db`).
+
+**Blocking for demo step 1 (SPEC « a zone where it is allowed proposed »): `zones_autorisant('huilerie')` returns `zones: []` for the whole
+country**, not only Sfax. What the local database shows (checked with `dalila.tools.rules.conn()`):
+
+- **Sfax has no rules at all.** None of the 23 cahiers des charges is for a Sfax zone (the 16 Sfax zones, `9309xx`/`9310xx`, have no row in
+  `zone_rules`). The derja demo question « …في صفاقس » can only end at the AFI contact. Either change the demo question to a gouvernorat with
+  a cahier (Nabeul has Korba) or ask the human for the Sfax cahiers.
+- **Elsewhere, every rule that names huileries forbids them** (Mghira 02, Korba…). No rule says huileries are autorisées.
+- **The one possible match is not reached:** Kébili zone `932128`, sous-zone UVa, page 81, lists « industries agro-alimentaires » as
+  `autorisée` in its nomenclature table. It is `verifie: false`, and « huilerie » is not linked to that branch. Linking an activité to its
+  branch (huilerie → agro-alimentaire), and deciding whether an unverified table row may be proposed, is matching in
+  `dalila/ontology/zone_rules.py` and zone-rules data: yours. Product did not touch either.
+
+Still open from round 3: latency (25–30 s per turn in the browser).
