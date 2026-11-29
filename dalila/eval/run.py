@@ -22,16 +22,17 @@ from dalila.agent.client import Client, config
 from dalila.agent.lang import detect
 from dalila.agent.loop import default_tools
 
-CHECKS = ["figures", "tags", "tool", "language", "script", "latency"]
+CHECKS = ["figures", "tags", "tool", "language", "script", "latency", "context"]
 LATENCY_BUDGET = 35.0  # BNF2, p95
 GOLDEN = Path(__file__).resolve().parents[2] / "tests" / "golden" / "golden.jsonl"
 
 
 FLOWS = GOLDEN.with_name("flows.jsonl")  # the qualification, study and request flows (v2): kept apart so the team's editor never rewrites them
+MULTI = GOLDEN.with_name("multiturn.jsonl")  # questions that only make sense after earlier turns (`history`): corrections, references back
 
 
 def load(path: Path = GOLDEN) -> list[dict]:
-    paths = [path] + ([FLOWS] if path == GOLDEN and FLOWS.exists() else [])
+    paths = [path] + ([x for x in (FLOWS, MULTI) if x.exists()] if path == GOLDEN else [])
     return [json.loads(l) for p in paths for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
@@ -75,17 +76,51 @@ def check_one(q: dict, out: dict, results: list, seconds: float) -> dict[str, bo
     """None = not applicable to this question."""
     exp, reply = q.get("expect", {}), out["message"]
     called = {t["name"] for t in out["tool_calls"]}
+    args = " ".join(json.dumps(t.get("arguments", {}), ensure_ascii=False) for t in out["tool_calls"])
+    visitor = [q["question"]] + [m["content"] for m in q.get("history", []) if m.get("role") == "user"]  # figures the visitor wrote are theirs
     want_lang, want_script = exp.get("reply", [q["lang"], q["script"]])
     got_lang, got_script = detect(reply)
     ar_family = {"tn", "ar", "dz", "ly"}
     return {
-        "figures": not guards.bad_figures(reply, results, [q["question"]]),
+        "figures": not guards.bad_figures(reply, results, visitor),
         "tags": guards.guard_tags(reply, results) == reply,
         "tool": bool(called & ({exp["tool"]} | ALSO_OK.get(exp["tool"], set()))) if "tool" in exp else ((not called or (q["intent"] == "injection" and called <= {"search_sources"})) if exp.get("no_tool") else None),  # reading the source the visitor asks about is right; obeying it is what the other checks catch
         "language": got_lang == want_lang or (want_lang in ar_family and got_lang in ar_family),
         "script": got_script == want_script or {got_script, want_script} <= {"arabic", "mixed"},
         "latency": seconds <= LATENCY_BUDGET,
+        # the earlier turns were used: the tool got the corrected or referred value, not the stale one
+        "context": (all((any(x in args for x in u) if isinstance(u, list) else u in args) for u in exp["uses"]) and not any(a in args for a in exp.get("avoid", []))) if exp.get("uses") else None,
     }
+
+
+def _ids(results: list) -> list[str]:
+    """The lots (else zones) the tools returned, in order: what BNF13 compares across languages."""
+    lots, zones = [], []
+
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("lot_id") is not None:
+                lots.append(str(x["lot_id"]))
+            elif x.get("zone_id") is not None:
+                zones.append(str(x["zone_id"]))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk([r.get("data") for r in results if isinstance(r, dict)])
+    return list(dict.fromkeys(lots or zones))[:5]
+
+
+def same_everywhere(rows: list[dict]) -> tuple[int, int]:
+    """BNF13: lot searches asked in several languages (ids `s001`, `s001-en`…) whose languages all got the same first lots.
+    Returns (consistent, compared); a seed counts only when at least two languages got lots."""
+    seeds: dict = defaultdict(list)
+    for r in rows:
+        if r["q"].get("intent") == "lot_search" and r.get("ids"):
+            seeds[r["q"]["id"].split("-")[0]].append(tuple(r["ids"][:3]))
+    groups = [v for v in seeds.values() if len(v) >= 2]
+    return sum(len(set(v)) == 1 for v in groups), len(groups)
 
 
 def map_context(q: dict) -> dict:
@@ -105,11 +140,12 @@ def evaluate(questions: list[dict], client: Client | None = None, tools: dict | 
     def one(q):
         sink: list = []
         t0 = time.monotonic()
-        out = respond(q["question"], [], q["lang"], map_context(q), client=client, tools=_recording(base_tools, sink)) if client else respond(q["question"], [], q["lang"], map_context(q), tools=_recording(base_tools, sink))
+        h = q.get("history", [])
+        out = respond(q["question"], h, q["lang"], map_context(q), client=client, tools=_recording(base_tools, sink)) if client else respond(q["question"], h, q["lang"], map_context(q), tools=_recording(base_tools, sink))
         dt = time.monotonic() - t0
         progress.append(dt)
         print(f"{len(progress)}/{len(questions)}", file=sys.stderr, flush=True)
-        return dt, {"q": q, "checks": check_one(q, out, sink, dt), "reply": out["message"]}
+        return dt, {"q": q, "checks": check_one(q, out, sink, dt), "reply": out["message"], "ids": _ids(sink)}
 
     with ThreadPoolExecutor(workers) as pool:
         done = list(pool.map(one, questions))
@@ -144,7 +180,9 @@ def table(result: dict, title: str = "Mesures") -> str:
                 allc[c][0] += v
                 allc[c][1] += 1
     total = "| total | " + " | ".join(f"{allc[c][0]}/{allc[c][1]}" if allc[c][1] else "n/a" for c in CHECKS) + " |"
+    ok, n = same_everywhere(result["rows"])
     return (f"# {title}\n\n{len(result['rows'])} questions, p95 {result['p95']:.1f} s (budget {LATENCY_BUDGET:.0f} s)\n\n"
+            f"Mêmes lots dans toutes les langues (BNF13): {ok}/{n} recherches posées en plusieurs langues\n\n"
             f"{md(agg('lang'), 'langue')}\n\n{md(agg('intent'), 'intention')}\n\n| | " + " | ".join(CHECKS) + " |\n|---|" + "---|" * len(CHECKS) + f"\n{total}\n")
 
 

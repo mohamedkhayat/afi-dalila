@@ -31,7 +31,7 @@ def test_evaluate_checks_every_answer():
                          Reply("Désolée, je ne traite que les sujets de l'AFI : lots, zones et services.")])
     res = evaluate(qs, client, TOOLS)
     a, b = res["rows"]
-    assert all(v for v in a["checks"].values())
+    assert all(v for v in a["checks"].values() if v is not None)  # None = not applicable (no history here)
     assert b["checks"]["tool"] is True and b["checks"]["figures"] is True
 
 
@@ -78,3 +78,32 @@ def test_the_flow_lines_are_loaded_and_kept_out_of_training():
     assert len(flows) == 24 and {q["lang"] for q in flows} == {"fr", "en", "de", "tr", "ar", "tn"}
     assert {q["expect"]["tool"] for q in flows} == {"qualifier_projet", "etude_projet", "preparer_demande"}
     assert all(q["question"] in leakage.golden_texts() for q in flows)
+
+
+# ---- multi-turn (stories 11, 13, 14; grid « compréhension sémantique », « fluidité conversationnelle ») -----------------------------
+
+def test_history_reaches_the_agent_and_a_correction_is_checked():
+    q = {"id": "m1", "lang": "fr", "script": "latin", "intent": "lot_search", "question": "non, 3000 m² pas 5000",
+         "history": [{"role": "user", "content": "un lot de 5000 m² à Sousse"}, {"role": "assistant", "content": "Je cherche des lots de 5000 m² à Sousse."}],
+         "expect": {"tool": "search_lots", "uses": ["3000"], "avoid": ["5000"], "reply": ["fr", "latin"]}}
+    good = FakeClient([lambda m: Reply("", [{"id": "1", "name": "search_lots", "arguments": {"gouvernorat": "Sousse", "surface_min": 3000}}])
+                       if any("5000 m² à Sousse" in (x.get("content") or "") for x in m) else Reply("pas d'historique"), Reply("Voici [[LOT:L7]].")])
+    assert evaluate([q], good, TOOLS)["rows"][0]["checks"]["context"] is True
+    stale = FakeClient([Reply("", [{"id": "1", "name": "search_lots", "arguments": {"surface_min": 5000}}]), Reply("Voici [[LOT:L7]].")])
+    assert evaluate([q], stale, TOOLS)["rows"][0]["checks"]["context"] is False
+    assert evaluate([Q["a"]], FakeClient([Reply("Bonjour.")]), TOOLS)["rows"][0]["checks"]["context"] is None
+
+
+def test_multiturn_lines_are_loaded_with_their_history():
+    multi = [q for q in load() if q.get("history")]
+    assert len(multi) >= 8 and all(q["expect"].get("uses") for q in multi)
+    assert all(m["role"] in ("user", "assistant") and m["content"] for q in multi for m in q["history"])
+
+
+# ---- BNF13: the same question gets the same lots in every language ------------------------------------------------------------------
+
+def test_same_lots_in_every_language_is_measured():
+    rows = [{"q": {"id": "s001", "intent": "lot_search"}, "ids": ["L1", "L2"]}, {"q": {"id": "s001-en", "intent": "lot_search"}, "ids": ["L1", "L2"]},
+            {"q": {"id": "s002", "intent": "lot_search"}, "ids": ["L1"]}, {"q": {"id": "s002-de", "intent": "lot_search"}, "ids": ["L9"]},
+            {"q": {"id": "s003", "intent": "lot_search"}, "ids": []}]
+    assert run.same_everywhere(rows) == (1, 2)
