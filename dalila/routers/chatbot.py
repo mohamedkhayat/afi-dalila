@@ -92,10 +92,7 @@ async def _call(respond, req: ChatRequest, contexte: dict) -> dict:
     return await run_in_threadpool(respond, *args)
 
 
-@router.post("/carte/chatbot", response_model=ChatResponse)
-async def chatbot(req: ChatRequest, request: Request, response: Response) -> ChatResponse:
-    state = request.app.state
-    timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
+def _contexte(req: ChatRequest, request: Request, response: Response) -> dict:
     session = _session(request, response)
     # session_id and promoteur_id belong to the server: the browser's copy is dropped. The promoteur id (memory across conversations) is set here
     # from the signed promoteur cookie (routers/promoteur.py), never from the request body.
@@ -104,17 +101,92 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
         contexte["promoteur_id"] = pid
     if doc := _documents(request).get(session):
         contexte["document"] = doc
-    try:
-        out = await asyncio.wait_for(_call(state.respond, req, contexte), timeout=timeout)
-        if not isinstance(out, dict) or not str(out.get("message") or "").strip():
-            raise ValueError("empty answer")
-    except Exception:  # timeout, model down, bad shape: the visitor sees the designed state, never a trace
+    return contexte
+
+
+def _finish(out, req: ChatRequest, state) -> ChatResponse:
+    if not isinstance(out, dict) or not str(out.get("message") or "").strip():
         out = unavailable(req.lang)
     log_id = str(out.get("log_id") or uuid.uuid4().hex[:12])
     state.trace[log_id] = {k: out.get(k) for k in ("tool_calls", "lang_detected", "script", "source")} | {"lang": req.lang}
     if len(state.trace) > 500:
         state.trace.pop(next(iter(state.trace)))
     return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"), etapes=etapes(out.get("tool_calls")))
+
+
+@router.post("/carte/chatbot", response_model=ChatResponse)
+async def chatbot(req: ChatRequest, request: Request, response: Response) -> ChatResponse:
+    timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
+    contexte = _contexte(req, request, response)
+    try:
+        out = await asyncio.wait_for(_call(request.app.state.respond, req, contexte), timeout=timeout)
+    except Exception:  # timeout, model down, bad shape: the visitor sees the designed state, never a trace
+        out = None
+    return _finish(out, req, request.app.state)
+
+
+def _takes_tools(respond) -> bool:
+    try:
+        return "tools" in inspect.signature(respond).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+@router.post("/carte/chatbot/flux")
+async def chatbot_flux(req: ChatRequest, request: Request, response: Response):
+    """The same answer as /carte/chatbot, with Dalila's steps sent as she takes them (an answer takes 10-30 s on the real model):
+    newline-delimited JSON, `{"etape": tool}` per tool call, then `{"reponse": …}`. The steps are the tools' names only, never their
+    arguments. A respond that takes no `tools` (a test's, an older Brain) answers without steps."""
+    import json as _json
+
+    from fastapi.responses import StreamingResponse
+
+    timeout = float(os.environ.get("AFI_AGENT_TIMEOUT_S", "60"))
+    contexte = _contexte(req, request, response)
+    respond = request.app.state.respond
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue = asyncio.Queue()
+
+    def step(name):
+        loop.call_soon_threadsafe(queue.put_nowait, {"etape": name})
+
+    def run():
+        if _takes_tools(respond):
+            from dalila.agent.loop import default_tools
+
+            def watched(name, fn):
+                def call(*a, **kw):
+                    step(name)
+                    return fn(*a, **kw)
+                return call
+            wrapped = {n: watched(n, f) for n, f in default_tools().items()}
+            return respond(req.message, req.history, req.lang, contexte, tools=wrapped)
+        return respond(req.message, req.history, req.lang, contexte)
+
+    async def work():
+        try:
+            out = await asyncio.wait_for(run_in_threadpool(run), timeout=timeout)
+        except Exception:
+            out = None
+        await queue.put({"reponse": _finish(out, req, request.app.state).model_dump()})
+
+    async def stream():
+        task = asyncio.create_task(work())
+        try:
+            while True:
+                ev = await queue.get()
+                yield _json.dumps(ev, ensure_ascii=False) + "\n"
+                if "reponse" in ev:
+                    break
+        finally:
+            task.cancel()
+
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    resp = StreamingResponse(stream(), media_type="application/x-ndjson", headers=headers)
+    for k, v in response.headers.items():  # the session cookie set above
+        if k.lower() == "set-cookie":
+            resp.headers.append(k, v)
+    return resp
 
 
 def _session(request: Request, response: Response) -> str:

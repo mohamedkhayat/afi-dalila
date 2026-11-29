@@ -649,3 +649,14 @@ a.ghost { color: var(--text); text-decoration: none; }
 .depot-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; }
 .depot-foot button.link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; }
 .log-top { display: flex; justify-content: flex-end; margin: -4px 0 -6px; }
+/* the steps Dalila takes, live, while she works */
+.live-steps { list-style: none; margin: 2px 0 0; padding: 0; padding-inline-start: 32px; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+.live-steps li { display: flex; align-items: center; gap: 7px; animation: rise .24s cubic-bezier(.2, .8, .2, 1); }
+.live-steps li.done .ico { color: var(--ok); }
+.live-steps li.now { color: var(--text); font-weight: 600; }
+.live-dot { width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--afi-cyan); animation: pulse-bg 1s ease-in-out infinite; flex: none; }
+/* what to do next, under the last answer: instant, decided from the card */
+.next-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.next-steps .ghost.small { min-height: 36px; border-radius: 999px; padding: 4px 12px; }
+.next-steps .go-next { transform: rotate(45deg); color: var(--afi-brand); }
+[dir=rtl] .next-steps .go-next { transform: rotate(-45deg); }
