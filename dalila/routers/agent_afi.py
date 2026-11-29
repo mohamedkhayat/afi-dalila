@@ -170,3 +170,29 @@ def changer_reglages(body: dict):
     for k, v in body.items():
         settings.set(k, v)
     return {"valeurs": settings.effective()}
+
+
+@afi.get("/conversations/{session}")
+def conversation(session: str) -> dict:
+    """One conversation, turn by turn: the visitor's question (anonymised, from the learning store), Dalila's answer (anonymised, kept by
+    /carte/chatbot), the steps she took, whether she understood, and the visitor's rating and comment."""
+    import json
+    from contextlib import closing
+
+    from dalila.learning import store
+
+    from .chatbot import _answers_db
+    turns = store.rows("SELECT log_id, ts, lang, script, text, understood, rating, commentaire FROM turns WHERE session = ? ORDER BY ts, rowid",
+                       (session,))
+    if not turns:
+        raise HTTPException(404, "conversation introuvable")
+    ids = [t["log_id"] for t in turns]
+    with closing(_answers_db()) as con:
+        ans = {r[0]: r for r in con.execute(f"SELECT log_id, texte, etapes, source FROM reponses WHERE log_id IN ({','.join('?' * len(ids))})", ids)}
+    tours = []
+    for t in turns:
+        a = ans.get(t["log_id"])
+        tours.append({"log_id": t["log_id"], "quand": t["ts"], "langue": t["lang"], "ecriture": t["script"], "question": t["text"],
+                      "compris": bool(t["understood"]), "avis": t["rating"], "commentaire": t["commentaire"],
+                      "reponse": a[1] if a else None, "etapes": json.loads(a[2]) if a and a[2] else [], "source": a[3] if a else None})
+    return {"session": session, "tours": tours}

@@ -14,6 +14,33 @@ async function call(url, opts = {}) {
 const json = (method, data, headers = {}) => ({ method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 
 export const ask = ({ message, history, lang, contexte }) => call('/carte/chatbot', json('POST', { message, history, lang, contexte }))
+// The same answer with Dalila's steps as she takes them (newline-delimited JSON: {etape} per tool, then {reponse}). If the stream
+// cannot be read (an older service, a proxy that buffers), the plain route answers instead: the steps then come with the answer.
+export async function askStream(body, onStep) {
+  let r
+  try { r = await fetch('/carte/chatbot/flux', json('POST', body)) } catch { throw new ApiError('network') }
+  if (!r.ok || !r.body) return ask(body)
+  const reader = r.body.getReader()
+  const dec = new TextDecoder()
+  let buf = ''
+  for (;;) {
+    let chunk
+    try { chunk = await reader.read() } catch { throw new ApiError('network') }
+    if (chunk.done) break
+    buf += dec.decode(chunk.value, { stream: true })
+    let nl
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim()
+      buf = buf.slice(nl + 1)
+      if (!line) continue
+      let ev
+      try { ev = JSON.parse(line) } catch { continue }
+      if (ev.etape) onStep?.(ev.etape)
+      if (ev.reponse) return ev.reponse
+    }
+  }
+  return ask(body)
+}
 // « utile / pas utile » with an optional comment: badly rated questions feed the learning cycle (F06)
 export const rate = (log_id, utile, commentaire) => call('/carte/chatbot/avis', json('POST', { log_id, utile, commentaire: commentaire || null }))
 // The visitor's document (business plan, scan, photo), read on the server for this session only
@@ -34,6 +61,7 @@ export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
 export const getContact = () => call('/api/contact')
 export const getLangs = () => call('/api/langues')
 export const getLot = (id) => call(`/api/lots/${encodeURIComponent(id)}`)
+export const getComparison = (ids) => call(`/api/comparer?lots=${encodeURIComponent(ids.join(','))}`)
 
 // Promoteur space (story 105). The signed cookie is the session: nothing is kept in the browser's storage.
 export const promoteur = {
@@ -48,6 +76,9 @@ export const promoteur = {
   alertes: () => call('/carte/promoteur/alertes'),
   creerAlerte: (criteres) => call('/carte/promoteur/alertes', json('POST', { criteres })),
   supprimerAlerte: (n) => call(`/carte/promoteur/alertes/${n}`, { method: 'DELETE' }),
+  conversation: () => call('/carte/promoteur/conversation'),
+  saveConversation: (messages) => call('/carte/promoteur/conversation', json('PUT', { messages })),
+  deleteConversation: () => call('/carte/promoteur/conversation', { method: 'DELETE' }),
 }
 
 // « Comment la déposer » (the acquisition fiche of the lot's case) and « vérifier mon dossier » (documents read, never kept)
@@ -96,5 +127,6 @@ export const agent = {
   settings: () => call('/agent-afi/reglages', { headers: h() }),
   saveSettings: (body) => call('/agent-afi/reglages', json('POST', body, h())),
   rappels: () => call('/agent-afi/rappels', { headers: h() }),
+  conversation: (session) => call(`/agent-afi/conversations/${encodeURIComponent(session)}`, { headers: h() }),
   rappelTraite: (n) => call(`/agent-afi/rappels/${n}/traite`, { method: 'POST', headers: h() }),
 }

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
-import { ApiError, ask, rate, removeDocument, stt, tts, uploadDocument } from './api.js'
+import { ApiError, askStream, getComparison, promoteur, rate, removeDocument, stt, tts, uploadDocument } from './api.js'
+import { clearTab, keep, loadTab, saveTab } from './history.js'
 import { t } from './i18n.js'
-import { ArrowUp, Check, Close, File, Mic, Pencil, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
+import { ArrowUp, Check, Close, File, Mic, Pencil, Sliders, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
 import Answer from './Rich.jsx'
 import VoiceCalibration from './VoiceCalibration.jsx'
 import { ComparisonCard, ReasoningCard } from './Cards.jsx'
 import { AlertCard } from './Alerts.jsx'
-import { RappelCard, RecommendationCard, RegionsCard } from './Advice.jsx'
+import { Depot, RappelCard, RecommendationCard, RegionsCard } from './Advice.jsx'
+import { nextSteps } from './nextsteps.js'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -43,11 +45,42 @@ function StepList({ etapes, s }) {
   )
 }
 
-export default function ChatWidget({ lang, zones, contexte, contextLabel, onClearContext, onZone, onLot, onAction, onOpenDemande, outbox, contact, onAnswer, active }) {
+export default function ChatWidget({ lang, zones, contexte, contextLabel, onClearContext, onZone, onLot, onAction, onOpenDemande, outbox, contact, onAnswer, active, me }) {
   const s = t(lang)
-  const [messages, setMessages] = useState([])
+  // the conversation survives a reload (this tab), and follows a signed-in promoteur to another device (the server)
+  const [messages, setMessages] = useState(() => loadTab().map((m) => ({ ...m, id: mid() })))
+  const restoredFor = useRef(null)
+  useEffect(() => {
+    if (!me || restoredFor.current === me) return
+    restoredFor.current = me
+    promoteur.conversation().then((r) => {
+      setMessages((cur) => (cur.length >= (r.messages?.length || 0) ? cur : r.messages.map((m) => ({ ...m, id: mid() }))))
+    }).catch(() => {})
+  }, [me])
+  useEffect(() => {
+    saveTab(messages)
+    if (!me) return undefined
+    const id = setTimeout(() => promoteur.saveConversation(keep(messages)).catch(() => {}), 800)
+    return () => clearTimeout(id)
+  }, [messages, me])
+  // a next step the service answers itself (no model): the comparison of the proposed lots, the documents for a lot
+  async function doNext(n) {
+    if (n.kind === 'send') { send(n.text); return }
+    if (n.kind === 'depot') { setMessages((m) => [...m, { id: mid(), role: 'assistant', text: s.localDepot, card: { type: 'depot', lot_id: n.lot_id } }]); return }
+    try {
+      const d = await getComparison(n.lots)
+      setMessages((m) => [...m, { id: mid(), role: 'assistant', text: s.localCompare, card: { type: 'comparaison', ...d } }])
+      onAction?.({ type: 'comparaison', ...d })  // its lots numbered on the map too
+    } catch { setVoiceNotice(s.unavailable) }
+  }
+  function newConversation() {
+    stopPlayback()
+    setMessages([]); setInput(''); setHeard(false); setCountdown(null); clearTab()
+    if (me) promoteur.deleteConversation().catch(() => {})
+  }
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(null)              // the time the question left, while Dalila works
+  const [live, setLive] = useState([])               // the steps Dalila has taken so far on the current question (tool names)
   const [recording, setRecording] = useState(null)
   const [transcribing, setTranscribing] = useState(false)
   const [heard, setHeard] = useState(false)          // the field holds recognised text the visitor has not checked yet
@@ -92,7 +125,8 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
     setBusy(Date.now())
     let spoken = null
     try {
-      const r = await ask({ message, history, lang, contexte: { ...contexte, ...extraContexte } })
+      setLive([])
+      const r = await askStream({ message, history, lang, contexte: { ...contexte, ...extraContexte } }, (e) => setLive((x) => (x.includes(e) ? x : [...x, e])))
       const down = r.source === 'agent_indisponible'
       const demande = r.action?.type === 'demande' ? r.action : null
       const card = ['comparaison', 'raisonnement', 'alerte', 'recommandation', 'regions', 'rappel'].includes(r.action?.type) ? r.action : null
@@ -184,7 +218,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
     try {
       const r = await stt(blob)
       const txt = (r.texte || '').trim()
-      if (txt) { setInput((v) => (v.trim() ? `${v.trim()} ${txt}` : txt)); setHeard(true) }
+      if (txt) { setInput((v) => (v.trim() ? `${v.trim()} ${txt}` : txt)); setHeard(true); setVoiceNotice('') } else setVoiceNotice(s.notHeard)  // nothing understood: say so, never a silent empty field
     } catch { setVoiceNotice(s.voiceDown) } finally { setTranscribing(false) }
   }
   async function cancelRecording() {
@@ -213,6 +247,9 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
   return (
     <div className="convo">
       <div className="log" ref={log} role="log" aria-live="polite" aria-relevant="additions">
+        {messages.length > 0 && !busy && (
+          <div className="log-top"><button type="button" className="ghost small" onClick={newConversation}><Pencil size={14} />{s.newChat}</button></div>
+        )}
         {messages.length === 0 && (
           <div className="welcome">
             <AfiImg src="dalila.png" fallback="/mascot.svg" alt="" height="112" className="mascot" />
@@ -246,6 +283,11 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
             {m.card?.type === 'recommandation' && <RecommendationCard card={m.card} lang={lang} onLot={onLot} onAsk={m.id === lastId ? (q) => send(q) : null} />}
             {m.card?.type === 'regions' && <RegionsCard card={m.card} lang={lang} />}
             {m.card?.type === 'rappel' && <RappelCard card={m.card} lang={lang} />}
+            {m.card?.type === 'depot' && <div className="card"><Depot q={{ lot_id: m.card.lot_id }} lang={lang} /></div>}
+            {m.id === lastId && !busy && nextSteps(m.card, lang).length > 0 && (
+              <div className="next-steps" role="group" aria-label={s.nextLabel}>
+                {nextSteps(m.card, lang).map((n) => <button key={n.label} type="button" className="ghost small" onClick={() => doNext(n)}><ArrowUp size={14} className="go-next" />{n.label}</button>)}
+              </div>)}
             {m.demande && (
               <button type="button" className="action-card" onClick={() => onOpenDemande?.()}>
                 <span className="entity-icon"><File size={18} /></span>
@@ -278,6 +320,10 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
         {busy && (
           <div className="turn dalila working" role="status">
             <header className="who"><AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="24" height="24" className="avatar" /><b>{s.working}</b><Elapsed since={busy} /></header>
+            {live.length > 0 && (
+              <ol className="live-steps">{live.map((e, i) => (
+                <li key={e} className={i === live.length - 1 ? 'now' : 'done'}>{i === live.length - 1 ? <span className="live-dot" aria-hidden /> : <Check size={13} />}{s.tool[e] || e}</li>))}
+              </ol>)}
             <span className="scan" aria-hidden />
           </div>
         )}
@@ -320,14 +366,17 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
                 <button type="button" className="ghost small" onClick={() => { setCountdown(null); field.current?.focus() }}><Pencil size={14} />{s.edit}</button></p>
             )}
             <div className="toolbar">
-              {mic && <button type="button" className={`mode${talk ? ' on' : ''}`} onClick={toggleTalk} aria-pressed={talk} aria-label={s.talk} title={talk ? s.talkOn : s.talk}><Talk size={16} /><span>{s.talkShort}</span></button>}
-              <button type="button" className={`mode${speak ? ' on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} aria-label={s.speak} title={speak ? s.speakOn : s.speakOff}>{speak ? <Speaker size={16} /> : <SpeakerOff size={16} />}<span>{s.speakShort}</span></button>
-              {mic && <button type="button" className="mode" onClick={() => setCalibrating(true)} title={s.calibrate} aria-label={s.calibrate}><Mic size={16} /><span>{s.calibrateShort}</span></button>}
-              <span className="grow" />
-              <input ref={fileRef} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" onChange={attach} />
-              <button type="button" className="icon" onClick={() => fileRef.current?.click()} disabled={!!busy || uploading} aria-label={s.attach} title={s.attach}><File /></button>
-              {mic && <button type="button" className="icon mic" onClick={startDictation} disabled={transcribing || !!busy} aria-label={s.mic} title={s.mic}><Mic /></button>}
-              <button type="submit" className="send" disabled={!!busy || !input.trim()} aria-label={s.send} title={s.send}><ArrowUp /></button>
+              <div className="modes">
+                {mic && <button type="button" className={`mode${talk ? ' on' : ''}`} onClick={toggleTalk} aria-pressed={talk} aria-label={s.talk} title={talk ? s.talkOn : s.talk}><Talk size={16} /><span>{s.talkShort}</span></button>}
+                <button type="button" className={`mode${speak ? ' on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} aria-label={s.speak} title={speak ? s.speakOn : s.speakOff}>{speak ? <Speaker size={16} /> : <SpeakerOff size={16} />}<span>{s.speakShort}</span></button>
+                {mic && <button type="button" className="mode only-icon" onClick={() => setCalibrating(true)} title={s.calibrate} aria-label={s.calibrate}><Sliders size={16} /></button>}
+              </div>
+              <div className="send-group">
+                <input ref={fileRef} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" onChange={attach} />
+                <button type="button" className="icon" onClick={() => fileRef.current?.click()} disabled={!!busy || uploading} aria-label={s.attach} title={s.attach}><File /></button>
+                {mic && <button type="button" className="icon mic" onClick={startDictation} disabled={transcribing || !!busy} aria-label={s.mic} title={s.mic}><Mic /></button>}
+                <button type="submit" className="send" disabled={!!busy || !input.trim()} aria-label={s.send} title={s.send}><ArrowUp /></button>
+              </div>
             </div>
           </>
         )}

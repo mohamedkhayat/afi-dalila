@@ -35,7 +35,7 @@ The logo stays on white, unchanged and uncropped (charte « Les interdits »): o
 
 - Map flights: `flyTo` 0.9 s with an ease-out; the open zone's pin becomes a ring so it never hides the lot picked.
 - Conversation: each turn rises 6 px and fades in (240 ms, one authored ease-out). The whole answer appears at once (it arrives in one piece after 10–30 s: revealing it letter by letter only delayed it).
-- While Dalila works: « Dalila travaille » with a running clock and a cyan line sweeping under it. The sheet: 300 ms height change. Everything respects `prefers-reduced-motion: reduce`.
+- While Dalila works: « Dalila travaille » with a running clock, the **steps she takes, live** (« Recherche des lots » ✓ → « Choix des meilleurs lots » ● …, from `POST /carte/chatbot/flux`), and a cyan line sweeping under it. The sheet: 300 ms height change. Everything respects `prefers-reduced-motion: reduce`.
 
 ## Icons
 
@@ -62,13 +62,16 @@ At most three cards per answer. A lot the service no longer knows is plain text,
 - **Lots recommandés** (`recommandation`): numbered zones (rank in a brand disc), zone and gouvernorat, lot and sous-zone, surface and price on the end side; under each, its reasons as a list: a check (`--ok`) for what fits, an alert (accent) for what partly fits, a grey dot for what is unknown (« le cahier ne dit rien : à confirmer avec l'AFI »). « Voir sur la carte », « Préparer ma demande » (on the last answer only).
   - **Régions comparées** (`regions`): the comparison table's style; ZDR as « oui · 5/7 » in `--ok`; the ZDR aid sentence under it, its amount always « à confirmer auprès de l'APII ».
   - **Être rappelé** (`rappel`): Dalila's summary in an editable field, the unanswered questions, a phone or e-mail field, a consent checkbox the visitor ticks; nothing is sent without it. Sent: « ✓ Envoyé ».
+- **Et ensuite ?** Under the last answer only, round outlined buttons decided from its card, never by the model: after recommended lots « Comparer ces lots » (answered by the service at once, with its comparison card) · « Pièces à fournir » (the acquisition fiche's checklist, at once) · « Préparer ma demande (lot n) » (asked to Dalila); after a comparison, the request and the pièces for the cheapest; after regions, their lots; after « pourquoi », lots for that project.
+- **On the map:** the zones of a recommendation or a comparison get numbered accent marks (the card's numbers), the map frames them (above the phone's sheet); a mark opens its lot.
 - **Mode simplifié** (model down): the answer starts with « Dalila répond en mode simplifié… », lists real lots as lot mentions (cards under it), and ends with « réessayez dans un instant ».
 - **« Ma voix »** (calibration): a dialog inside the column (never wider than it); language chips (44 px, brand when chosen); per language its name, then the sentence to read isolated in its own direction (`<bdi dir>`), then « Lire ».
 - **Context:** the open zone or lot shows above the field as « À propos de Lot 3 · Ras El Morj ✕ »; ✕ stops sending it to Dalila.
 
 ## Composer and voice
 
-- One card: the field on top (grows to six lines), a toolbar under it: **Converser** and **Lire les réponses** as labelled toggles (on: brand tint), then the **mic** and the **send** button (44 px, brand, an up arrow that never needs mirroring).
+- One card: the field on top (grows to six lines), a toolbar under it in two groups: on the start side **Converser** and **Lecture** as labelled toggles (on: brand tint) and **Ma voix** as an icon (sliders, never a second microphone); on the end side, never wrapped and never out of the frame, the **document**, the **mic** and the **send** button (44 px, brand, an up arrow that never needs mirroring). Under 400 px of composer width the toggles keep only their icons (names in the tooltip and for screen readers).
+- **The conversation is kept:** a reload finds it again (this browser tab); a signed-in promoteur finds it on another device (server, last 60 messages). « Nouvelle conversation » at the top of the log starts over and deletes it.
 - **Dictation:** the field becomes a recording bar: ✕ Annuler (the audio is dropped, never sent), a red dot, « Je vous écoute », a level meter that follows the voice, a timer, ✓ Terminer. Then « Transcription… » in the field with a sweeping line, then the text in the field, caret at its end, and « Vérifiez le texte reconnu, corrigez-le si besoin, puis envoyez. »
 - **Conversation (story 107):** the same bar without ✓ (silence ends the turn). The recognised text waits in the field for 3 s: « Envoi dans 3 s · Modifier ». Typing or Modifier stops the countdown; the visitor sends it themself and listening resumes after Dalila's answer. This keeps the consent's promise that the text can be read and corrected.
 - **Consent:** a dialog once per session; focus on Autoriser, Esc and a click outside close it.
@@ -111,6 +114,7 @@ At most three cards per answer. A lot the service no longer knows is plain text,
 - **Guide de Dalila:** what she does for an investisseur (eight capabilities, each with an example question that opens the map and asks it: `#/?q=…`), what she never does, what she consults, and how she learns in five steps under the staff's control. Only what is built is described.
 - **Demandes de rappel:** one panel per request: « À rappeler » / « Traitée », date, the contact on the end side, Dalila's summary as the visitor sent it, the unanswered questions, « Marquer comme traitée ». A waiting call-back is the first « à traiter » item.
 - **Every tab:** a title with its icon, one line saying what it is and when to act, then the content; an empty list is a dashed panel saying why it is empty and what fills it, never « Rien à signaler » alone. States are pills (`ok` green, `warn` accent, `off` grey); dates are local (« 29 nov. 2026, 05:30 »); ids in `code`.
+- **Lire la conversation:** a side panel (560 px, full width on a phone) over the page, opened on the latest exchange: per exchange the time, language and script, « non comprise » when Dalila did not understand, the visitor's question in a brand-tinted bubble, Dalila's steps as pills, her answer as plain text (tags shown as the names behind them, markdown dropped), the visitor's 👍/👎 and comment. Esc or a click outside closes it.
 - **Conversations:** a count line (« 4 conversations · 0 analysée · 4 en attente »), the analyse button in primary while some wait, filters only once values exist, « Pas encore analysée » instead of a row of dashes.
 - **Sources:** failures first; name and address in one cell (address cut with an ellipsis, full on hover); a failure shows its last attempt and error under the date.
 

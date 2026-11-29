@@ -193,3 +193,20 @@ model even without prompt lines (recommander_lots 3×, comparer_regions 2×, dem
 SQLite connection across threads → wrong lot rows under load; `dalila/tools/_ctx.py`). For you: arabizi answer lost to the figures guard
 once in two tries; the rappel summary pulls the signed-in promoteur's memory and lists Dalila's own questions as « questions sans
 réponse »; the Korba answer lacks the sous-zone and an alternative zone.
+
+## Round 8: dictation routing (your `RoutedSTT`, changed by Product at the human's request)
+
+French dictated by the human came out in Arabic letters. Three changes in `dalila/voice/__init__.py`, measured in
+`docs/evaluations/qa-modele-reel-29-11.md` (« Dictée ») on the human's 12 kept dictations and 120 held-out clips: (1) `_arabic`, neither
+engine sure → the best Latin language is tried in parallel (`LATIN_TRY` 0.03) and kept if ≥ `latin_lp` and surer than Arabic; (2) under
+`latin_sure`, Whisper's own words at ≥ `LATIN_CLEAR` (-0.4) keep the Latin language (your « en 0.7, -0.5 → tn » test still passes);
+(3) `_whisper_ar`: one decode (temperature 0, `max_new_tokens` from the audio's length, no previous-text conditioning), a looping
+output (compression ratio > 2.4) counts as unsure (-9). p95 on TunSwitchCS 10.6 s → 3.2 s; FLEURS MSA 28 → 30/30; derja unchanged in
+total. Please re-run your bench and keep or adjust the thresholds.
+
+## Round 9: the agent de l'AFI reads a conversation
+
+`GET /agent-afi/conversations/{session}` joins your `turns` (question, language, understood, rating, comment) to Dalila's answers, which
+Product now keeps in its own file (`AFI_CONVERSATIONS_DB`, default `data/cache/conversations.db`, gitignored), anonymised with your
+`dalila.learning.anonymise.anonymise`. Nothing changed in your store. Worth knowing: `anonymise` removes phones, CIN, RNE, e-mails and self-introduced
+names (« je m'appelle… », « esmi… »), not a name said otherwise (a « Mal compris » question still carries one from a dictation).

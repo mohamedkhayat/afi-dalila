@@ -36,3 +36,33 @@ requêtes parallèles. Désormais une connexion par fil pour la base sur disque 
 3. Korba : la réponse ne donne ni la sous-zone (UIb) ni une zone où l'activité est permise (parcours de démonstration, étape 1).
 
 **Non vérifié :** la voix (micro et lecture) sur le vrai modèle, l'analyse des conversations (juge), le téléphone.
+
+## Dictée : du français écrit en arabe (29/11, 07:00–07:30)
+
+**Symptôme (l'humain) :** « j'ai parlé en français mais il écrit le texte entendu en arabe ». Journal : trois dictées parties vers LinTO
+(`linto (arabe 0.80…)`, `linto (arabe 0.93…)`, `linto (derja mêlé de fr)`).
+
+**Causes, trouvées en rejouant les 12 dictées gardées (`AFI_STT_DEBUG_DIR`, local) :**
+1. Français entendu comme de l'arabe (0,80–0,93), ni LinTO ni Whisper en arabe sûrs : la branche arabe retombait toujours sur LinTO.
+2. Français entendu à 0,73–0,76 seulement (sous `latin_sure`), alors que Whisper en français était très sûr de ses mots (-0,19 à -0,25) :
+   la confiance de Whisper n'était pas demandée, LinTO écrivait « je change آمنه … بوسيبل ».
+3. Lenteur : Whisper, quand sa sortie boucle, refaisait jusqu'à 6 décodages à températures croissantes (10–14 s sur CPU).
+
+**Corrections (`dalila/voice/__init__.py`, tests `tests/test_stt_routing.py`) :** (1) branche arabe incertaine : le français (ou l'anglais)
+est essayé en parallèle et gardé s'il passe `latin_lp` et bat l'arabe ; (2) sous `latin_sure`, Whisper très sûr de ses mots
+(`LATIN_CLEAR` = -0,4 ; derja mêlé de français mesuré à -0,84…-1,0) garde la langue latine ; (3) un seul décodage (température 0, longueur
+plafonnée à la durée de l'audio), et une sortie qui boucle (taux de compression > 2,4) compte comme « pas sûre ».
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Vos 4 dictées en français | 2 en arabe (LinTO), 2 justes avec calibration | 4 justes, même sans calibration |
+| Vos 6 dictées en derja | LinTO | LinTO |
+| Temps sur vos 12 dictées (CPU) | jusqu'à 14,1 s | 3,0–3,5 s au plus |
+| TunSwitchCS (30 clips, derja mêlé de français) | LinTO 27, fr 3 ; p95 10,6 s | LinTO 25, MSA 1, fr 4 ; p95 3,2 s |
+| TunSwitchTO (30) | LinTO 25, MSA 4, en 1 | LinTO 25, MSA 5 |
+| FLEURS fr (30) | fr 30 | fr 30 |
+| FLEURS ar, MSA (30) | MSA 28, LinTO 2 | MSA 30 |
+
+Les 4 clips TunSwitchCS envoyés en français contiennent beaucoup de français (2 à 9 mots latins dans la référence) et passent par la règle
+existante (`latin_sure` 0,8, `latin_lp` -0,7), pas par la nouvelle : cas limite du derja mêlé de français, inchangé en nature.
+Scripts (hors dépôt, dans le brouillon de la session) : rejouer les dictées gardées, minuter, compter le routage par jeu.

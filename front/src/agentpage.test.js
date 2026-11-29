@@ -52,3 +52,19 @@ describe('a partner source that fails, in words', () => {
     expect(items[0].text(2)).toBe('2 sources partenaires n’ont pas pu être relues : Dalila cite leur dernier texte gardé')
   })
 })
+
+describe('an answer read by the agent de l’AFI', () => {
+  it('shows the names behind the tags, the choices offered, the label of a PDF', async () => {
+    const { plain } = await import('./agentData.js')
+    expect(plain('Voir [[LOT:4549:Lot 37 · ENFIDHA 1]] dans [[ZONE:930605:ENFIDHA 1]]. [[CHOIX:Oui|Non]] [[PDF:https://x.tn/f.pdf:Fiche]]'))
+      .toBe('Voir Lot 37 · ENFIDHA 1 dans ENFIDHA 1. (choix : Oui · Non) Fiche')
+    expect(plain('[[LOT:12]] et [[PDF:https://x.tn/a.pdf|Guide]]')).toBe('lot 12 et Guide')
+  })
+})
+
+describe('an answer read by the agent de l\u2019AFI, without its markdown', () => {
+  it('keeps the words, drops the emphasis and heading marks', async () => {
+    const { plain } = await import('./agentData.js')
+    expect(plain('### Organismes\nAdressez-vous à l\'**APIA** et au __port__.')).toBe('Organismes\nAdressez-vous à l\'APIA et au port.')
+  })
+})

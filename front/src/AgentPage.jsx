@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
-import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed, sourceState } from './agentData.js'
+import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed, plain, sourceState } from './agentData.js'
+import { t as tr } from './i18n.js'
 import {
   Alert, Arrow, Back, Book, Bulb, Chat, Check, Close, Dashboard, Database, File, Globe, Help, History, Link, Pencil, Plot, Refresh, Reject, Search,
-  Phone, Sliders, Steps, Users,
+  Phone, Sliders, Steps, ThumbDown, ThumbUp, Users,
 } from './icons.jsx'
 
 const TAB_ICON = { rappels: Phone, apercu: Dashboard, guide: Book, journal: History, connaissances: Database, rejetes: Reject, analyses: Users, besoins: Bulb, mal: Help, sources: Link, reglages: Sliders }
@@ -173,7 +174,55 @@ function Guide({ go }) {
   )
 }
 
-function Analyses({ data, all, filters, setFilters, run }) {
+// one conversation, turn by turn: what the visitor asked (anonymised), what Dalila answered, the steps she took, the visitor's rating
+function ConversationView({ session, onClose }) {
+  const [conv, setConv] = useState(null)
+  const [err, setErr] = useState('')
+  const close = useRef(null)
+  const panel = useRef(null)
+  useEffect(() => { if (conv) requestAnimationFrame(() => { if (panel.current) panel.current.scrollTop = panel.current.scrollHeight }) }, [conv])  // opens on the latest exchange
+  useEffect(() => { agent.conversation(session).then(setConv).catch((e) => setErr(e?.status === 404 ? 'Conversation introuvable.' : 'Impossible de lire cette conversation pour le moment.')) }, [session])
+  useEffect(() => {
+    close.current?.focus()
+    const k = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
+  const tools = tr('fr').tool
+  return (
+    <div className="conv-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <aside ref={panel} className="conv-panel" role="dialog" aria-modal="true" aria-labelledby="conv-t">
+        <header className="conv-head">
+          <div><h2 id="conv-t">Conversation <code>{session.slice(0, 8)}</code></h2>
+            {conv && <p className="muted small">{plural(conv.tours.length, 'échange', 'échanges')} · {quand(conv.tours[0]?.quand)}</p>}</div>
+          <button ref={close} type="button" className="icon" onClick={onClose} aria-label="Fermer"><Close size={18} /></button>
+        </header>
+        <p className="muted small conv-note">Questions et réponses anonymisées (téléphones, CIN, RNE, e-mails et noms donnés en se présentant sont retirés). Les réponses sont gardées depuis le 29/11 ; les plus anciennes n’ont que la question.</p>
+        {err && <p className="softcard" role="alert">{err}</p>}
+        {!conv && !err && <p className="muted">Chargement…</p>}
+        {conv && (
+          <ol className="conv-turns">{conv.tours.map((t) => (
+            <li key={t.log_id}>
+              <div className="conv-q">
+                <p className="conv-meta">{quand(t.quand)} · {LANG_NAMES[t.langue] || t.langue}{t.ecriture ? ` · ${SCRIPT_NAMES[t.ecriture] || t.ecriture}` : ''}
+                  {!t.compris && <Status tone="warn">non comprise</Status>}</p>
+                <p className="conv-bubble" dir="auto">{t.question}</p>
+              </div>
+              <div className="conv-a">
+                {t.etapes?.length > 0 && <p className="conv-steps">{t.etapes.map((e) => <span key={e} className="pill">{tools[e] || e}</span>)}</p>}
+                {t.reponse ? <p className="conv-answer" dir="auto">{plain(t.reponse)}</p> : <p className="muted small">Réponse non gardée.</p>}
+                {t.avis != null && t.avis !== 0 && (
+                  <p className={`conv-rating ${t.avis > 0 ? 'up' : 'down'}`}>{t.avis > 0 ? <ThumbUp size={14} /> : <ThumbDown size={14} />}{t.avis > 0 ? 'Utile' : 'Pas utile'}
+                    {t.commentaire && <span dir="auto"> : « {t.commentaire} »</span>}</p>)}
+              </div>
+            </li>))}
+          </ol>)}
+      </aside>
+    </div>
+  )
+}
+
+function Analyses({ data, all, filters, setFilters, run, onRead }) {
   const waiting = all.filter(isUnanalysed).length
   const hasValues = all.some((a) => !isUnanalysed(a))
   return (
@@ -195,10 +244,11 @@ function Analyses({ data, all, filters, setFilters, run }) {
       )}
       {!data.length ? <EmptyState icon={Users}>{all.length ? 'Aucune conversation ne correspond à ces filtres.' : TAB_INFO.analyses.empty}</EmptyState> : (
         <div className="tablewrap"><table className="data">
-          <thead><tr><th scope="col">Conversation</th><th scope="col">Profil</th><th scope="col">Intention</th><th scope="col">Stade</th><th scope="col">Sentiment</th><th scope="col">Besoin</th><th scope="col">Questions sans réponse</th></tr></thead>
+          <thead><tr><th scope="col">Conversation</th><th scope="col"><span className="sr-only">Lire</span></th><th scope="col">Profil</th><th scope="col">Intention</th><th scope="col">Stade</th><th scope="col">Sentiment</th><th scope="col">Besoin</th><th scope="col">Questions sans réponse</th></tr></thead>
           <tbody>{data.map((a) => (
             <tr key={a.session}>
               <td><code title={a.session}>{a.session.slice(0, 8)}</code></td>
+              <td><button type="button" className="ghost small" onClick={() => onRead(a.session)}><Chat size={14} />Lire</button></td>
               {isUnanalysed(a) ? <td colSpan={6}><Status tone="off">Pas encore analysée</Status></td> : (
                 <>
                   <td>{a.profil || '—'}</td><td>{a.intention || '—'}</td><td>{a.stade || '—'}</td><td>{a.sentiment || '—'}</td>
@@ -225,6 +275,7 @@ export default function AgentPage() {
   const [form, setForm] = useState({ kind: 'synonym', concept: '', label: '', text: '', source: '', par: '' })
   const [filters, setFilters] = useState({})
   const [allAnalyses, setAllAnalyses] = useState([])
+  const [reading, setReading] = useState(null)   // the conversation open in the side panel
 
   // the overview and the counts in the navigation: every list at once, each one allowed to fail on its own
   const loadSummary = useCallback(async () => {
@@ -334,7 +385,7 @@ export default function AgentPage() {
           )}
           {data && tab === 'analyses' && (
             <><TabHead tab="analyses" />
-              <Analyses data={data} all={allAnalyses} filters={filters} setFilters={setFilters} run={run} /></>
+              <Analyses data={data} all={allAnalyses} filters={filters} setFilters={setFilters} run={run} onRead={setReading} /></>
           )}
           {data && tab === 'reglages' && (
             <><TabHead tab="reglages" />
@@ -415,6 +466,7 @@ export default function AgentPage() {
           )}
         </section>
       </div>
+      {reading && <ConversationView session={reading} onClose={() => setReading(null)} />}
     </main>
   )
 }

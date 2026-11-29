@@ -190,3 +190,11 @@ def test_arabic_with_no_chance_of_french_is_not_tried_in_french():
     f = Fake({"ar": 0.99, "fr": 0.005}, linto="نحب أرض", linto_conf=0.83, ar="نحب ارض", ar_lp=-0.61, w_lp=-0.2)
     stt(f).transcribe(b"x")
     assert not any(c.startswith("whisper_lp") for c in f.calls)
+
+
+def test_french_only_fairly_likely_but_whose_words_whisper_is_very_sure_of_is_french():
+    # QA 29/11, 07:14: « Je cherche un lot de 3000 m2 près d'un port… » heard as French 0.73 only; Whisper's words at -0.25 (derja mixed
+    # with French: -0.84 to -1.0), yet LinTO wrote « je change آمنه … بوسيبل »
+    f = Fake({"ar": 0.02, "fr": 0.73}, linto="je change آمنه قبور للمواطنين بوسيبل", whisper="Je cherche un lot de 3000 m2 près d'un port", w_lp=-0.25)
+    t = stt(f).transcribe(b"x")
+    assert t.lang == "fr" and t.texte.startswith("Je cherche") and "linto" not in f.calls

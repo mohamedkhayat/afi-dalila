@@ -30,7 +30,10 @@ const pin = (z, active) => L.divIcon({
   iconSize: [34, 34], iconAnchor: [17, 17],
 })
 
-export default function MapView({ zones, zone, lotId, focus, onZone, onLot, coverBottom = 0 }) {
+// the lots Dalila proposes: a numbered mark (the card's number), above the zone pins
+const rank = (mk) => L.divIcon({ className: '', html: `<span class="rank-pin" aria-hidden="true">${mk.n}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] })
+
+export default function MapView({ zones, zone, lotId, focus, onZone, onLot, coverBottom = 0, marks = null }) {
   const el = useRef(null)
   const map = useRef(null)
   const markers = useRef(new Map())
@@ -95,6 +98,24 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot, cove
     flown.current = true
     m.flyTo(target, z, { duration: reduce ? 0 : 0.9 })
   }, [focus?.key])
+
+  // a recommendation or a comparison: its zones numbered on the map, and the map framed on them (above the phone's sheet)
+  const markLayer = useRef(null)
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    markLayer.current?.remove()
+    markLayer.current = null
+    if (!marks?.list?.length) return
+    const layer = L.layerGroup(marks.list.map((mk) => L.marker([mk.lat, mk.lon], { icon: rank(mk), title: mk.label, keyboard: true, zIndexOffset: 1000 })
+      .on('click', () => cb.current.onLot?.(mk.lot_id)))).addTo(m)
+    markLayer.current = layer
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    flown.current = true
+    const pts = marks.list.map((mk) => [mk.lat, mk.lon])
+    if (pts.length === 1) m.flyTo(pts[0], 12, { duration: reduce ? 0 : 0.9 })
+    else m.flyToBounds(L.latLngBounds(pts), { paddingTopLeft: [48, 48], paddingBottomRight: [48, 48 + coverBottom], maxZoom: 11, duration: reduce ? 0 : 0.9 })
+  }, [marks?.key])
 
   return <div ref={el} className="map" role="application" aria-label="Carte" />
 }

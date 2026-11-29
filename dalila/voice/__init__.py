@@ -193,6 +193,9 @@ LATIN_LP = -0.7        # French 0.94-0.99 at -0.2..-0.5; derja mixed with French
 MSA_LP = -0.42         # otherwise Whisper small in Arabic this sure of its words (mean token log-prob) is MSA (FLEURS ar: all ≥ -0.413)
 _ARABIC_WORD = re.compile("[\u0600-\u06ff]")
 LATIN = ("fr", "en", "de", "tr")
+LATIN_CLEAR = -0.4     # Whisper this sure of its own words in the Latin language it heard best is that language, even under latin_sure
+                       # (QA 29/11: a Tunisian's French at -0.19..-0.25 heard 0.73-0.76; derja mixed with French -0.84..-1.0)
+LOOPING = 2.4          # Whisper's own compression-ratio bar for a looping output (it used to re-decode at higher temperatures)
 LATIN_TRY = 0.03       # Arabic heard but neither Arabic engine sure: a Latin language at least this likely is tried too (QA 29/11: a
                        # Tunisian's plain French heard as Arabic 0.80 and 0.93, written by LinTO in Arabic letters)
 DEFAULTS = {"latin_sure": LATIN_SURE, "latin_lp": LATIN_LP, "msa_lp": MSA_LP, "linto_sure": LINTO_SURE}
@@ -333,9 +336,16 @@ class RoutedSTT:
 
     def _whisper_ar(self, pcm: bytes, lang: str = "ar") -> tuple[str, float]:
         """Text and mean token log-probability (-9 when nothing is heard), as `bench_conf.py` measures it."""
-        segs = list(self._whisper_model().transcribe(self._speech(pcm), language=lang, beam_size=1, vad_filter=False)[0])
+        speech = self._speech(pcm)
+        # a dictation, decoded once: no temperature fallback (a looping output was re-decoded up to 6 times, 10-14 s on CPU) and no
+        # more words than the audio can hold (~12 tokens a second); QA 29/11 on the team's own recordings
+        segs = list(self._whisper_model().transcribe(speech, language=lang, beam_size=1, vad_filter=False, temperature=0.0,
+                                                     condition_on_previous_text=False, without_timestamps=True,
+                                                     max_new_tokens=min(400, 24 + int(12 * len(speech) / 16000)))[0])
         n = sum(len(x.tokens) for x in segs)
         lp = sum(x.avg_logprob * len(x.tokens) for x in segs) / n if n else -9.0
+        if any(x.compression_ratio > LOOPING for x in segs):  # a decode that repeats itself is sure of the loop, not of the words: unsure
+            lp = -9.0
         return " ".join(x.text.strip() for x in segs).strip(), lp
 
     def _linto(self, pcm: bytes) -> tuple[str, float]:
@@ -395,10 +405,11 @@ class RoutedSTT:
                 return self._arabic(pcm, p.get("ar", 0), t, p)
             if best in ("de", "tr") or p[best] >= SURE:
                 return Transcript(self.whisper(pcm, best), best, f"whisper ({best} {p[best]:.2f})")
-            if p[best] >= t["latin_sure"]:  # a Tunisian speaking French or English: Whisper fairly sure, and sure of its own words
-                text, lp = self.whisper_lp(pcm, best)
-                if lp >= t["latin_lp"]:
-                    return Transcript(text, best, f"whisper ({best} {p[best]:.2f}, {lp:.2f})")
+            # a Tunisian speaking French or English: Whisper fairly sure of the language and sure of its words, or less sure of the
+            # language but very sure of its words
+            text, lp = self.whisper_lp(pcm, best)
+            if lp >= (t["latin_lp"] if p[best] >= t["latin_sure"] else LATIN_CLEAR):
+                return Transcript(text, best, f"whisper ({best} {p[best]:.2f}, {lp:.2f})")
             derja = self.linto(pcm)[0]  # French or English heard: derja mixed with them, or the language itself?
             words = derja.split()
             if words and sum(1 for w in words if _ARABIC_WORD.search(w)) / len(words) >= ARABIC_SHARE:
@@ -416,18 +427,23 @@ class RoutedSTT:
         # Alongside LinTO when a slot is free (the MSA clip waits for the longer of the two, not the sum); otherwise in turn, and only
         # if needed: background passes are bounded, so many dictations at once never pile up unread Whisper work.
         msa_pass = _PASSES.submit(self._bounded_ar, pcm) if _SLOTS.acquire(blocking=False) else None
+        latin = max(LATIN, key=lambda k: (p or {}).get(k, 0.0))
+        try_latin = (p or {}).get(latin, 0.0) >= LATIN_TRY  # French heard as Arabic: its pass runs alongside too, when a slot is free
+        lat_pass = _PASSES.submit(self._bounded_lp, pcm, latin) if try_latin and _SLOTS.acquire(blocking=False) else None
         t = t or DEFAULTS
         derja, conf = self.linto(pcm)
         if conf >= t["linto_sure"]:
-            if msa_pass is not None and msa_pass.cancel():  # not started: never runs, so its slot is freed here
-                _SLOTS.release()  # already running: it finishes once and frees its own slot, still within the bound
+            for job in (msa_pass, lat_pass):
+                if job is not None and job.cancel():  # not started: never runs, so its slot is freed here
+                    _SLOTS.release()  # already running: it finishes once and frees its own slot, still within the bound
             return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, sûr {conf:.2f})")
         msa, lp = msa_pass.result() if msa_pass is not None else self.whisper_ar(pcm)
         if lp >= t["msa_lp"]:
+            if lat_pass is not None and lat_pass.cancel():
+                _SLOTS.release()
             return Transcript(msa, "ar", f"whisper ar (arabe standard, {lp:.2f})")
-        latin = max(LATIN, key=lambda k: (p or {}).get(k, 0.0))
-        if (p or {}).get(latin, 0.0) >= LATIN_TRY:
-            text, llp = self.whisper_lp(pcm, latin)
+        if try_latin:
+            text, llp = lat_pass.result() if lat_pass is not None else self.whisper_lp(pcm, latin)
             if text and llp >= t["latin_lp"] and llp > lp:
                 return Transcript(text, latin, f"whisper ({latin} {p[latin]:.2f}, {llp:.2f}; entendu arabe {p_ar:.2f}, linto {conf:.2f})")
         return Transcript(derja, "tn", f"linto (arabe {p_ar:.2f}, {conf:.2f} / {lp:.2f})")
@@ -438,9 +454,15 @@ class RoutedSTT:
         finally:
             _SLOTS.release()
 
+    def _bounded_lp(self, pcm: bytes, lang: str):
+        try:
+            return self.whisper_lp(pcm, lang)
+        finally:
+            _SLOTS.release()
+
 
 _PASSES = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stt-ar")
-_SLOTS = threading.BoundedSemaphore(2)  # at most 2 Arabic passes in the background, running or queued
+_SLOTS = threading.BoundedSemaphore(2)  # at most 2 background passes (Arabic, or the French try), running or queued
 
 
 class PiperTTS:
