@@ -78,7 +78,8 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
     for c in g.query(PREFIX + "SELECT ?c WHERE { afi:%s afi:aBesoinDe ?c }" % sid):
         commodites.append({"id": str(c[0]).removeprefix(str(AFI)), "label": _label(g, c[0])})
         path.append({"from": sid, "rel": "a besoin de", "to": commodites[-1]["id"]})
-    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path},
+    labels = {sid: _label(g, AFI[sid]), **{x["id"]: x["label"] for x in organismes + commodites}}
+    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path, "labels": labels},
             "source": "ontologie:dalila"}
 
 

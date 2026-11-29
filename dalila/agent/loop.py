@@ -117,8 +117,7 @@ def _run(message, history, lang, contexte, client, tools):
                 if tc["name"] not in UNTRUSTED:  # a partner page never supplies a figure, an id or a link the guards accept
                     results.append(res)
                 used.append({"name": tc["name"], "arguments": tc["arguments"], "source": res.get("source", "")})
-                if tc["name"] == "preparer_demande" and isinstance(res.get("data"), dict) and "formulaire" in res["data"]:
-                    action = {"type": "demande", "formulaire": res["data"]["formulaire"], "manque": res["data"].get("manque", []), "submitted": False}
+                action = _card(tc["name"], res, action)
                 msgs.append({"role": "tool", "tool_call_id": tc["id"], "content": _wrap(tc["name"], res)})
             continue
         bad = guards.bad_figures(r.content, results, visitor)
@@ -136,6 +135,33 @@ def _run(message, history, lang, contexte, client, tools):
     if reply is None:  # ran out of steps
         reply = _safe_answer(lang_d, tools, script)
     return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script, action)
+
+
+def _card(name: str, res: dict, current: dict | None) -> dict | None:
+    """The card that goes with the answer (one `action` per reply): a prepared demande first, then a lot comparison, then the reasoning
+    path of a « pourquoi ». Built from the tool's own result only, so every figure in a card is AFI's."""
+    data = res.get("data") if isinstance(res, dict) else None
+    if not isinstance(data, dict):
+        return current
+    if name == "preparer_demande" and "formulaire" in data:
+        return {"type": "demande", "formulaire": data["formulaire"], "manque": data.get("manque", []), "submitted": False}
+    if current and current["type"] == "demande":
+        return current
+    if name == "comparer_lots" and len(data.get("lots") or []) >= 2:
+        return {"type": "comparaison", "lots": data["lots"], "moins_cher": data.get("moins_cher"), "plus_grand": data.get("plus_grand"),
+                "aide_zdr": data.get("aide_zdr")}
+    if name == "pourquoi" and data.get("path") and not (current and current["type"] == "comparaison"):
+        lab = data.get("labels") or {}
+        chemin = [{"de": lab.get(p["from"], p["from"]), "lien": p["rel"], "vers": lab.get(p["to"], p["to"])} for p in data["path"]]
+        try:  # the zones nearest each useful commodité close the path: secteur → organisme / commodité → zone
+            from dalila.tools import zones_proches
+            for x in data.get("commodites", []):
+                chemin += [{"de": x["label"], "lien": "proche de", "vers": z["nom"], "zone_id": z["zone_id"], "distance_km": z["distance_km"]}
+                           for z in zones_proches(x["id"])]
+        except Exception:  # no database: the path alone
+            pass
+        return {"type": "raisonnement", "secteur": data.get("label"), "chemin": chemin, "source": res.get("source")}
+    return current
 
 
 AR_FAMILY = {"tn", "ar", "dz", "ly"}

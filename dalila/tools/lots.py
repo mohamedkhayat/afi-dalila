@@ -92,6 +92,43 @@ def search_lots(gouvernorat=None, zone=None, surface_min=None, surface_max=None,
             "source": "dump: lots, zones, commodites"}
 
 
+COMPARE_COMMODITES = ("port", "autoroute", "aeroport", "gare")
+
+
+def comparer_lots(lot_ids) -> dict:
+    """Two to four lots side by side (« compare ces lots »): surface, price per m² and total, zone, gouvernorat, sous-zone, ZDR, and
+    the distance to a port, a highway, an airport and a station. Ids no lot has are listed apart, never guessed."""
+    c = conn()
+    ids = [str(i) for i in (lot_ids if isinstance(lot_ids, list) else [lot_ids])][:4]
+    lots, missing = [], []
+    for lid in ids:
+        l = c.execute("SELECT l.*, z.nom AS zone, z.gouvernorat, z.zdr FROM lots l JOIN zones z USING(zone_id) WHERE l.lot_id = ?", (lid,)).fetchone()
+        if l is None:
+            missing.append(lid)
+            continue
+        dist = {r["type"]: r["d"] for r in c.execute(
+            "SELECT type, MIN(distance_km) d FROM commodites WHERE zone_id = ? AND type IN (%s) GROUP BY type" % ",".join("?" * len(COMPARE_COMMODITES)),
+            (l["zone_id"], *COMPARE_COMMODITES))}
+        lots.append({"lot_id": l["lot_id"], "numero": l["numero"], "zone_id": l["zone_id"], "zone": l["zone"], "gouvernorat": l["gouvernorat"],
+                     "sous_zone": l["sous_zone"], "statut": l["statut"], "surface_m2": l["surface_m2"], "prix_m2": l["prix_m2"],
+                     "prix_total": prix_total(l["surface_m2"], l["prix_m2"]), "zdr": bool(l["zdr"]), "distances_km": dist})
+    priced = [x for x in lots if x["prix_total"] is not None]
+    return {"data": {"lots": lots, "introuvables": missing,
+                     "moins_cher": min(priced, key=lambda x: x["prix_total"])["lot_id"] if priced else None,
+                     "plus_grand": max(lots, key=lambda x: x["surface_m2"] or 0)["lot_id"] if lots else None,
+                     "aide_zdr": "aide de l'État au développement régional, si le lot est en ZDR (source: ontologie, incitation aide_zdr)"},
+            "source": "dump: lots, zones, commodites"}
+
+
+def zones_proches(commodite: str, limit: int = 2) -> list[dict]:
+    """The zones with free lots nearest to a commodité (port, autoroute…), for the reasoning card. Empty when the type is unknown."""
+    rows = conn().execute(
+        "SELECT z.zone_id, z.nom, MIN(c.distance_km) d FROM commodites c JOIN zones z USING(zone_id) "
+        "WHERE c.type = ? AND EXISTS (SELECT 1 FROM lots l WHERE l.zone_id = z.zone_id AND l.statut = 'disponible') "
+        "GROUP BY z.zone_id ORDER BY d LIMIT ?", (commodite, limit)).fetchall()
+    return [{"zone_id": r["zone_id"], "nom": r["nom"], "distance_km": r["d"]} for r in rows]
+
+
 def get_zone(zone_id) -> dict:
     """A zone by id or name: gouvernorat, coordinates, commodités with distances, services, ZDR, cahier link, and the sous-zones of its free lots."""
     c = conn()

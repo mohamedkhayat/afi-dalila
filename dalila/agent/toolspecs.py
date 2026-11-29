@@ -17,6 +17,9 @@ TOOL_SPECS = [
        {"zone_id": S, "activite": S}, ["zone_id", "activite"]),
     _t("zones_autorisant", "Dans quelles zones une activité est-elle autorisée (ou sous conditions) d'après les cahiers des charges ? À appeler quand le visiteur demande où installer son activité sans nommer de zone. « sans_mention »: zones dont le cahier ne dit rien de cette activité, à confirmer avec l'AFI, jamais présentées comme autorisées.",
        {"activite": S, "gouvernorat": S}, ["activite"]),
+    _t("comparer_lots", "Compare 2 à 4 lots côte à côte (surface, prix au m² et total, zone, ZDR, distances au port, à l'autoroute, à l'aéroport, à la gare). "
+       "À appeler quand le visiteur veut comparer des lots déjà cités (prends leurs ids dans les balises [[LOT:id:nom]] de la conversation).",
+       {"lot_ids": {"type": "array", "items": S, "description": "2 à 4 lot_id"}}, ["lot_ids"]),
     _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
     _t("pourquoi", "À appeler dès qu'un visiteur parle d'un projet ou d'un secteur (pêche, huilerie, textile…) et demande à qui s'adresser, quel organisme, quelles autorisations ou quelles commodités et quelle zone: donne le chemin secteur → organisme et commodités utiles. Ne réponds jamais à cela de mémoire.", {"secteur": S, "zone_id": S}, ["secteur"]),
     _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",
