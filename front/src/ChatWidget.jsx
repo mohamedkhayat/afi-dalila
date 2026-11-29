@@ -157,7 +157,10 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
   function toggleSpeak() {
     const on = !speak
     setSpeakState(on); setSpeak(on)
-    if (!on) stopPlayback()
+    if (!on) return stopPlayback()
+    // turning it on reads the last answer right away; otherwise nothing happens until the next answer and the button looks dead
+    const last = [...messages].reverse().find((m) => m.role === 'assistant' && m.text && !m.error)
+    if (last && !busy) say(last.text)
   }
 
   // Continuous voice: listen until silence, transcribe, show the text for a few seconds (the visitor can still edit it, as the
