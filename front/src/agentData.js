@@ -46,7 +46,7 @@ export const TAB_INFO = {
     empty: 'Aucun candidat refusé : tout ce que Dalila a proposé a passé les contrôles, ou elle n\'a rien proposé.' },
   rappels: { title: 'Demandes de rappel', lede: 'Les visiteurs qui ont demandé à être rappelés par un conseiller de l\'AFI. Dalila a écrit le résumé, le visiteur l\'a relu et envoyé avec ses coordonnées et son accord. Rappelez-le, puis marquez la demande comme traitée.',
     empty: 'Aucune demande de rappel. Dalila en propose une quand un visiteur veut parler à une personne ou quand sa question la dépasse.' },
-  analyses: { title: 'Conversations', lede: 'Chaque conversation, analysée par le modèle juge : profil du visiteur, intention, stade du projet, sentiment, besoin et questions restées sans réponse.',
+  analyses: { title: 'Conversations', lede: 'Chaque conversation, analysée par le modèle juge : profil du visiteur, intention, stade du projet, sentiment, besoin et questions restées sans réponse. « Lire » ouvre la conversation elle-même : questions et réponses (anonymisées), étapes de Dalila, avis du visiteur.',
     empty: 'Aucune conversation pour le moment. Elles apparaissent ici dès qu\'un visiteur a parlé à Dalila.' },
   besoins: { title: 'Besoins non couverts', lede: 'Ce que des visiteurs ont demandé et qu\'aucun service ni aucune donnée de l\'AFI ne couvre : Dalila leur a donné le contact de l\'AFI. C\'est la liste des services à créer.',
     empty: 'Aucun besoin non couvert : chaque demande a trouvé un service ou une donnée.' },
@@ -106,4 +106,18 @@ export function sourceState(r) {
   if (r.etat === 'ok') return { label: 'ok', tone: 'ok', detail: null }
   if (r.etat !== 'échec') return { label: r.etat, tone: 'off', detail: null }
   return { label: CAUSES[r.cause] || CAUSES.autre, tone: 'warn', detail: r.erreur || null }
+}
+
+// Dalila's answer as the agent de l'AFI reads it: the names behind her tags, the choices she offered, a PDF's label
+export function plain(text) {
+  return String(text || '').replace(/^#{1,6}\s+/gm, '').replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => a ?? b).replace(/\[\[(ZONE|LOT|CHOIX|PDF):([^\]]*)\]\]/g, (_, kind, body) => {
+    if (kind === 'CHOIX') return `(choix : ${body.split('|').map((x) => x.trim()).filter(Boolean).join(' · ')})`
+    if (kind === 'PDF') {
+      if (body.includes('|')) return body.split('|').pop().trim() || 'PDF'
+      const last = body.slice(body.lastIndexOf(':') + 1)
+      return last && !last.includes('/') ? last.trim() : 'PDF'
+    }
+    const i = body.indexOf(':')
+    return i >= 0 ? body.slice(i + 1).trim() : `${kind.toLowerCase()} ${body.trim()}`
+  })
 }

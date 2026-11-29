@@ -127,5 +127,6 @@ export const agent = {
   settings: () => call('/agent-afi/reglages', { headers: h() }),
   saveSettings: (body) => call('/agent-afi/reglages', json('POST', body, h())),
   rappels: () => call('/agent-afi/rappels', { headers: h() }),
+  conversation: (session) => call(`/agent-afi/conversations/${encodeURIComponent(session)}`, { headers: h() }),
   rappelTraite: (n) => call(`/agent-afi/rappels/${n}/traite`, { method: 'POST', headers: h() }),
 }

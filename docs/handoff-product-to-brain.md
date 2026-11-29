@@ -203,3 +203,10 @@ engine sure → the best Latin language is tried in parallel (`LATIN_TRY` 0.03) 
 (3) `_whisper_ar`: one decode (temperature 0, `max_new_tokens` from the audio's length, no previous-text conditioning), a looping
 output (compression ratio > 2.4) counts as unsure (-9). p95 on TunSwitchCS 10.6 s → 3.2 s; FLEURS MSA 28 → 30/30; derja unchanged in
 total. Please re-run your bench and keep or adjust the thresholds.
+
+## Round 9: the agent de l'AFI reads a conversation
+
+`GET /agent-afi/conversations/{session}` joins your `turns` (question, language, understood, rating, comment) to Dalila's answers, which
+Product now keeps in its own file (`AFI_CONVERSATIONS_DB`, default `data/cache/conversations.db`, gitignored), anonymised with your
+`dalila.learning.anonymise.anonymise`. Nothing changed in your store. Worth knowing: `anonymise` removes phones, CIN, RNE, e-mails and self-introduced
+names (« je m'appelle… », « esmi… »), not a name said otherwise (a « Mal compris » question still carries one from a dictation).

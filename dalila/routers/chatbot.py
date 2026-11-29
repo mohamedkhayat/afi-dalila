@@ -104,10 +104,38 @@ def _contexte(req: ChatRequest, request: Request, response: Response) -> dict:
     return contexte
 
 
+def _answers_db():
+    """Dalila's answers, kept so the agent de l'AFI can read a conversation next to its questions (the learning store keeps the
+    questions). Anonymised the same way; `AFI_CONVERSATIONS_DB` names the file (default data/cache/conversations.db, never committed)."""
+    import sqlite3
+    from pathlib import Path
+
+    p = os.environ.get("AFI_CONVERSATIONS_DB", "data/cache/conversations.db")
+    if p != ":memory:":
+        Path(p).parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(p)
+    con.execute("CREATE TABLE IF NOT EXISTS reponses(log_id TEXT PRIMARY KEY, ts TEXT DEFAULT CURRENT_TIMESTAMP, texte TEXT, etapes TEXT, source TEXT)")
+    return con
+
+
+def _keep_answer(log_id: str, message: str, steps: list[str], source: str | None) -> None:
+    try:
+        from contextlib import closing
+        import json as _json
+
+        from dalila.learning.anonymise import anonymise
+        with closing(_answers_db()) as con, con:
+            con.execute("INSERT OR REPLACE INTO reponses(log_id, texte, etapes, source) VALUES (?,?,?,?)",
+                        (log_id, anonymise(message)[:6000], _json.dumps(steps), (source or "")[:300]))
+    except Exception:  # keeping the answer must never break it
+        pass
+
+
 def _finish(out, req: ChatRequest, state) -> ChatResponse:
     if not isinstance(out, dict) or not str(out.get("message") or "").strip():
         out = unavailable(req.lang)
     log_id = str(out.get("log_id") or uuid.uuid4().hex[:12])
+    _keep_answer(log_id, out["message"], etapes(out.get("tool_calls")), out.get("source"))
     state.trace[log_id] = {k: out.get(k) for k in ("tool_calls", "lang_detected", "script", "source")} | {"lang": req.lang}
     if len(state.trace) > 500:
         state.trace.pop(next(iter(state.trace)))
