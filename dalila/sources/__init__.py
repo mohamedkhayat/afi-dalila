@@ -147,13 +147,13 @@ def _is_pdf(url: str, headers: dict, head: bytes | str) -> bool:
     return "pdf" in headers.get("content-type", "") or url.lower().split("?")[0].endswith(".pdf") or head[:5] in (b"%PDF-", "%PDF-")
 
 
-def pdf_text(body: bytes, max_pages: int = 200, max_chars: int = 2_000_000) -> str:
+def pdf_text(body: bytes, max_pages: int = 200, max_chars: int = 2_000_000, max_bytes: int = MAX_PDF_BYTES) -> str:
     """The text of a PDF source (story 106), page by page. Scanned PDFs have no text: that is a failed read, never a guess."""
     import io
 
     from pypdf import PdfReader
 
-    if len(body) > MAX_PDF_BYTES:
+    if len(body) > max_bytes:
         raise ValueError("PDF trop lourd")
     try:
         parts, n = [], 0

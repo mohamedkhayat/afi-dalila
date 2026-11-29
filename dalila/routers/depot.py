@@ -82,7 +82,11 @@ async def _read(f: UploadFile, images_left: list[int]) -> dict:
     try:
         if kind == "pdf":
             from .. import sources
-            text = await run_in_threadpool(sources.pdf_text, data, 30, MAX_CHARS)
+            try:
+                text = await run_in_threadpool(sources.pdf_text, data, 30, MAX_CHARS, MAX_BYTES)
+            except ValueError:  # a scanned pièce: read like photos
+                from .chatbot import scanned_pdf_text
+                text = await run_in_threadpool(scanned_pdf_text, data)
         elif kind == "text":
             text = data.decode("utf-8", "replace")
         else:

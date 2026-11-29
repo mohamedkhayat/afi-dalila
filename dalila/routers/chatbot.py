@@ -269,6 +269,41 @@ def _shrink(data: bytes, mime: str, side: int = 2000) -> tuple[bytes, str]:
         return data, mime
 
 
+def _pdftoppm() -> str | None:
+    import glob
+    import shutil
+    found = os.environ.get("AFI_PDFTOPPM") or shutil.which("pdftoppm")
+    if not found:  # poppler installed with winget on the demo laptop
+        hits = glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\*Poppler*\*\Library\bin\pdftoppm.exe"))
+        found = hits[0] if hits else None
+    return found
+
+
+def scanned_pdf_text(data: bytes, pages: int = 3) -> str:
+    """A scanned PDF (no text layer): its first pages rendered with poppler's pdftoppm, each read like a photo. ponytail: 3 pages,
+    one model call each; raise the count if long scans matter."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    tool = _pdftoppm()
+    if not tool:
+        raise ValueError("PDF scanné et poppler absent")
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d) / "doc.pdf"
+        src.write_bytes(data)
+        try:
+            subprocess.run([tool, "-r", "110", "-jpeg", "-f", "1", "-l", str(pages), str(src), str(Path(d) / "p")],
+                           check=True, timeout=60, capture_output=True)
+        except (subprocess.SubprocessError, OSError) as e:
+            raise ValueError("PDF illisible") from e
+        texts = [read_image(p.read_bytes(), "image/jpeg") for p in sorted(Path(d).glob("p*.jpg"))]
+    text = "\n".join(t for t in texts if t.strip())
+    if not text.strip():
+        raise ValueError("aucun texte lisible")
+    return text
+
+
 @router.post("/carte/chatbot/document")
 async def document(request: Request, response: Response, fichier: UploadFile = File(...)) -> dict:
     """Grid « analyse intelligente d'un document »: a business plan, a scan or a photo; Dalila reads it and matches the project."""
@@ -281,7 +316,10 @@ async def document(request: Request, response: Response, fichier: UploadFile = F
     try:
         if kind == "pdf":
             from .. import sources
-            text = await run_in_threadpool(sources.pdf_text, data, 30, MAX_DOC_CHARS * 2)  # off the event loop, pages and text capped
+            try:  # off the event loop, pages and text capped
+                text = await run_in_threadpool(sources.pdf_text, data, 30, MAX_DOC_CHARS * 2, MAX_DOC_BYTES)
+            except ValueError:  # a scan has no text layer: its first pages are read like photos
+                text = await run_in_threadpool(scanned_pdf_text, data)
         elif kind == "text":
             text = data.decode("utf-8", "replace")
         else:
