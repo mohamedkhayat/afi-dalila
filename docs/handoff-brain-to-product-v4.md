@@ -106,6 +106,8 @@ One `action` per reply (contract): demande > comparaison > alerte > raisonnement
 
 ## 7. Rules that bit tonight
 
+- Stopping a gate's bash wrapper does **not** stop its Python child: it keeps calling its model, llama-swap reloads it, and the next gate
+  refuses a « busy » GPU. Kill leftovers first: `Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'dalila.eval.run' }` (PowerShell).
 - GPU: the human allowed managing llama-swap (`/unload`, entries). Training kills nothing, but any llama-swap request during training waits
   for VRAM. Never take the GPU from Project 2 without asking.
 - `rtk` swallows output of passing commands: redirect to a file and `cat` it. Heredocs eat backslashes: write Python with the Write tool.

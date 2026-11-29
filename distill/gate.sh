@@ -6,7 +6,10 @@ export AFI_SETTINGS_DB="$(pwd)/data/cache/distill/settings-scratch.db" AFI_LEARN
 export AFI_GPU_ALLOW_COLD=1 AFI_LLM_TIMEOUT=120 PYTHONIOENCODING=utf-8
 for m in "$@"; do
   curl -s -m 30 -H "Authorization: Bearer $AFI_LLM_API_KEY" http://100.80.43.34:8080/unload > /dev/null
-  sleep 5
+  for i in $(seq 1 30); do  # the eval refuses a busy GPU: wait until nothing is loaded
+    curl -s -m 5 -H "Authorization: Bearer $AFI_LLM_API_KEY" http://100.80.43.34:8080/running | grep -q '"running":\[\]' && break
+    sleep 2
+  done
   echo "== $m $(date)"
   t="$m${GATE_SAMPLE:+_s$GATE_SAMPLE}"  # GATE_SAMPLE=150: about 150 lines spread over the set, for a quick comparison
   AFI_LLM_MAIN="$m" uv run --no-sync python -m dalila.eval.run --workers 6 ${GATE_SAMPLE:+--sample $GATE_SAMPLE} --out "runs/gate_$t.md" --json "runs/gate_$t.json" > "runs/gate_$t.log" 2>&1
