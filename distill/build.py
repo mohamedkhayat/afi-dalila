@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "data" / "cache" / "distill"
+TRACE_WEIGHT = 3
 
 
 def lines(p: Path) -> list[dict]:
@@ -48,11 +49,14 @@ def main() -> None:
     rnd = random.Random(5)
     rnd.shuffle(out)
     n_val = max(50, len(out) // 20)
-    for name, part in (("val.jsonl", out[:n_val]), ("train.jsonl", out[n_val:])):
+    train = out[n_val:]
+    train += [o for o in train if o["meta"]["source"] == "traces"] * (TRACE_WEIGHT - 1)  # few agent traces among much Q&A: count them more
+    rnd.shuffle(train)
+    for name, part in (("val.jsonl", out[:n_val]), ("train.jsonl", train)):
         with (D / name).open("w", encoding="utf-8") as f:
             for o in part:
                 f.write(json.dumps(o, ensure_ascii=False) + "\n")
-    print(len(out) - n_val, "train,", n_val, "val; dropped", dict(why))
+    print(len(train), "train (traces x", TRACE_WEIGHT, "),", n_val, "val; dropped", dict(why))
     print(dict(Counter((o["meta"]["source"], o["meta"].get("lang")) for o in out)))
 
 

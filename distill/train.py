@@ -51,6 +51,19 @@ def render(tok, row: dict) -> str:
     return tok.apply_chat_template(as_text(msgs), tokenize=False).removeprefix("<bos>")
 
 
+class Budget(TrainerCallback):
+    """Stop cleanly after DALILA_TRAIN_MINUTES (the deadline matters more than the last steps); the LoRA is saved as usual."""
+
+    def __init__(self):
+        import os
+        self.limit, self.t0 = float(os.environ.get("DALILA_TRAIN_MINUTES", "0")) * 60, time.time()
+
+    def on_step_end(self, args, state, control, **kw):
+        if self.limit and time.time() - self.t0 > self.limit:
+            print(f"BUDGET reached at step {state.global_step}", flush=True)
+            control.should_training_stop = True
+
+
 class Speed(TrainerCallback):
     def __init__(self, total):
         self.total, self.t0 = total, None
@@ -84,7 +97,7 @@ def main() -> None:
     bs, ga = 4, 4
     total = max_steps if max_steps > 0 else int(len(train) * epochs / (bs * ga))
     print(f"{len(train)} train, {len(val)} val, {total} steps", flush=True)
-    trainer = SFTTrainer(model=model, tokenizer=tok, train_dataset=train, eval_dataset=val, callbacks=[Speed(total)],
+    trainer = SFTTrainer(model=model, tokenizer=tok, train_dataset=train, eval_dataset=val, callbacks=[Speed(total), Budget()],
                          args=SFTConfig(dataset_text_field="text", per_device_train_batch_size=bs, gradient_accumulation_steps=ga,
                                         warmup_steps=10, num_train_epochs=epochs, max_steps=max_steps, learning_rate=1e-4,
                                         logging_steps=10, eval_strategy="steps", eval_steps=100, save_steps=200, optim="adamw_8bit",
@@ -92,7 +105,9 @@ def main() -> None:
                                         max_length=MAX_LEN, packing=False))
     trainer = train_on_responses_only(trainer, instruction_part="<|turn>user\n", response_part="<|turn>model\n")
     # Gemma 4 puts tool results inside the model's turn: never learn to write them (that would be inventing figures)
-    start, end = tok.convert_tokens_to_ids("<|tool_response>"), tok.convert_tokens_to_ids("<tool_response|>")
+    text_tok = getattr(tok, "tokenizer", tok)  # the 12B loads a processor (text and images); ids live on its tokenizer
+    start, end = text_tok.convert_tokens_to_ids("<|tool_response>"), text_tok.convert_tokens_to_ids("<tool_response|>")
+    assert isinstance(start, int) and isinstance(end, int) and start != end, (start, end)
 
     def mask_tool_results(ex):
         labels, inside = list(ex["labels"]), False
