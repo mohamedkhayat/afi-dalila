@@ -19,7 +19,7 @@ export function RecommendationCard({ card, lang, onLot, onAsk }) {
         <li key={l.lot_id}>
           <div className="reco-head">
             <span className="reco-rank">{i + 1}</span>
-            <div className="reco-title"><b><bdi>{l.zone}</bdi></b><span className="muted small"><bdi>{l.gouvernorat}</bdi> · Lot {l.numero}{l.sous_zone ? ` · ${l.sous_zone}` : ''}</span></div>
+            <div className="reco-title"><b><bdi>{l.zone}</bdi></b><span className="muted small"><bdi>{l.gouvernorat}</bdi> · {s.lot} {l.numero}{l.sous_zone ? ` · ${l.sous_zone}` : ''}</span></div>
             <span className="reco-figures"><b>{n(l.surface_m2)} m²</b><span className="muted small">{n(l.prix_m2)} DT/m²</span></span>
           </div>
           <ul className="reasons">{l.raisons.map((r, j) => (
@@ -31,6 +31,7 @@ export function RecommendationCard({ card, lang, onLot, onAsk }) {
           </div>
         </li>))}
       </ol>
+      <p className="muted small card-src">{s.src}</p>
     </section>
   )
 }
@@ -54,7 +55,8 @@ export function RegionsCard({ card, lang }) {
           </tr>))}
         </tbody>
       </table></div>
-      {card.aide_zdr && <p className="muted small">{card.aide_zdr}</p>}
+      {card.regions.some((r) => r.zdr) && <p className="muted small">{s.zdrNote}</p>}
+      <p className="muted small card-src">{s.srcRegions}</p>
     </section>
   )
 }
@@ -76,7 +78,7 @@ export function RappelForm({ lang, resume = '', questions = [], compact = false 
   return (
     <form className={`rappel-form${compact ? ' compact' : ''}`} onSubmit={send}>
       <label><span>{s.resume}</span><textarea dir="auto" rows={compact ? 3 : 4} required maxLength={1500} value={text} onChange={(e) => setText(e.target.value)} /></label>
-      {questions.length > 0 && <div className="small"><b>{s.questions}</b><ul>{questions.map((q) => <li key={q} dir="auto">{q}</li>)}</ul></div>}
+      {questions.length > 0 && <div className="small"><b>{s.questions}</b><ul>{questions.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul></div>}
       <label><span>{s.contact}</span><input required minLength={3} maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="tel" /></label>
       <label className="consent"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setState(null) }} /><span>{s.consent}</span></label>
       {state === 'consent' && <p className="softcard small" role="alert">{s.needConsent}</p>}
@@ -119,7 +121,7 @@ export function Depot({ q, lang }) {
   const phases = [...new Set(items.map((p) => p.phase || ''))]
   return (
     <div className="depot">
-      <p className="depot-case"><span className="pill">{s.depotCase[fiche.variante] || fiche.variante}</span><span className="muted small">{s.verbatim}</span></p>
+      <p className="depot-case"><span className="pill">{s.depotCase[fiche.variante] || fiche.variante}</span><span className="muted small">{fiche.verifie ? s.verbatim : s.unverified}</span></p>
       {fiche.conditions && <section><h4>{s.conditions}</h4><p className="fiche-text">{fiche.conditions}</p></section>}
       {fiche.etapes && <section><h4>{s.etapes}</h4><p className="fiche-text">{fiche.etapes}</p></section>}
       {fiche.lieu && <section><h4>{s.lieu}</h4><p className="fiche-text">{fiche.lieu}</p></section>}

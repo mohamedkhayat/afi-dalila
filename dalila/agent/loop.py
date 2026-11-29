@@ -107,7 +107,7 @@ def _run(message, history, lang, contexte, client, tools):
     for _ in range(MAX_STEPS):
         r = client.chat(msgs, TOOL_SPECS)
         if isinstance(r, Unavailable):
-            fb = _degraded(message, lang_d)  # DALILA.pptx slide 12: a plain lot search is still answered from the database
+            fb = _degraded(message, lang_d, script)  # DALILA.pptx slide 12: a plain lot search is still answered from the database
             if fb:
                 return _out(fb, "mode_degrade", log_id, used, lang_d, script)
             return _out(prompts.by_script(prompts.UNAVAILABLE, prompts.UNAVAILABLE_ARABIZI, lang_d, script), "agent_indisponible", log_id, used, lang_d, script)
@@ -137,13 +137,18 @@ def _run(message, history, lang, contexte, client, tools):
         break
     if reply is None:  # ran out of steps
         reply = _safe_answer(lang_d, tools, script)
+    if action and action.get("type") == "rappel":  # the summary is the model's: a figure no tool returned and the visitor never said is blanked
+        resume = action["resume"]
+        for bad in guards.bad_figures(resume, results, visitor):
+            resume = resume.replace(bad, "…")
+        action = {**action, "resume": resume}
     return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script, action)
 
 
-def _degraded(message: str, lang: str) -> str | None:
+def _degraded(message: str, lang: str, script: str) -> str | None:
     try:
         from dalila.tools.fallback import answer
-        return answer(message, lang)
+        return answer(message, lang, script)
     except Exception:  # no database, no fallback: the usual « agent indisponible »
         return None
 

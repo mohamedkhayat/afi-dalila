@@ -178,3 +178,10 @@ draft the visitor sends). Plus `GET /carte/depot`, `POST /carte/dossier/verifier
 **For you:** the system prompt does not mention the new tools yet. Worth a line: « projet décrit + où s'installer → `recommander_lots` »,
 « quelle région / avantages → `comparer_regions` », « parler à quelqu'un / question qui te dépasse → `demander_conseiller` ». Not checked
 on the real model (GPU busy with your gate); checked with a scripted client over the real tools and data.
+
+After the review (same round): rules are read per lot and sous-zone (a forbidding sous-zone is never proposed even when another allows
+the activité); a commodité with no distance no longer breaks `recommander_lots`; the degraded mode answers only a lot search (not
+« quels documents… »), reads one surface, the Arabic prefixes ب/في, never « تونس » as Tunis, and leaves arabizi to your « indisponible »
+answer (`answer(message, lang, script)`); the rappel card's summary goes through `guards.bad_figures` (in `loop.py`, after the loop);
+the open routes are rate-limited per address (`/carte/rappels` 5/h, `/carte/dossier/verifier` 6 per 10 min, 3 photos each), a handled
+call-back erases the contact.

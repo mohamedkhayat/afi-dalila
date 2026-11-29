@@ -368,7 +368,7 @@ export default function AgentPage() {
                       <span className="rappel-contact"><Phone size={15} /><b dir="ltr">{r.contact}</b></span>
                     </div>
                     <p className="rappel-resume" dir="auto">{r.resume}</p>
-                    {r.questions.length > 0 && <div className="rappel-q"><b>Questions restées sans réponse</b><ul>{r.questions.map((q) => <li key={q} dir="auto">{q}</li>)}</ul></div>}
+                    {r.questions.length > 0 && <div className="rappel-q"><b>Questions restées sans réponse</b><ul>{r.questions.map((q, i) => <li key={i} dir="auto">{q}</li>)}</ul></div>}
                     {r.statut === 'a_traiter' && <div className="row-actions start"><button type="button" className="primary small" onClick={() => act(() => agent.rappelTraite(r.n), 'Demande marquée comme traitée.')}><Check size={14} />Marquer comme traitée</button></div>}
                   </li>))}
                 </ul>)}</>

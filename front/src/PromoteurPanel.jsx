@@ -17,6 +17,7 @@ const P = {
     fields: { lot: 'Lot', zone: 'Zone', gouvernorat: 'Gouvernorat', surface_m2: 'Surface (m²)', societe: 'Société', activite: 'Activité', emplois: 'Emplois', investissement: 'Investissement' },
     favAdd: 'Ajouter aux favoris', favDel: 'Retirer des favoris',
     intro: 'Gardez vos zones et lots favoris, retrouvez les demandes que Dalila prépare avec vous, et confirmez-les vous-même.', signedIn: 'Connecté · démonstration',
+    prepare: 'Préparer mon dossier', prepareHint: 'Avant même une demande : la fiche de l’AFI pour votre cas, les pièces à réunir, et la vérification de vos documents.', caseQ: 'Votre lot est en :', cases: { zdr: 'Zone de développement régional', littoral_grand_tunis: 'Littoral ou Grand Tunis' },
     howToFile: 'Comment la déposer', details: 'Détails', draftHint: 'Dalila a rempli ce qu’elle sait. Complétez le reste en lui répondant.',
   },
   en: {
@@ -29,6 +30,7 @@ const P = {
     fields: { lot: 'Lot', zone: 'Zone', gouvernorat: 'Governorate', surface_m2: 'Area (m²)', societe: 'Company', activite: 'Activity', emplois: 'Jobs', investissement: 'Investment' },
     favAdd: 'Add to favourites', favDel: 'Remove from favourites',
     intro: 'Keep your favourite zones and lots, find the requests Dalila prepares with you, and confirm them yourself.', signedIn: 'Signed in · demo',
+    prepare: 'Prepare my file', prepareHint: 'Even before a request: AFI’s sheet for your case, the documents to gather, and a check of your documents.', caseQ: 'Your plot is in:', cases: { zdr: 'A regional development zone', littoral_grand_tunis: 'The coast or Greater Tunis' },
     howToFile: 'How to file it', details: 'Details', draftHint: 'Dalila filled in what she knows. Answer her to complete the rest.',
   },
   ar: {
@@ -41,6 +43,7 @@ const P = {
     fields: { lot: 'القطعة', zone: 'المنطقة', gouvernorat: 'الولاية', surface_m2: 'المساحة (م²)', societe: 'الشركة', activite: 'النشاط', emplois: 'مواطن الشغل', investissement: 'الاستثمار' },
     favAdd: 'إضافة إلى المفضّلات', favDel: 'حذف من المفضّلات',
     intro: 'احتفظ بالمناطق والقطع المفضّلة، واعثر على الطلبات التي تحضّرها دليلة معك، وأكّدها بنفسك.', signedIn: 'متصل · تجريبي',
+    prepare: 'تحضير ملفي', prepareHint: 'حتى قبل الطلب: بطاقة الوكالة لحالتك، والوثائق التي يجب جمعها، والتحقق من وثائقك.', caseQ: 'قطعتك في:', cases: { zdr: 'منطقة تنمية جهوية', littoral_grand_tunis: 'الشريط الساحلي أو تونس الكبرى' },
     howToFile: 'كيف تودعه', details: 'التفاصيل', draftHint: 'عبّأت دليلة ما تعرفه. أجبها لإكمال الباقي.',
   },
 }
@@ -73,6 +76,7 @@ export function Star({ lang, favoris, f, onFavori }) {
 export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris, draft, setDraft, contact, onZone, onLot, gouvernorats }) {
   const s = pt(lang)
   const [ident, setIdent] = useState('')
+  const [caseV, setCaseV] = useState(null)
   const [mine, setMine] = useState([])
   const [err, setErr] = useState(false)
   const reload = () => api.demandes().then(setMine).catch(() => setMine([]))
@@ -134,6 +138,14 @@ export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris
                 </li>
               ))}</ul>
             )}
+          </section>
+          <section className="block">
+            <div className="block-head"><h3>{s.prepare}</h3></div>
+            <p className="muted small">{s.prepareHint}</p>
+            <div className="case-pick" role="group" aria-label={s.caseQ}><span className="small">{s.caseQ}</span>
+              {Object.entries(s.cases).map(([k, l]) => <button key={k} type="button" className={`chip-btn${caseV === k ? ' on' : ''}`} aria-pressed={caseV === k} onClick={() => setCaseV(caseV === k ? null : k)}>{l}</button>)}
+            </div>
+            {caseV && <Depot q={{ variante: caseV }} lang={lang} />}
           </section>
           <section className="block">
             <div className="block-head"><h3>{s.favs} <span className="count">{favoris.length}</span></h3></div>

@@ -51,7 +51,7 @@ export const promoteur = {
 }
 
 // « Comment la déposer » (the acquisition fiche of the lot's case) and « vérifier mon dossier » (documents read, never kept)
-const where = ({ zone_id, lot_id }) => new URLSearchParams(Object.entries({ zone_id, lot_id }).filter(([, v]) => v))
+const where = ({ zone_id, lot_id, variante }) => new URLSearchParams(Object.entries({ zone_id, lot_id, variante }).filter(([, v]) => v))
 export const depot = (q) => call(`/carte/depot?${where(q)}`)
 export function verifierDossier(q, files) {
   const fd = new FormData()

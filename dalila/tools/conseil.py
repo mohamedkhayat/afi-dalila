@@ -34,14 +34,24 @@ def _near_list(near) -> list[str]:
     return out
 
 
-def _regle(zone_id, activite) -> dict | None:
+def _matches(zone_id, activite) -> list[dict] | None:
+    """What the zone's cahier says about the activité, rule by rule (each with its sous-zone); None without an activité."""
     if not activite:
         return None
     from .rules import zone_rules
-    d = zone_rules(zone_id, str(activite))["data"]
-    etat = STATUT.get(d.get("statut"), "inconnu")
-    m = (d.get("matches") or [{}])[0] if etat != "inconnu" else {}
-    return {"critere": "regle", "etat": etat, "sous_zone": m.get("sous_zone"), "article": m.get("article"), "page": m.get("page"),
+    return [m for m in zone_rules(zone_id, str(activite))["data"].get("matches") or [] if m.get("statut") in STATUT]
+
+
+def _regle(matches: list[dict] | None, sous_zone) -> dict | None:
+    """The rule for one lot: a rule of its own sous-zone, or one for the whole zone (no sous-zone). A forbidding rule wins."""
+    if matches is None:
+        return None
+    mine = [m for m in matches if not m.get("sous_zone") or not sous_zone or norm(m["sous_zone"]) == norm(sous_zone)]
+    m = next((x for x in mine if x["statut"] == "interdite"), None) or next((x for x in mine if x["statut"] == "autorisée"), None) or \
+        next((x for x in mine if x["statut"] == "sous_conditions"), None)
+    if m is None:
+        return {"critere": "regle", "etat": "inconnu"}
+    return {"critere": "regle", "etat": STATUT[m["statut"]], "sous_zone": m.get("sous_zone"), "article": m.get("article"), "page": m.get("page"),
             "verifie": bool(m.get("verifie"))}
 
 
@@ -81,13 +91,15 @@ def recommander_lots(activite=None, surface_m2=None, gouvernorat=None, near=None
         found = list(candidates(False))
     prices = [l["prix_m2"] for l, _ in found if l["prix_m2"]]
     lo, hi = (min(prices), max(prices)) if prices else (0, 0)
-    regles: dict[str, dict | None] = {}
+    regles: dict[str, list[dict] | None] = {}
+    exclues: set[str] = set()
     best: dict[str, tuple[float, dict]] = {}
     for l, z in found:
         if l["zone_id"] not in regles:
-            regles[l["zone_id"]] = _regle(l["zone_id"], activite)
-        regle = regles[l["zone_id"]]
-        if regle and regle["etat"] == "interdite":
+            regles[l["zone_id"]] = _matches(l["zone_id"], activite)
+        regle = _regle(regles[l["zone_id"]], l["sous_zone"])
+        if regle and regle["etat"] == "interdite":  # per lot: a sous-zone that forbids it is never proposed, even if another allows it
+            exclues.add(l["zone_id"])
             continue
         score, raisons = 0.0, []
         if regle:
@@ -102,8 +114,8 @@ def recommander_lots(activite=None, surface_m2=None, gouvernorat=None, near=None
             raisons.append({"critere": "prix", "etat": "ok" if not budget or l["prix_m2"] <= budget else "partiel",
                             "prix_m2": l["prix_m2"], "prix_total": prix_total(l["surface_m2"], l["prix_m2"])})
         for t in utiles:
-            if (l["zone_id"], t) in dist:
-                nom, d = dist[(l["zone_id"], t)]
+            nom, d = dist.get((l["zone_id"], t), (None, None))
+            if d is not None:
                 score += max(0.0, 1 - d / 50)
                 raisons.append({"critere": "commodite", "type": t, "nom": nom, "distance_km": d, "etat": "ok" if d <= NEAR_MAX_KM else "partiel"})
             elif t in asked:  # a commodité the visitor asked for and the data does not place: said; the secteur's usual ones are not
@@ -118,8 +130,7 @@ def recommander_lots(activite=None, surface_m2=None, gouvernorat=None, near=None
             best[l["zone_id"]] = (score, lot)
     ranked = [lot for _, lot in sorted(best.values(), key=lambda x: -x[0])]
     n = max(1, min(int(limit or 3), 5))
-    exclues = sum(1 for r in regles.values() if r and r["etat"] == "interdite")
-    return {"data": {"secteur": secteur, "commodites_utiles": utiles, "lots": ranked[:n], "zones_interdites_ecartees": exclues,
+    return {"data": {"secteur": secteur, "commodites_utiles": utiles, "lots": ranked[:n], "zones_interdites_ecartees": len(exclues - set(best)),
                      "hors_gouvernorat": hors_gouvernorat},
             "source": "dump: lots, zones, commodites; cahiers des charges (zone_rules); ontologie:dalila"}
 

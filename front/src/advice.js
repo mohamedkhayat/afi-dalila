@@ -10,6 +10,8 @@ const COMMODITE = {
 
 export const A = {
   fr: {
+    lot: 'Lot', src: 'Source : base de l’AFI (lots, prix, commodités), cahiers des charges, ontologie des secteurs.', srcRegions: 'Source : base de l’AFI (zones, lots, prix).',
+    zdrNote: 'En zone de développement régional, l’aide de l’État (APII) est déduite du prix du terrain ; son montant se confirme auprès de l’APII.', unverified: 'Fiche de l’AFI pas encore vérifiée par une personne : à confirmer avec l’AFI.',
     reco: 'Lots recommandés', recoFor: (s) => `pour : ${s}`, why: 'Pourquoi ce lot', open: 'Voir sur la carte', ask: 'Préparer ma demande', askText: (num, zone) => `Préparez ma demande pour le lot ${num} de ${zone}`,
     outside: 'Aucun lot ne convenait dans la région demandée : voici les meilleurs ailleurs.',
     regle: { autorisee: 'Activité autorisée par le cahier des charges', sous_conditions: 'Activité autorisée sous conditions par le cahier des charges',
@@ -31,6 +33,8 @@ export const A = {
     checkError: 'Vérification impossible pour le moment.',
   },
   en: {
+    lot: 'Plot', src: 'Source: AFI database (plots, prices, facilities), zone specifications, sector ontology.', srcRegions: 'Source: AFI database (zones, plots, prices).',
+    zdrNote: 'In a regional development zone, the State’s aid (APII) is deducted from the land price; the amount is confirmed by the APII.', unverified: 'AFI sheet not yet checked by a person: to confirm with the AFI.',
     reco: 'Recommended plots', recoFor: (s) => `for: ${s}`, why: 'Why this plot', open: 'Show on the map', ask: 'Prepare my request', askText: (num, zone) => `Prepare my request for plot ${num} in ${zone}`,
     outside: 'No plot suited the region asked for: here are the best elsewhere.',
     regle: { autorisee: 'Activity allowed by the zone’s specifications', sous_conditions: 'Activity allowed under conditions by the zone’s specifications',
@@ -52,6 +56,8 @@ export const A = {
     checkError: 'Could not check right now.',
   },
   ar: {
+    lot: 'قطعة', src: 'المصدر: قاعدة بيانات الوكالة (القطع، الأسعار، المرافق)، كراسات الشروط، أنطولوجيا القطاعات.', srcRegions: 'المصدر: قاعدة بيانات الوكالة (المناطق، القطع، الأسعار).',
+    zdrNote: 'في مناطق التنمية الجهوية تُخصم منحة الدولة (وكالة النهوض بالصناعة والتجديد) من سعر الأرض؛ ويُؤكَّد مبلغها لدى الوكالة.', unverified: 'بطاقة الوكالة لم يتحقق منها شخص بعد: يجب التأكد مع الوكالة.',
     reco: 'قطع مقترحة', recoFor: (s) => `لـ: ${s}`, why: 'لماذا هذه القطعة', open: 'عرض على الخريطة', ask: 'تحضير طلبي', askText: (num, zone) => `حضّر طلبي للقطعة ${num} في ${zone}`,
     outside: 'لا توجد قطعة مناسبة في الجهة المطلوبة: هذه أفضل القطع في جهات أخرى.',
     regle: { autorisee: 'النشاط مسموح به في كراس الشروط', sous_conditions: 'النشاط مسموح به بشروط في كراس الشروط', inconnu: 'كراس الشروط لا يذكر هذا النشاط: يجب التأكد مع الوكالة' },

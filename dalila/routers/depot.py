@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
+from collections import defaultdict, deque
+from contextlib import closing
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -23,7 +26,20 @@ from .agent_afi import guard
 router = APIRouter()
 agent = APIRouter(prefix="/agent-afi", dependencies=[Depends(guard)])
 
-MAX_FILES, MAX_BYTES, MAX_CHARS = 6, 5 * 1024 * 1024, 20000
+MAX_FILES, MAX_BYTES, MAX_CHARS, MAX_IMAGES = 6, 5 * 1024 * 1024, 20000, 3
+_hits: dict[tuple[str, str], deque] = defaultdict(deque)
+
+
+def limit(request: Request, key: str, n: int, per_s: float) -> None:
+    """At most `n` calls per `per_s` seconds from one address: these routes are open to visitors (no account) and one of them reads
+    images with the shared model. ponytail: in memory, per process; enough for the demo, a proxy limit in production."""
+    q = _hits[(key, request.client.host if request.client else "?")]
+    now = time.monotonic()
+    while q and now - q[0] > per_s:
+        q.popleft()
+    if len(q) >= n:
+        raise HTTPException(429, "trop de demandes, réessayez dans quelques minutes")
+    q.append(now)
 TYPES = {"application/pdf": "pdf", "image/jpeg": "image", "image/png": "image", "image/webp": "image", "text/plain": "text"}
 
 
@@ -38,15 +54,24 @@ def _zone(zone_id: str | None, lot_id: str | None) -> str:
     return zone_id
 
 
+def _case(zone_id, lot_id, variante) -> tuple[str | None, str | None]:
+    """The fiche's case: chosen by the visitor (`variante`), or the one of the zone or the lot."""
+    if variante is not None:
+        if variante not in dossier.VARIANTES:
+            raise HTTPException(422, "variante inconnue")
+        return None, variante
+    return _zone(zone_id, lot_id), None
+
+
 @router.get("/carte/depot")
-def depot(zone_id: str | None = None, lot_id: str | None = None) -> dict:
-    d = dossier.depot(_zone(zone_id, lot_id))
+def depot(zone_id: str | None = None, lot_id: str | None = None, variante: str | None = None) -> dict:
+    d = dossier.depot(*_case(zone_id, lot_id, variante))
     if d is None:
         raise HTTPException(404, "fiche d'acquisition introuvable")
     return d
 
 
-async def _read(f: UploadFile) -> dict:
+async def _read(f: UploadFile, images_left: list[int]) -> dict:
     kind = TYPES.get((f.content_type or "").split(";")[0])
     nom = (f.filename or "document")[:80]
     if not kind:
@@ -61,20 +86,26 @@ async def _read(f: UploadFile) -> dict:
         elif kind == "text":
             text = data.decode("utf-8", "replace")
         else:
+            if images_left[0] <= 0:
+                return {"nom": nom, "texte": "", "erreur": f"{MAX_IMAGES} photos au plus par vérification"}
+            images_left[0] -= 1
             from .chatbot import read_image
             text = await run_in_threadpool(read_image, data, f.content_type)
-    except ValueError:
+    except Exception:
         return {"nom": nom, "texte": "", "erreur": "illisible pour le moment"}  # an image needs the model's vision; the name still counts
     return {"nom": nom, "texte": text[:MAX_CHARS]}
 
 
 @router.post("/carte/dossier/verifier")
-async def verifier(zone_id: str | None = None, lot_id: str | None = None, fichiers: list[UploadFile] = File(...)) -> dict:
-    zone_id = _zone(zone_id, lot_id)
+async def verifier(request: Request, zone_id: str | None = None, lot_id: str | None = None, variante: str | None = None,
+                   fichiers: list[UploadFile] = File(...)) -> dict:
+    limit(request, "dossier", 6, 600)
+    zone_id, variante = _case(zone_id, lot_id, variante)
     if len(fichiers) > MAX_FILES:
         raise HTTPException(422, f"{MAX_FILES} documents au plus")
-    docs = [await _read(f) for f in fichiers]
-    r = dossier.verifier(zone_id, docs)
+    images_left = [MAX_IMAGES]
+    docs = [await _read(f, images_left) for f in fichiers]
+    r = dossier.verifier(zone_id, docs, variante)
     if r is None:
         raise HTTPException(404, "fiche d'acquisition introuvable")
     return {**r, "illisibles": [d["nom"] for d in docs if d.get("erreur")]}
@@ -104,11 +135,12 @@ def _row(r) -> dict:
 
 
 @router.post("/carte/rappels")
-def demander_rappel(body: Rappel) -> dict:
+def demander_rappel(body: Rappel, request: Request) -> dict:
     """The visitor's own button: their contact goes to the AFI only with their consent, for this call-back only."""
     if not body.consentement:
         raise HTTPException(422, "consentement requis pour transmettre vos coordonnées")
-    with _db() as con:
+    limit(request, "rappel", 5, 3600)
+    with closing(_db()) as con, con:
         n = con.execute("INSERT INTO rappels(resume, questions, contact) VALUES (?,?,?)",
                         (body.resume.strip(), "\n".join(q.strip()[:200] for q in body.questions if q.strip()), body.contact.strip())).lastrowid
         return _row(con.execute("SELECT * FROM rappels WHERE n=?", (n,)).fetchone())
@@ -116,14 +148,15 @@ def demander_rappel(body: Rappel) -> dict:
 
 @agent.get("/rappels")
 def rappels() -> list[dict]:
-    with _db() as con:
+    with closing(_db()) as con, con:
         return [_row(r) for r in con.execute("SELECT * FROM rappels ORDER BY statut = 'traite', n DESC LIMIT 200")]
 
 
 @agent.post("/rappels/{n}/traite")
 def traite(n: int) -> dict:
-    with _db() as con:
-        con.execute("UPDATE rappels SET statut='traite' WHERE n=?", (n,))
+    """Called back: the visitor's contact is erased (kept only as long as the call-back needs it); the summary stays for the record."""
+    with closing(_db()) as con, con:
+        con.execute("UPDATE rappels SET statut='traite', contact='' WHERE n=?", (n,))
         r = con.execute("SELECT * FROM rappels WHERE n=?", (n,)).fetchone()
     if r is None:
         raise HTTPException(404, "demande de rappel introuvable")
