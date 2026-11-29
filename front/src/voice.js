@@ -32,20 +32,23 @@ export async function startRecording({ onSilence, silenceMs = 1200, maxMs = 1500
     }
   })
   rec.start()
-  if (onSilence && typeof AudioContext !== 'undefined') {
+  // the loudness also drives the level meter the visitor sees while speaking (level(): 0 … 1)
+  let rms = 0
+  if (typeof AudioContext !== 'undefined') {
     ctx = new AudioContext()
     const an = ctx.createAnalyser()
     ctx.createMediaStreamSource(stream).connect(an)
     const buf = new Float32Array(an.fftSize)
-    const ended = silenceGate({ silenceMs, maxMs, threshold }, Date.now())
+    const ended = onSilence ? silenceGate({ silenceMs, maxMs, threshold }, Date.now()) : null
     let fired = false
     timer = setInterval(() => {
       an.getFloatTimeDomainData(buf)
-      const rms = Math.sqrt(buf.reduce((a, v) => a + v * v, 0) / buf.length)
-      if (!fired && ended(rms, Date.now())) { fired = true; onSilence() }
+      rms = Math.sqrt(buf.reduce((a, v) => a + v * v, 0) / buf.length)
+      if (ended && !fired && ended(rms, Date.now())) { fired = true; onSilence() }
     }, 100)
   }
-  return { stop: () => { if (rec.state !== 'inactive') rec.stop(); return done } }
+  const stop = () => { if (rec.state !== 'inactive') rec.stop(); return done }
+  return { stop, level: () => Math.min(1, rms * 6), started: Date.now() }
 }
 
 let current = null

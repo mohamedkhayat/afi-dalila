@@ -1,130 +1,103 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
-import { ApiError, ask, getLot, rate, stt, tts } from './api.js'
+import { ApiError, ask, rate, stt, tts } from './api.js'
 import { t } from './i18n.js'
-import { parseBlocks, parseInline, parseTags, safeUrl } from './tags.js'
+import { ArrowUp, Check, Close, File, Mic, Pencil, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
+import Answer from './Rich.jsx'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-// The id in [[LOT:id]] is the database's; the visitor knows the lot by its number in the zone: fetched once per lot.
-const lotNames = new Map()
-function LotChip({ id, label, onLot, s }) {
-  const [name, setName] = useState(label || lotNames.get(id) || null)
-  useEffect(() => {
-    if (name) return
-    let live = true
-    getLot(id).then((l) => { const n = `${s.lot} ${l.numero} · ${l.zone}`; lotNames.set(id, n); if (live) setName(n) }).catch(() => {})
-    return () => { live = false }
-  }, [id])
-  return <button className="chip lot" onClick={() => onLot(id)}><span aria-hidden>▢</span>{name || s.lot}</button>
-}
 let seq = 0
 const mid = () => `m${++seq}`
+const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+const AUTO_SEND_S = 3
 
-// Cut the text at n characters without cutting inside a [[tag]].
-function cut(text, n) {
-  if (n >= text.length) return text
-  const open = text.lastIndexOf('[[', n)
-  const close = text.indexOf(']]', open)
-  return open >= 0 && close >= n ? text.slice(0, close + 2) : text.slice(0, n)
-}
-
-function Inline({ text, ctx, live }) {
-  return parseTags(text).map((p, i) => {
-    if (p.type === 'text') return parseInline(p.value).map((r, j) => (r.b ? <strong key={`${i}-${j}`}>{r.t}</strong> : <span key={`${i}-${j}`}>{r.t}</span>))
-    if (p.type === 'zone') {
-      const z = ctx.zones.find((x) => x.zone_id === p.value)
-      const name = z?.nom || p.label
-      return name ? <button key={i} className="chip zone" onClick={() => ctx.onZone(p.value)}><span aria-hidden>📍</span>{name}</button> : <span key={i}>{p.value}</span>
-    }
-    if (p.type === 'lot') return <LotChip key={i} id={p.value} label={p.label} onLot={ctx.onLot} s={ctx.s} />
-    if (p.type === 'choix') return <button key={i} className="chip choix" disabled={!live || ctx.busy} onClick={() => ctx.send(p.value)}>{p.value}</button>
-    if (p.type === 'pdf') {
-      // a study PDF is served by this same service: open it here whatever public address the tool wrote
-      const href = /\/etudes\/[0-9a-f]{16}\.pdf$/.test(p.value) ? p.value.slice(p.value.indexOf('/etudes/')) : safeUrl(p.value)
-      return href ? <a key={i} className="chip pdf" href={href} target="_blank" rel="noreferrer"><span aria-hidden>📄</span>{p.label || ctx.s.pdf}</a> : null
-    }
-    return null
-  })
-}
-
-function Body({ text, ctx, live }) {
-  return parseBlocks(text).map((b, i) => {
-    if (b.type === 'table') {
-      return (
-        <div className="tablewrap" key={i}><table>
-          {b.head && <thead><tr>{b.head.map((c, j) => <th key={j}><Inline text={c} ctx={ctx} live={live} /></th>)}</tr></thead>}
-          <tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}><Inline text={c} ctx={ctx} live={live} /></td>)}</tr>)}</tbody>
-        </table></div>
-      )
-    }
-    if (b.type === 'ul' || b.type === 'ol') {
-      const L = b.type
-      return <L key={i}>{b.items.map((it, j) => <li key={j}><Inline text={it} ctx={ctx} live={live} /></li>)}</L>
-    }
-    return <p key={i}><Inline text={b.text} ctx={ctx} live={live} /></p>
-  })
-}
-
-// The newest answer is revealed progressively, unless the visitor prefers reduced motion or it holds a table.
-function Reveal({ text, ctx, live, onDone }) {
-  const instant = reduceMotion() || /\n\s*\|/.test(text)
-  const [n, setN] = useState(instant ? text.length : 0)
+// Five bars that follow the microphone's loudness: the visitor sees they are heard before any text exists.
+function Meter({ rec }) {
+  const [lv, setLv] = useState(Array(9).fill(0))
   useEffect(() => {
-    if (n >= text.length) { onDone?.(); return }
-    const id = setTimeout(() => setN((v) => v + 4), 16)
-    return () => clearTimeout(id)
-  }, [n, text])
-  return <Body text={cut(text, n)} ctx={ctx} live={live} />
+    if (!rec?.level) return
+    const id = setInterval(() => { const v = rec.level(); setLv((p) => [...p.slice(1), v]) }, 90)
+    return () => clearInterval(id)
+  }, [rec])
+  return <span className="meter" aria-hidden>{lv.map((v, i) => <i key={i} style={{ transform: `scaleY(${0.18 + v * 0.82})` }} />)}</span>
+}
+function Elapsed({ since }) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id) }, [])
+  return <span className="elapsed">{clock(now - since)}</span>
 }
 
-export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAction, outbox, open, onClose, contact }) {
+// The steps Dalila took for this answer (the tools it called), in the visitor's words; never their arguments.
+function StepList({ etapes, s }) {
+  if (!etapes?.length) return null
+  return (
+    <details className="steps">
+      <summary><Steps size={15} />{s.etapes(etapes.length)}</summary>
+      <ol>{etapes.map((e) => <li key={e}><Check size={14} />{s.tool[e] || e}</li>)}</ol>
+    </details>
+  )
+}
+
+export default function ChatWidget({ lang, zones, contexte, contextLabel, onClearContext, onZone, onLot, onAction, onOpenDemande, outbox, contact, onAnswer, active }) {
   const s = t(lang)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [reveal, setReveal] = useState(null)
+  const [busy, setBusy] = useState(null)              // the time the question left, while Dalila works
   const [recording, setRecording] = useState(null)
   const [transcribing, setTranscribing] = useState(false)
+  const [heard, setHeard] = useState(false)          // the field holds recognised text the visitor has not checked yet
+  const [countdown, setCountdown] = useState(null)   // continuous voice: seconds before the recognised text is sent
   const [consentOpen, setConsentOpen] = useState(false)
   const [voiceNotice, setVoiceNotice] = useState('')
   const [speak, setSpeakState] = useState(getSpeak())
-  const [talk, setTalk] = useState(false)   // continuous voice (story 107): listen again after each answer
+  const [talk, setTalk] = useState(false)            // continuous voice (story 107): listen again after each answer
   const talkRef = useRef(false)
   const speakRef = useRef(speak)
   speakRef.current = speak
   const log = useRef(null)
   const field = useRef(null)
+  const allowBtn = useRef(null)
   const lastAsk = useRef(null)
+  const inputRef = useRef(input)
+  inputRef.current = input
 
   const scroll = () => requestAnimationFrame(() => log.current?.scrollTo({ top: log.current.scrollHeight, behavior: reduceMotion() ? 'auto' : 'smooth' }))
-  useEffect(() => { scroll() }, [messages, busy, reveal])
+  useEffect(() => { scroll() }, [messages, busy])
+  useEffect(() => { if (active) scroll() }, [active])
+  // recognised text lands in the field with the caret at its end, ready to be corrected (the field is enabled again only now)
+  useEffect(() => {
+    const f = field.current
+    if (heard && !transcribing && countdown == null && f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length) }
+  }, [heard, transcribing])
+  // the field grows with what is written (up to six lines), so a dictated paragraph can be read before it is sent
+  useEffect(() => { const f = field.current; if (f) { f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight, 160)}px` } }, [input])
 
   async function send(text, extraContexte) {
-    const message = (text ?? input).trim().slice(0, 500)
+    const message = (text ?? inputRef.current).trim().slice(0, 500)
     if (!message || busy) return
-    setInput('')
-    setVoiceNotice('')
+    setInput(''); setHeard(false); setCountdown(null); setVoiceNotice('')
     stopPlayback()
     const history = messages.filter((m) => !m.error).slice(-20).map((m) => ({ role: m.role, content: m.text }))
     lastAsk.current = { message, extraContexte }
     setMessages((m) => [...m, { id: mid(), role: 'user', text: message }])
-    setBusy(true)
+    setBusy(Date.now())
     let spoken = null
     try {
       const r = await ask({ message, history, lang, contexte: { ...contexte, ...extraContexte } })
       const down = r.source === 'agent_indisponible'
-      const id = mid()
-      setMessages((m) => [...m, { id, role: 'assistant', text: r.message, source: r.source, logId: r.log_id, error: down ? 'unavailable' : null }])
-      if (!down) setReveal(id)
+      const demande = r.action?.type === 'demande' ? r.action : null
+      setMessages((m) => [...m, { id: mid(), role: 'assistant', text: r.message, logId: r.log_id, etapes: r.etapes || [], demande, error: down ? 'unavailable' : null }])
       if (r.action) onAction?.(r.action)
+      onAnswer?.()
       if (!down) spoken = r.message
     } catch (e) {
       setMessages((m) => [...m, { id: mid(), role: 'assistant', text: '', error: e instanceof ApiError && e.kind === 'network' ? 'network' : 'unavailable' }])
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
     if (spoken && speakRef.current) await say(spoken)
+    if (talkRef.current) listen()
   }
 
   // questions sent from the map ("ask Dalila about this lot")
@@ -143,47 +116,56 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     if (!on) stopPlayback()
   }
 
-  // Continuous voice: listen until silence, transcribe, send, let Dalila read the answer, listen again. The mic button,
-  // the reading toggle and this toggle all stay usable; any of them ends the loop cleanly.
+  // Continuous voice: listen until silence, transcribe, show the text for a few seconds (the visitor can still edit it, as the
+  // consent promises), send, let Dalila read the answer, listen again. Any control ends the loop cleanly.
   async function listen() {
     if (!talkRef.current) return
     let rec
     try { rec = await startRecording({ onSilence: () => turn(rec) }) } catch { setVoiceNotice(s.voiceDown); stopTalk(); return }
-    setRecording(rec); setVoiceNotice(s.listening)
+    setRecording(rec)
   }
   async function turn(rec) {
     const blob = await rec.stop()
-    setRecording(null); setVoiceNotice('')
+    setRecording(null)
     if (!talkRef.current) return
     setTranscribing(true)
     let text = ''
     try { text = (await stt(blob)).texte?.trim() || '' } catch { setVoiceNotice(s.voiceDown); setTranscribing(false); stopTalk(); return }
     setTranscribing(false)
-    if (text && talkRef.current) await send(text)
-    listen()
+    if (!text || !talkRef.current) { listen(); return }
+    setInput(text); setHeard(true); setCountdown(AUTO_SEND_S)
   }
-  function stopTalk() { talkRef.current = false; setTalk(false) }
+  useEffect(() => {
+    if (countdown == null) return
+    if (countdown <= 0) { setCountdown(null); send(); return }
+    const id = setTimeout(() => setCountdown((n) => (n == null ? null : n - 1)), 1000)
+    return () => clearTimeout(id)
+  }, [countdown])
+  function stopTalk() { talkRef.current = false; setTalk(false); setCountdown(null) }
   async function toggleTalk() {
     if (talk) { stopTalk(); stopPlayback(); if (recording) { await recording.stop(); setRecording(null) } setVoiceNotice(''); return }
     if (!hasConsent()) { setConsentOpen('talk'); return }
     talkRef.current = true; setTalk(true); listen()
   }
 
-  async function micClick() {
-    if (talk) { await toggleTalk(); return }
-    if (recording) {
-      const blob = await recording.stop()
-      setRecording(null)
-      setTranscribing(true)
-      try {
-        const r = await stt(blob)
-        setInput(r.texte || '')
-        field.current?.focus()
-      } catch { setVoiceNotice(s.voiceDown) } finally { setTranscribing(false) }
-      return
-    }
+  async function startDictation() {
     if (!hasConsent()) { setConsentOpen(true); return }
     try { setRecording(await startRecording()); setVoiceNotice('') } catch { setVoiceNotice(s.voiceDown) }
+  }
+  async function finishDictation() {
+    const blob = await recording.stop()
+    setRecording(null)
+    setTranscribing(true)
+    try {
+      const r = await stt(blob)
+      const txt = (r.texte || '').trim()
+      if (txt) { setInput((v) => (v.trim() ? `${v.trim()} ${txt}` : txt)); setHeard(true) }
+    } catch { setVoiceNotice(s.voiceDown) } finally { setTranscribing(false) }
+  }
+  async function cancelRecording() {
+    if (talk) { await toggleTalk(); return }
+    await recording?.stop()   // the audio is dropped here: never sent
+    setRecording(null)
   }
   async function allow() {
     const forTalk = consentOpen === 'talk'
@@ -191,47 +173,60 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
     if (forTalk) { talkRef.current = true; setTalk(true); listen(); return }
     try { setRecording(await startRecording()) } catch { setVoiceNotice(s.voiceDown) }
   }
+  useEffect(() => {
+    if (!consentOpen) return
+    allowBtn.current?.focus()
+    const esc = (e) => { if (e.key === 'Escape') setConsentOpen(false) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [consentOpen])
 
-  const ctx = useMemo(() => ({ zones, s, busy, send, onZone, onLot }), [zones, s, busy, messages, contexte])
+  const ctx = useMemo(() => ({ zones, s, busy: !!busy, send, onZone, onLot }), [zones, s, busy, messages, contexte])
   const lastId = messages.length ? messages[messages.length - 1].id : null
+  const mic = micSupported()
 
   return (
-    <section className={`dock ${open ? 'open' : ''}`} aria-label="Dalila" aria-hidden={!open}>
-      <header className="dock-head">
-        <AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="40" height="40" className="avatar" />
-        <div><b>Dalila</b><span className="muted">AFI</span></div>
-        {micSupported() && <button className={`icon toggle ${talk ? 'on' : ''}`} onClick={toggleTalk} aria-pressed={talk} title={talk ? s.talkOn : s.talk} aria-label={s.talk}>🗣</button>}
-        <button className={`icon toggle ${speak ? 'on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} title={speak ? s.speakOn : s.speakOff} aria-label={s.speak}>{speak ? '🔊' : '🔈'}</button>
-        <button className="icon" onClick={onClose} aria-label={s.close}>×</button>
-      </header>
-
-      <div className="log" ref={log} role="log" aria-live="polite">
+    <div className="convo">
+      <div className="log" ref={log} role="log" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 && (
-          <div className="empty-chat">
-            <AfiImg src="dalila.png" fallback="/mascot.svg" alt="Dalila" height="150" className="mascot" />
+          <div className="welcome">
+            <AfiImg src="dalila.png" fallback="/mascot.svg" alt="" height="112" className="mascot" />
+            <h2>Dalila</h2>
             <p>{s.welcome}</p>
-            <div className="suggest">{s.ask.map((q) => <button key={q} className="chip choix" onClick={() => send(q)}>{q}</button>)}</div>
+            <ul className="starters">
+              {s.ask.map((q) => <li key={q}><button type="button" dir="auto" onClick={() => send(q)}><span>{q}</span><ArrowUp size={16} className="go" /></button></li>)}
+            </ul>
           </div>
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={`msg ${m.role}`} dir="auto">
+        {messages.map((m) => (m.role === 'user' ? (
+          <div key={m.id} className="turn user"><p className="bubble" dir="auto">{m.text}</p></div>
+        ) : (
+          <article key={m.id} className="turn dalila" dir="auto">
+            <header className="who"><AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="24" height="24" className="avatar" /><b>Dalila</b><StepList etapes={m.etapes} s={s} /></header>
             {m.error ? (
               <div className="softcard" role="alert">
                 <p><b>{m.error === 'network' ? s.network : s.unavailable}</b></p>
                 {m.text && <p>{m.text}</p>}
-                {contact?.url && <p><a href={contact.url} target="_blank" rel="noreferrer">{s.contact}</a></p>}
-                <button className="ghost" onClick={() => { setMessages((x) => x.filter((y) => y.id !== m.id)); lastAsk.current && send(lastAsk.current.message, lastAsk.current.extraContexte) }}>{s.retry}</button>
+                <div className="row-actions start">
+                  <button type="button" className="ghost" onClick={() => { setMessages((x) => x.filter((y) => y.id !== m.id)); lastAsk.current && send(lastAsk.current.message, lastAsk.current.extraContexte) }}>{s.retry}</button>
+                  {contact?.url && <a className="link" href={contact.url} target="_blank" rel="noreferrer">{s.contact}</a>}
+                </div>
               </div>
-            ) : m.role === 'assistant' && reveal === m.id ? (
-              <Reveal text={m.text} ctx={ctx} live={m.id === lastId} onDone={() => setReveal(null)} />
             ) : (
-              <Body text={m.text} ctx={ctx} live={m.id === lastId} />
+              <Answer text={m.text} ctx={ctx} live={m.id === lastId} />
             )}
-            {m.role === 'assistant' && !m.error && m.logId && reveal !== m.id && (
+            {m.demande && (
+              <button type="button" className="action-card" onClick={() => onOpenDemande?.()}>
+                <span className="entity-icon"><File size={18} /></span>
+                <span className="entity-body"><b>{s.demandeReady}</b><span className="entity-facts">{m.demande.manque?.length ? s.demandeMissing(m.demande.manque.length) : s.demandeComplete}</span></span>
+                <span className="entity-go">{s.demandeOpen}</span>
+              </button>
+            )}
+            {!m.error && m.logId && (
               <div className="rate" role="group" aria-label={s.rateLabel}>
-                {[[1, '👍', s.useful], [-1, '👎', s.notUnderstood]].map(([v, icon, label]) => (
-                  <button key={v} className={m.rated === v ? 'on' : ''} aria-pressed={m.rated === v} title={label} aria-label={label}
-                    onClick={() => { setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, rated: v, commenting: !y.commentSent } : y))); rate(m.logId, v > 0).catch(() => {}) }}>{icon}</button>
+                {[[1, ThumbUp, s.useful], [-1, ThumbDown, s.notUnderstood]].map(([v, Icon, label]) => (
+                  <button type="button" key={v} className={m.rated === v ? 'on' : ''} aria-pressed={m.rated === v} title={label} aria-label={label}
+                    onClick={() => { setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, rated: v, commenting: !y.commentSent } : y))); rate(m.logId, v > 0).catch(() => {}) }}><Icon size={16} /></button>
                 ))}
                 {m.commenting && (
                   <form className="rate-comment" onSubmit={(e) => {
@@ -240,39 +235,74 @@ export default function ChatWidget({ lang, zones, contexte, onZone, onLot, onAct
                     if (text) rate(m.logId, m.rated > 0, text).catch(() => {})
                     setMessages((x) => x.map((y) => (y.id === m.id ? { ...y, commenting: false, commentSent: !!text } : y)))
                   }}>
-                    <input name="c" dir="auto" maxLength={500} placeholder={s.commentPlaceholder} aria-label={s.commentPlaceholder} autoFocus />
-                    <button type="submit" className="ghost">{s.send}</button>
+                    <input name="c" dir="auto" maxLength={500} placeholder={s.commentPlaceholder} aria-label={s.commentPlaceholder} />
+                    <button type="submit" className="ghost small">{s.send}</button>
                   </form>
                 )}
                 {m.commentSent && <span className="muted thanks">{s.thanks}</span>}
               </div>
             )}
+          </article>
+        )))}
+        {busy && (
+          <div className="turn dalila working" role="status">
+            <header className="who"><AfiImg src="dalila-avatar.png" fallback="/mascot.svg" alt="" width="24" height="24" className="avatar" /><b>{s.working}</b><Elapsed since={busy} /></header>
+            <span className="scan" aria-hidden />
           </div>
-        ))}
-        {busy && <div className="msg assistant typing" aria-label={s.thinking}><i /><i /><i /></div>}
+        )}
       </div>
 
       {voiceNotice && <p className="notice" role="status">{voiceNotice}</p>}
-      {transcribing && <p className="notice" role="status">…</p>}
 
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); send() }}>
-        {micSupported() && (
-          <button type="button" className={`icon mic ${recording ? 'rec' : ''}`} onClick={micClick} aria-pressed={!!recording} aria-label={recording ? s.micStop : s.mic} title={recording ? s.micStop : s.mic}>{recording ? '■' : '🎙'}</button>
+      {contextLabel && (
+        <div className="context">
+          <span className="muted">{s.about}</span><bdi>{contextLabel}</bdi>
+          <button type="button" className="icon tiny" onClick={onClearContext} aria-label={s.clearContext} title={s.clearContext}><Close size={14} /></button>
+        </div>
+      )}
+
+      <form className={`composer${recording ? ' is-rec' : ''}`} onSubmit={(e) => { e.preventDefault(); send() }}>
+        {recording ? (
+          <div className="recbar" role="status">
+            <button type="button" className="icon" onClick={cancelRecording} aria-label={talk ? s.stopTalk : s.recCancel} title={talk ? s.stopTalk : s.recCancel}><Close /></button>
+            <span className="rec-dot" aria-hidden /><span className="rec-label">{s.recording}</span>
+            <Meter rec={recording} />
+            <Elapsed since={recording.started} />
+            {!talk && <button type="button" className="send" onClick={finishDictation} aria-label={s.recDone} title={s.recDone}><Check /></button>}
+          </div>
+        ) : (
+          <>
+            <textarea ref={field} rows={1} dir="auto" maxLength={500} value={input} disabled={transcribing}
+              placeholder={transcribing ? s.transcribing : s.placeholder} aria-label={heard ? s.transcript : s.placeholder}
+              onChange={(e) => { setInput(e.target.value); setCountdown(null) }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
+            {transcribing && <span className="progress" aria-hidden />}
+            {heard && countdown == null && !transcribing && <p className="hint">{s.checkTranscript}</p>}
+            {countdown != null && (
+              <p className="hint countdown" role="status">{s.autoSend(countdown)}
+                <button type="button" className="ghost small" onClick={() => { setCountdown(null); field.current?.focus() }}><Pencil size={14} />{s.edit}</button></p>
+            )}
+            <div className="toolbar">
+              {mic && <button type="button" className={`mode${talk ? ' on' : ''}`} onClick={toggleTalk} aria-pressed={talk} aria-label={s.talk} title={talk ? s.talkOn : s.talk}><Talk size={16} /><span>{s.talkShort}</span></button>}
+              <button type="button" className={`mode${speak ? ' on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} aria-label={s.speak} title={speak ? s.speakOn : s.speakOff}>{speak ? <Speaker size={16} /> : <SpeakerOff size={16} />}<span>{s.speakShort}</span></button>
+              <span className="grow" />
+              {mic && <button type="button" className="icon mic" onClick={startDictation} disabled={transcribing || !!busy} aria-label={s.mic} title={s.mic}><Mic /></button>}
+              <button type="submit" className="send" disabled={!!busy || !input.trim()} aria-label={s.send} title={s.send}><ArrowUp /></button>
+            </div>
+          </>
         )}
-        <textarea ref={field} rows={1} dir="auto" maxLength={500} value={input} placeholder={s.placeholder} aria-label={input ? s.transcript : s.placeholder}
-          onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
-        <button type="submit" className="send" disabled={busy || !input.trim()} aria-label={s.send}>➤</button>
       </form>
 
       {consentOpen && (
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="consent-t">
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="consent-t" onClick={(e) => { if (e.target === e.currentTarget) setConsentOpen(false) }}>
           <div className="modal-card">
+            <span className="modal-icon"><Mic size={22} /></span>
             <h3 id="consent-t">{s.consentTitle}</h3>
             <p>{s.consentBody}</p>
-            <div className="row-actions"><button className="ghost" onClick={() => setConsentOpen(false)}>{s.notNow}</button><button className="primary" onClick={allow}>{s.allow}</button></div>
+            <div className="row-actions"><button type="button" className="ghost" onClick={() => setConsentOpen(false)}>{s.notNow}</button><button type="button" ref={allowBtn} className="primary" onClick={allow}>{s.allow}</button></div>
           </div>
         </div>
       )}
-    </section>
+    </div>
   )
 }

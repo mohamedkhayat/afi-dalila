@@ -19,6 +19,15 @@ from starlette.concurrency import run_in_threadpool
 from .. import tools
 from . import promoteur
 from ..tools._text import DIALECTS
+from ..agent.toolspecs import TOOL_SPECS
+
+# the steps the widget shows while Dalila works: tool names only, never their arguments (they can carry what the visitor typed)
+KNOWN_TOOLS = {s["function"]["name"] for s in TOOL_SPECS}
+
+
+def etapes(tool_calls) -> list[str]:
+    names = [c.get("name") for c in (tool_calls or []) if isinstance(c, dict)]
+    return list(dict.fromkeys(n for n in names if n in KNOWN_TOOLS))
 
 router = APIRouter()
 MAX_MESSAGE, MAX_HISTORY = 500, 20
@@ -65,6 +74,7 @@ class ChatResponse(BaseModel):
     log_id: str
     source: str | None = None
     action: dict[str, Any] | None = None
+    etapes: list[str] = []
 
 
 def unavailable(lang: str) -> dict:
@@ -105,7 +115,7 @@ async def chatbot(req: ChatRequest, request: Request, response: Response) -> Cha
     state.trace[log_id] = {k: out.get(k) for k in ("tool_calls", "lang_detected", "script", "source")} | {"lang": req.lang}
     if len(state.trace) > 500:
         state.trace.pop(next(iter(state.trace)))
-    return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"))
+    return ChatResponse(message=out["message"], log_id=log_id, source=out.get("source"), action=out.get("action"), etapes=etapes(out.get("tool_calls")))
 
 
 @router.post("/carte/chatbot/avis")

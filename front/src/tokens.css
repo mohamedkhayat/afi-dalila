@@ -27,7 +27,8 @@
   --shadow: 0 1px 2px rgba(23, 89, 139, .10), 0 8px 24px rgba(23, 89, 139, .14);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
   --font-title: Arial, 'Helvetica Neue', 'Monotype Koufi', 'Noto Kufi Arabic', sans-serif;  /* Arial for AFI titles; Monotype Koufi Bold for Arabic titles */
-  --dock-w: 400px;
+  --accent-text: #B83E12;     /* the charte orange darkened for text on white and on --afi-accent-50 (AA 4.5:1) */
+  --col-w: 440px;             /* the agent column beside the map */
   --banner-h: 60px;
 }
 @media (prefers-color-scheme: dark) {
@@ -37,6 +38,7 @@
     --afi-brand-50: #142a3a;
     --afi-accent: #F07A52;
     --afi-accent-50: #3a2017;
+    --accent-text: #F4A27F;
     --text: #e8eef2;
     --muted: #9fb0bb;
     --line: #2a3a44;

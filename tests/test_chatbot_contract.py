@@ -15,7 +15,8 @@ def test_contract_shape_with_the_brains_agent_and_no_model(make_client):
     r = ask(make_client(), "je cherche un terrain")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"message", "log_id", "source", "action"}
+    assert set(body) == {"message", "log_id", "source", "action", "etapes"}
+    assert body["etapes"] == []
     assert body["log_id"] and body["source"] == "agent_indisponible"  # no key in tests: the designed state, never an error
 
 
@@ -79,3 +80,16 @@ def test_unavailable_answer_follows_the_language(make_client):
 
     assert "غير متاحة" in ask(make_client(respond=respond), lang="tn").json()["message"]
     assert "unavailable" in ask(make_client(respond=respond), lang="en").json()["message"]
+
+
+def test_etapes_name_the_tools_dalila_used_in_order_never_their_arguments(make_client):
+    def respond(message, history, lang, contexte):
+        used = [{"name": "search_lots", "arguments": {"gouvernorat": "Nabeul", "societe": "secret"}, "source": "dump"},
+                {"name": "zone_rules", "arguments": {"zone_id": "990001"}, "source": "cahier"},
+                {"name": "search_lots", "arguments": {"gouvernorat": "Sfax"}, "source": "dump"},
+                {"name": "not_a_tool", "arguments": {}, "source": ""}]
+        return {"message": "ok", "source": "x", "action": None, "log_id": "e1", "tool_calls": used}
+
+    body = ask(make_client(respond=respond)).json()
+    assert body["etapes"] == ["search_lots", "zone_rules"]  # in order, once each, only known tools
+    assert "secret" not in str(body) and "Nabeul" not in str(body)
