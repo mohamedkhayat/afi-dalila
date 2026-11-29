@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { promoteur as api } from './api.js'
-import { Check, Close, Plot } from './icons.jsx'
+import { Bell, Check, Close, Plot } from './icons.jsx'
 
 // Promoteur alerts: « préviens-moi si un lot de 3000 m² se libère à Sousse ». Dalila proposes (card in the conversation); the promoteur's
 // own button creates it; « Mes alertes » shows the lots that match now and were not there when the alert was made.
@@ -19,7 +19,18 @@ const T = {
     remove: 'حذف التنبيه', lot: 'قطعة', keys: { gouvernorat: 'الولاية', zone: 'المنطقة', surface_min: 'المساحة الدنيا', surface_max: 'المساحة القصوى', prix_max_m2: 'السعر الأقصى / م²', near: 'قرب' } },
 }
 const t = (lang) => T[lang] || T.fr
-const crit = (c, s) => Object.entries(c || {}).map(([k, v]) => `${s.keys[k] || k} : ${v}`).join(' · ')
+const nf = new Intl.NumberFormat('fr-FR')
+const UNIT = { surface_min: ' m²', surface_max: ' m²', prix_max_m2: ' DT' }
+
+// « Surface min. : 3 000 m² · Prix max / m² : 80 DT »: the criteria as the promoteur reads them (French puts a space before the colon).
+export function criteria(c, lang) {
+  const s = t(lang)
+  const colon = (T[lang] ? lang : 'fr') === 'fr' ? ' : ' : ': '
+  return Object.entries(c || {}).map(([k, v]) => {
+    const val = UNIT[k] && typeof v === 'number' ? `${nf.format(v)}${UNIT[k]}` : v
+    return `${s.keys[k] || k}${colon}${val}`
+  }).join(' · ')
+}
 
 export function AlertCard({ card, lang }) {
   const s = t(lang)
@@ -27,8 +38,8 @@ export function AlertCard({ card, lang }) {
   const create = () => api.creerAlerte(card.criteres).then(() => setState('created')).catch((e) => setState(e?.status === 401 ? 'signin' : 'error'))
   return (
     <section className="card alert-card">
-      <header><b>{s.card}</b></header>
-      <p>{crit(card.criteres, s)}</p>
+      <header className="card-head"><Bell size={16} className="row-icon" /><b>{s.card}</b></header>
+      <p><bdi>{criteria(card.criteres, lang)}</bdi></p>
       <p className="muted small">{s.today(card.correspondent_aujourdhui ?? 0)}</p>
       {state === 'created' ? <p className="ok"><Check size={14} />{s.created}</p>
         : <button type="button" className="primary small" onClick={create}>{s.create}</button>}
@@ -47,13 +58,14 @@ export function MyAlerts({ lang, onLot }) {
       <div className="block-head"><h3>{s.mine} <span className="count">{list.length}</span></h3></div>
       {list.length === 0 ? <p className="empty">{s.none}</p> : (
         <ul className="alerts">{list.map((a) => (
-          <li key={a.n}>
-            <div className="alert-head"><span>{crit(a.criteres, s)}</span>
+          <li key={a.n} className="alert">
+            <div className="alert-head"><Bell size={16} className="row-icon" /><bdi className="alert-crit">{criteria(a.criteres, lang)}</bdi>
               <button type="button" className="icon tiny" onClick={() => api.supprimerAlerte(a.n).then(reload)} aria-label={s.remove} title={s.remove}><Close size={14} /></button></div>
             <p className={a.nouveaux.length ? 'ok small' : 'muted small'}>{s.news(a.nouveaux.length)}</p>
             {a.nouveaux.slice(0, 5).map((l) => (
               <button key={l.lot_id} type="button" className="row" onClick={() => onLot?.(l.lot_id)}>
-                <Plot size={15} className="row-icon" /><span className="row-main">{s.lot} {l.numero} · {l.zone} · {l.surface_m2} m²</span>
+                <Plot size={15} className="row-icon" /><span className="row-main">{s.lot} {l.numero} · <bdi>{l.zone}</bdi></span>
+                {l.surface_m2 != null && <span className="row-facts">{nf.format(l.surface_m2)} m²</span>}
               </button>
             ))}
           </li>

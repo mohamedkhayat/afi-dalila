@@ -24,6 +24,7 @@ Institutional and calm, like a land registry that has been redesigned by someone
 | Action accent (stars, demande card, unread dot) | `--afi-accent` | orange `#E94E1B` |
 | Accent as text | `--accent-text` | `#B83E12`, the charte orange darkened to pass 4.5:1 on white and on `--afi-accent-50` |
 | Lot disponible / non disponible | `--lot-*` | vert `#008D36` / gris `#A4B3B9`; réservé ocre `#CE651B`, enchères bleu `#0A6FA9` if the codes become known |
+| Done (created, confirmed) | `--ok` | `#17733A`, the charte green darkened for text (AA on white); `#6FCF97` in dark mode |
 | Lines | `--line` | `#D4DFE4` |
 | Titles | `--font-title` | Arial (« AFI », titles); Monotype Koufi Bold for Arabic titles when installed, Noto Kufi Arabic otherwise |
 | Body | `--font` | system UI stack, Noto Naskh Arabic for Arabic |
@@ -54,6 +55,11 @@ One drawn set in `front/src/icons.jsx` (Lucide paths, ISC; 24 px grid, 1.75 stro
 
 At most three cards per answer. A lot the service no longer knows is plain text, never a dead button.
 - **A prepared demande** (`action.type = "demande"`) adds an orange-tinted card under the answer: « Demande préparée · 2 informations à compléter · Vérifier et confirmer ». It opens Mon espace; the conversation is never taken away while Dalila asks her next question.
+- **Other answer cards** (one `action` per reply, all bordered `.card` on the surface, never nested):
+  - **Lot comparison** (`comparaison`): a table of 2–4 lots; it scrolls sideways inside the card, never pushes the column, and the row labels stay put while the lots scroll. « le moins cher » in `--ok`, « le plus grand » muted. « Ouvrir sur la carte » per lot; « Emporter sur mon téléphone » (phone icon) unfolds a QR code on a white quiet zone, also in dark mode. The shared page (`#/comparer`) is the same table under the AFI banner, without the map buttons, and « Ouvrir la carte ».
+  - **« Pourquoi ce conseil »** (`raisonnement`): folded; open, one tinted row per step: **from** · arrow + relation (muted, cyan arrow, mirrored in Arabic) · **to**; a zone is a link with its distance. The source reads « l'ontologie des secteurs de Dalila », never the tool's id.
+  - **Proposed alert** (`alerte`): a bell, the criteria with their units (« Surface min. : 3 000 m² »), how many lots match today, « Créer l'alerte ». Done: « ✓ Alerte créée » in `--ok`.
+- **« Ma voix »** (calibration): a dialog inside the column (never wider than it); language chips (36 px, brand when chosen); per language its name, then the sentence to read isolated in its own direction (`<bdi dir>`), then « Lire ».
 - **Context:** the open zone or lot shows above the field as « À propos de Lot 3 · Ras El Morj ✕ »; ✕ stops sending it to Dalila.
 
 ## Composer and voice
@@ -88,6 +94,7 @@ At most three cards per answer. A lot the service no longer knows is plain text,
 - A tab of the column (« Se connecter » / « Mon espace »). Signed out: one sentence on what it is for (favourites, demandes Dalila prepares, confirmed by you), the demo identifier, the « no password, no personal data » note.
 - **Demande draft:** an orange-tinted card titled « Lot 3 · Zone », what Dalila filled in, « À compléter » for the rest, the « never submits » line, **Confirmer ma demande** (primary) over **Ignorer**. Confirming the same content twice keeps one demande (server side).
 - **Mes demandes:** one compact row each (lot and zone, « ✓ Confirmée par vous », local date and time); it unfolds to the fields and « Comment la déposer » (the AFI contact).
+- **Mes alertes:** one bordered row each, like a demande: bell, criteria with units, ✕ to delete; under it « Rien de nouveau » or the new lots as rows (number, zone, surface).
 - **Favourites:** rows with a plot or pin icon, the type, the name, an accent star. The star on the zone header and the lot card is a drawn icon named in words (« Ajouter aux favoris » / « Retirer des favoris ») with `aria-pressed`.
 
 ## Accessibility

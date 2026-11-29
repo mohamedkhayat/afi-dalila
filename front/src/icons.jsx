@@ -31,4 +31,6 @@ export const Steps = I(<><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /><pat
 export const Chat = I(<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />)
 export const MapIcon = I(<><path d="M14.1 4.6a2 2 0 0 0-1.8 0l-3.6 1.8a2 2 0 0 1-1.8 0L3.4 4.6A1 1 0 0 0 2 5.5v12.8a1 1 0 0 0 .6.9l4.2 2.1a2 2 0 0 0 1.8 0l3.6-1.8a2 2 0 0 1 1.8 0l3.5 1.8a1 1 0 0 0 1.5-.9V7.7a1 1 0 0 0-.6-.9z" /><path d="M15 5.8v15" /><path d="M9 3.2v15" /></>)
 export const Pencil = I(<><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z" /></>)
+export const Bell = I(<><path d="M10.3 21a2 2 0 0 0 3.4 0" /><path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3" /></>)
+export const Phone = I(<><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></>)
 export const Arrow = I(<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>)

@@ -56,10 +56,10 @@ export default function VoiceCalibration({ lang, onClose }) {
         </div>
         {phrases && [...chosen].map((code) => (
           <div key={code} className="calib-row">
-            <p dir="auto"><b>{s.names[code]}</b> · « {phrases[code]} »</p>
+            <p className="calib-phrase"><b>{s.names[code]}</b><bdi dir={code === 'tn' || code === 'ar' ? 'rtl' : 'ltr'} lang={code === 'tn' ? 'ar-TN' : code}>{phrases[code]}</bdi></p>
             <button type="button" className={active === code ? 'primary rec' : 'ghost'} onClick={() => read(code)} disabled={!!active && active !== code}>
               {done[code] ? <Check size={14} /> : <Mic size={14} />} {active === code ? s.reading : s.read}</button>
-            {done[code] && <p className="muted small" dir="auto">{s.heard} {done[code]}</p>}
+            {done[code] && <p className="muted small">{s.heard} <bdi>{done[code]}</bdi></p>}
           </div>
         ))}
         {err && <p className="softcard" role="alert">{err}</p>}

@@ -1,17 +1,19 @@
-import { Arrow, MapIcon, Steps } from './icons.jsx'
+import { Arrow, MapIcon, Phone, Steps } from './icons.jsx'
 
 // Answer cards (the `action` of a reply): a lot comparison and the reasoning path of a « pourquoi ». Every figure comes from the tool.
 const T = {
   fr: { compare: 'Comparaison des lots', lot: 'Lot', zone: 'Zone', surface: 'Surface', price: 'Prix / m²', total: 'Prix total', zdr: 'ZDR',
     port: 'Port', autoroute: 'Autoroute', aeroport: 'Aéroport', gare: 'Gare', open: 'Ouvrir sur la carte', cheapest: 'le moins cher',
-    biggest: 'le plus grand', yes: 'oui', no: 'non', why: 'Pourquoi ce conseil', share: 'Emporter sur mon téléphone' },
+    biggest: 'le plus grand', yes: 'oui', no: 'non', why: 'Pourquoi ce conseil', share: 'Emporter sur mon téléphone', onto: 'Source : l\'ontologie des secteurs de Dalila' },
   en: { compare: 'Lot comparison', lot: 'Lot', zone: 'Zone', surface: 'Area', price: 'Price / m²', total: 'Total price', zdr: 'ZDR',
     port: 'Port', autoroute: 'Highway', aeroport: 'Airport', gare: 'Station', open: 'Open on the map', cheapest: 'cheapest',
-    biggest: 'largest', yes: 'yes', no: 'no', why: 'Why this advice', share: 'Take it on my phone' },
+    biggest: 'largest', yes: 'yes', no: 'no', why: 'Why this advice', share: 'Take it on my phone', onto: 'Source: Dalila\'s ontology of sectors' },
   ar: { compare: 'مقارنة القطع', lot: 'قطعة', zone: 'منطقة', surface: 'المساحة', price: 'السعر / م²', total: 'السعر الجملي', zdr: 'منطقة تنمية جهوية',
     port: 'ميناء', autoroute: 'طريق سيارة', aeroport: 'مطار', gare: 'محطة', open: 'فتح على الخريطة', cheapest: 'الأرخص',
-    biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي' },
+    biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي', onto: 'المصدر: أنطولوجيا القطاعات لدى دليلة' },
 }
+// The tool's source id (« ontologie:dalila ») is for the log; the visitor reads where the path comes from.
+const sourceLabel = (src, s) => (String(src).startsWith('ontologie') ? s.onto : src)
 const nf = new Intl.NumberFormat('fr-FR')
 const num = (v, unit) => (v == null ? '—' : `${nf.format(v)}${unit}`)
 
@@ -42,15 +44,15 @@ export function ComparisonCard({ card, lang, onLot, qr = true }) {
               {card.plus_grand === l.lot_id && <span className="tag">{s.biggest}</span>}</th>))}</tr></thead>
           <tbody>
             {rows.map(([label, cell]) => <tr key={label}><th scope="row">{label}</th>{lots.map((l) => <td key={l.lot_id}>{cell(l)}</td>)}</tr>)}
-            <tr><th scope="row" />{lots.map((l) => (
-              <td key={l.lot_id}>{onLot && <button type="button" className="ghost small" onClick={() => onLot(l.lot_id)}><MapIcon size={14} />{s.open}</button>}</td>))}</tr>
+            {onLot && <tr className="open-row"><th scope="row" />{lots.map((l) => (
+              <td key={l.lot_id}><button type="button" className="ghost small" onClick={() => onLot(l.lot_id)}><MapIcon size={14} />{s.open}</button></td>))}</tr>}
           </tbody>
         </table>
       </div>
       {lots.some((l) => l.zdr) && card.aide_zdr && <p className="muted small">ZDR : {card.aide_zdr}</p>}
       {qr && (
         <details className="share">
-          <summary>{s.share}</summary>
+          <summary><Phone size={15} />{s.share}</summary>
           <img src={`/api/qr?texte=${encodeURIComponent(shareUrl(card))}`} alt={s.share} width="160" height="160" />
         </details>
       )}
@@ -63,15 +65,18 @@ export function ReasoningCard({ card, lang, onZone }) {
   return (
     <details className="card reasoning">
       <summary><Steps size={15} />{s.why}{card.secteur ? ` : ${card.secteur}` : ''}</summary>
-      <ol>
+      <ol className="path">
         {(card.chemin || []).map((e, i) => (
           <li key={i}>
-            <span>{e.de}</span> <Arrow size={12} /> <em>{e.lien}</em> <Arrow size={12} />{' '}
-            {e.zone_id ? <button type="button" className="link" onClick={() => onZone?.(e.zone_id)}>{e.vers}{e.distance_km != null ? ` (${num(e.distance_km, ' km')})` : ''}</button> : <b>{e.vers}</b>}
+            <bdi className="node">{e.de}</bdi>
+            <span className="rel"><Arrow size={13} className="flip" /><bdi>{e.lien}</bdi></span>
+            {e.zone_id
+              ? <button type="button" className="link node" onClick={() => onZone?.(e.zone_id)}><bdi>{e.vers}</bdi>{e.distance_km != null && <span className="dist">{num(e.distance_km, ' km')}</span>}</button>
+              : <b className="node"><bdi>{e.vers}</bdi></b>}
           </li>
         ))}
       </ol>
-      {card.source && <p className="muted small">{card.source}</p>}
+      {card.source && <p className="muted small">{sourceLabel(card.source, s)}</p>}
     </details>
   )
 }

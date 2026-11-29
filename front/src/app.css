@@ -332,35 +332,65 @@ th { background: var(--afi-brand-50); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
 
-/* voice calibration dialog */
-.calib { max-width: 520px; width: calc(100vw - 32px); }
-.calib .spread { justify-content: space-between; align-items: center; }
-.calib .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.calib .chip { border: 1px solid var(--line, #d8dee6); border-radius: 99px; padding: 4px 12px; background: transparent; cursor: pointer; }
-.calib .chip.on { background: var(--afi-brand, #155a8a); color: #fff; border-color: transparent; }
-.calib-row { border-top: 1px solid var(--line, #e3e8ee); padding: 10px 0; display: grid; gap: 6px; }
-.calib-row p { margin: 0; }
-.calib .small { font-size: 13px; }
+/* voice calibration dialog: fits Dalila's column (the modal covers the column, not the map) */
+.modal-card.calib { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; }
+.calib .spread { justify-content: space-between; align-items: center; margin-top: 0; }
+.calib .spread h3 { margin: 0; }
+.calib .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.calib .chip { min-height: 36px; border: 1px solid var(--line); border-radius: 99px; padding: 4px 14px; background: var(--surface); color: var(--text); cursor: pointer; }
+.calib .chip:hover { border-color: var(--afi-brand); }
+.calib .chip.on { background: var(--afi-brand); color: var(--afi-brand-ink); border-color: var(--afi-brand); }
+.calib-row { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 8px; }
+.modal-card .calib-row p { margin: 0; }
+.calib-phrase { display: grid; gap: 2px; color: var(--text); }
+.calib-phrase b { font-size: 13px; color: var(--muted); font-weight: 600; }
+.modal-card p.calib-phrase { color: var(--text); font-size: 15px; line-height: 1.5; }
+.calib .row-actions .muted { margin-inline-end: auto; }
 
-/* answer cards: lot comparison, reasoning path */
-.card { border: 1px solid var(--line, #e3e8ee); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: var(--surface, #fff); }
-.card header { margin-bottom: 6px; }
-.compare .table-scroll { overflow-x: auto; }
-.compare table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-.compare th, .compare td { padding: 5px 8px; text-align: start; border-bottom: 1px solid var(--line, #eef1f4); white-space: nowrap; vertical-align: top; }
-.compare thead th { font-weight: 600; }
-.compare tbody th { color: var(--muted, #5b6b7c); font-weight: 500; }
-.compare .tag { display: block; font-size: 11px; font-weight: 500; color: var(--muted, #5b6b7c); }
-.compare .tag.good { color: var(--ok, #1d7a46); }
-.card .share { margin-top: 6px; } .card .share img { display: block; margin-top: 6px; }
-.reasoning summary { cursor: pointer; display: flex; gap: 6px; align-items: center; font-weight: 500; }
-.reasoning ol { margin: 8px 0 0; padding-inline-start: 18px; font-size: 13px; }
-.reasoning li { margin: 3px 0; } .reasoning em { color: var(--muted, #5b6b7c); }
+/* answer cards: lot comparison, reasoning path, alert */
+.turn.dalila > * { min-width: 0; }  /* a wide table scrolls inside its card instead of pushing the column */
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.card header { margin-bottom: 8px; }
+.compare .table-scroll { overflow-x: auto; margin-inline: -14px; padding-inline: 14px; overscroll-behavior-x: contain; }
+.compare table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.compare th, .compare td { background: var(--surface); padding: 6px 10px; text-align: start; border: 0; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+.compare thead th { font-weight: 700; color: var(--text); }
+.compare tbody th { color: var(--muted); font-weight: 500; position: sticky; inset-inline-start: 0; z-index: 1; }  /* row labels stay while the lots scroll */
+.compare thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
+.compare tr:last-child > * { border-bottom: 0; }
+.compare tr.open-row td { padding-top: 10px; }
+.compare .tag { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+.compare .tag.good { color: var(--ok); }
+.card .share { margin-top: 10px; }
+.card .share summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; color: var(--afi-brand); font-weight: 600; font-size: 14px; }
+.card .share img { display: block; margin-top: 8px; background: #fff; border-radius: 8px; padding: 6px; }  /* a QR code needs a light quiet zone, also in dark mode */
 
-.shared { max-width: 760px; margin: 0 auto; padding: 12px 16px; }
+.reasoning summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 28px; }
+.reasoning summary .ico { color: var(--afi-brand); }
+.path { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.path li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
+.path .node { font-weight: 600; color: var(--text); }
+.path .rel { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+.path .rel .ico { color: var(--afi-cyan); }
+.path button.node { display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; color: var(--afi-brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-weight: 600; }
+.path .dist { color: var(--muted); font-weight: 500; font-size: 13px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.reasoning > .muted { margin: 8px 0 0; }
 
-/* promoteur alerts */
 .alert-card p { margin: 4px 0; }
-.alerts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.alerts .alert-head { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
-.ok { color: var(--ok, #1d7a46); display: flex; gap: 4px; align-items: center; }
+.alert-card .primary { margin-top: 6px; }
+
+/* shared comparison (opened from the QR code, usually on a phone) */
+.shared { max-width: 760px; margin: 0 auto; padding: 0 16px 24px; display: grid; gap: 14px; }
+.shared .banner { margin-inline: -16px; border-bottom: 1px solid var(--line); }
+.shared .banner h1 { display: block; }
+
+/* promoteur alerts (Mon espace) */
+.alerts { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+.alert { border: 1px solid var(--line); border-radius: 12px; padding: 8px; padding-inline-start: 12px; background: var(--surface); }
+.alert-head { display: flex; gap: 10px; align-items: center; min-height: 36px; }
+.alert-crit { flex: 1; min-width: 0; font-weight: 600; }
+.alert > .small { margin: 2px 0 0; padding-inline-start: 26px; font-size: 13px; }
+.alert .row { padding-inline-start: 26px; }
+.ok { color: var(--ok); display: flex; gap: 4px; align-items: center; }
+a.ghost { color: var(--text); text-decoration: none; }

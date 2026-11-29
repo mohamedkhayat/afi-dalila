@@ -23,6 +23,7 @@
   --surface: #ffffff;
   --surface-2: #F3F5F8;
   --danger: #b3261e;
+  --ok: #17733A;              /* « fait » (created, confirmed): the charte green darkened for text on white (AA 4.5:1) */
   --r: 14px;
   --shadow: 0 1px 2px rgba(23, 89, 139, .10), 0 8px 24px rgba(23, 89, 139, .14);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
@@ -44,6 +45,7 @@
     --line: #2a3a44;
     --surface: #121d26;
     --surface-2: #192733;
+    --ok: #6FCF97;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45);
   }
 }

@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import { ComparisonCard } from './Cards.jsx'
+import { MapIcon } from './icons.jsx'
 
 // A comparison opened from its link or QR code on a phone (« emporter sur mon téléphone »): the same table, nothing to log in to.
+const T = {
+  fr: { title: 'Carte des zones industrielles', open: 'Ouvrir la carte', missing: 'Cette comparaison est introuvable. Ouvrez la carte pour chercher à nouveau.' },
+  en: { title: 'Industrial zones map', open: 'Open the map', missing: 'This comparison cannot be found. Open the map to search again.' },
+  ar: { title: 'خريطة المناطق الصناعية', open: 'فتح الخريطة', missing: 'تعذّر العثور على هذه المقارنة. افتح الخريطة للبحث من جديد.' },
+}
+
 export default function SharedComparison({ lang }) {
+  const s = T[lang] || T.fr
   const [card, setCard] = useState(null)
   const [err, setErr] = useState(false)
   useEffect(() => {
@@ -12,10 +20,13 @@ export default function SharedComparison({ lang }) {
   }, [])
   return (
     <main className="shared">
-      <header className="banner"><span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="40" /></span></header>
+      <header className="banner">
+        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="40" /></span>
+        <h1>{s.title}</h1>
+      </header>
       {card && <ComparisonCard card={card} lang={lang} qr={false} />}
-      {err && <p className="softcard" role="alert">Comparaison introuvable.</p>}
-      <p><a className="link" href="#/">Carte des zones industrielles</a></p>
+      {err && <p className="softcard" role="alert">{s.missing}</p>}
+      <p><a className="ghost" href="#/"><MapIcon size={16} />{s.open}</a></p>
     </main>
   )
 }
