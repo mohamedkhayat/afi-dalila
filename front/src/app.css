@@ -548,3 +548,73 @@ table.data tbody tr:hover > td { background: color-mix(in srgb, var(--surface-2)
 .alert > .small { margin: 2px 0 0; padding-inline-start: 26px; font-size: 13px; }
 .alert .row { padding-inline-start: 26px; }
 a.ghost { color: var(--text); text-decoration: none; }
+
+/* ---- advice cards (DALILA.pptx): recommendation, regions, call-back; « comment la déposer » and the dossier check ---- */
+.reco-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.reco-list > li { display: grid; gap: 8px; padding: 10px 0 2px; border-top: 1px solid var(--line); }
+.reco-list > li:first-child { border-top: 0; padding-top: 2px; }
+.reco-head { display: flex; align-items: center; gap: 10px; }
+.reco-rank { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--afi-brand); color: var(--afi-brand-ink); font-size: 13px; font-weight: 700; }
+.reco-title { flex: 1; min-width: 0; display: grid; }
+.reco-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reco-figures { display: grid; justify-items: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.reasons li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+.reasons li > .ico { flex: none; margin-top: 2px; }
+.reasons li.r-ok > .ico { color: var(--ok); }
+.reasons li.r-warn > .ico { color: var(--accent-text); }
+.reasons li.r-off { color: var(--muted); }
+.dot-off { flex: none; width: 8px; height: 8px; margin: 6px 3px 0; border-radius: 50%; background: var(--line); }
+.reco .row-actions { margin-top: 0; }
+.reco .card-head { flex-wrap: wrap; }
+.reco .card-head > span { flex-basis: 100%; padding-inline-start: 24px; }
+.regions .tag.good { display: inline; }
+.rappel-form { display: grid; gap: 10px; margin-top: 6px; }
+.rappel-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.rappel-form textarea, .rappel-form input:not([type=checkbox]) { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.rappel-form textarea { resize: vertical; line-height: 1.5; }
+.rappel-form label.consent { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; line-height: 1.45; }
+.rappel-form label.consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--afi-brand); }
+.rappel-form ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.rappel-form .primary { justify-self: start; }
+.sent-line { margin: 6px 0 0; }
+.howto { margin: 0 14px 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.howto > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--afi-brand); }
+.depot { display: grid; gap: 14px; padding-top: 6px; }
+.depot h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; }
+.depot-case { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.depot .pill, .alerts .pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+.depot .pill.ok { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); }
+.depot .pill.warn { background: var(--afi-accent-50); color: var(--accent-text); }
+.fiche-text { margin: 0; white-space: pre-line; line-height: 1.55; font-size: 14px; }
+.phase { margin-top: 6px; }
+.phase-name { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist li { display: flex; gap: 8px; align-items: flex-start; }
+.checklist li > .ico { flex: none; margin-top: 3px; color: var(--muted); }
+.checklist li.fourni > .ico { color: var(--ok); }
+.checklist li.manquant > .ico { color: var(--accent-text); }
+.checklist li > span { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.accent-line { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--accent-text); font-weight: 600; }
+.depot .ok { margin: 0 0 6px; }
+.dossier-check { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--afi-brand-50); }
+.dossier-check h4 { color: var(--afi-brand); margin: 0; }
+.dossier-check p { margin: 0; }
+.dossier-check .ghost { justify-self: start; }
+.wide-btn { width: 100%; margin-top: 8px; }
+.add-alert { margin: 6px 0 8px; }
+.alert-form { display: grid; gap: 10px; margin: 8px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.alert-form p { margin: 0; }
+.alert-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; min-width: 0; }
+.alert-form input, .alert-form select { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.alert-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.alert-form .row-actions { margin: 0; }
+/* agent de l'AFI: call-backs */
+.rappels { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rappel-item { display: grid; gap: 10px; }
+.rappel-item.traite { opacity: .75; }
+.rappel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rappel-contact { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--afi-brand); }
+.rappel-resume { margin: 0; line-height: 1.6; max-width: 72ch; white-space: pre-line; }
+.rappel-q ul { margin: 4px 0 0; padding-inline-start: 18px; color: var(--muted); }
+.rappel-item .row-actions { margin: 0; }

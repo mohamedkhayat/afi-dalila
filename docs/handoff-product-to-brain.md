@@ -161,3 +161,20 @@ Merged as is; the suite is green (483 + the new tests). **Not heard on this mach
 `model.pth` (a pickle from an individual's repository) and CUDA PyTorch here. Checked with the real Piper engine and `AFI_TTS_TN=xtts` but no
 model: a Tunisian answer is read by the Arabic voice with « lu en arabe standard » in 0.2–1 s, and the log says why. Whether the XTTS voice
 sounds Tunisian and stays under ~3 s (handoff v4 §4 item 4) is still to be judged on the demo laptop.
+
+## Round 6, Product → Brain, 29/11 (DALILA.pptx features, the human's request)
+
+New Product tools (contract rows in SPEC, tests in `tests/test_v3_features.py`): `recommander_lots` (slides 7, 10: best lot per suitable zone with
+its reasons; never a zone whose cahier forbids the activité), `comparer_regions` (slide 5), `demander_conseiller` (slide 12: the call-back
+draft the visitor sends). Plus `GET /carte/depot`, `POST /carte/dossier/verifier`, `POST /carte/rappels`, `/agent-afi/rappels`.
+
+**Touched in your files** (small, please review):
+- `dalila/agent/toolspecs.py`: the three specs. Reword them as you like.
+- `dalila/agent/loop.py`: `_card` now ranks cards (`CARD_RANK`: demande > rappel > recommandation > comparaison > regions > alerte >
+  raisonnement; the old body is `_new_card`); `demander_conseiller` is in `UNTRUSTED` (the model's own summary must never make a figure
+  « trusted »); **degraded mode**: on `Unavailable`, `_degraded()` answers a plain lot search from the database
+  (`dalila/tools/fallback.py`, `source: "mode_degrade"`), otherwise the usual « agent indisponible ».
+
+**For you:** the system prompt does not mention the new tools yet. Worth a line: « projet décrit + où s'installer → `recommander_lots` »,
+« quelle région / avantages → `comparer_regions` », « parler à quelqu'un / question qui te dépasse → `demander_conseiller` ». Not checked
+on the real model (GPU busy with your gate); checked with a scripted client over the real tools and data.

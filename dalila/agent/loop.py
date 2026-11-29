@@ -12,7 +12,7 @@ from dalila.agent.lang import detect, reply_rule
 from dalila.agent.toolspecs import TOOL_SPECS
 
 MAX_STEPS = 6
-UNTRUSTED = {"search_sources"}
+UNTRUSTED = {"search_sources", "demander_conseiller"}  # a partner page, or the model's own summary: never a source of figures
 Tools = dict[str, Callable[..., dict]]
 TOOL_NAMES = [s["function"]["name"] for s in TOOL_SPECS]
 
@@ -107,6 +107,9 @@ def _run(message, history, lang, contexte, client, tools):
     for _ in range(MAX_STEPS):
         r = client.chat(msgs, TOOL_SPECS)
         if isinstance(r, Unavailable):
+            fb = _degraded(message, lang_d)  # DALILA.pptx slide 12: a plain lot search is still answered from the database
+            if fb:
+                return _out(fb, "mode_degrade", log_id, used, lang_d, script)
             return _out(prompts.by_script(prompts.UNAVAILABLE, prompts.UNAVAILABLE_ARABIZI, lang_d, script), "agent_indisponible", log_id, used, lang_d, script)
         if r.tool_calls:
             msgs.append({"role": "assistant", "content": r.content or None, "tool_calls": [
@@ -137,7 +140,28 @@ def _run(message, history, lang, contexte, client, tools):
     return _out(reply, "; ".join(dict.fromkeys(u["source"] for u in used if u["source"])), log_id, used, lang_d, script, action)
 
 
+def _degraded(message: str, lang: str) -> str | None:
+    try:
+        from dalila.tools.fallback import answer
+        return answer(message, lang)
+    except Exception:  # no database, no fallback: the usual « agent indisponible »
+        return None
+
+
+# one card per reply: the one the visitor must act on first
+CARD_RANK = {"demande": 0, "rappel": 1, "recommandation": 2, "comparaison": 3, "regions": 4, "alerte": 5, "raisonnement": 6}
+
+
 def _card(name: str, res: dict, current: dict | None) -> dict | None:
+    new = _new_card(name, res, current)
+    if new is None or new is current:
+        return current
+    if current and CARD_RANK.get(current["type"], 9) < CARD_RANK.get(new["type"], 9):
+        return current
+    return new
+
+
+def _new_card(name: str, res: dict, current: dict | None) -> dict | None:
     """The card that goes with the answer (one `action` per reply): a prepared demande first, then a lot comparison, then the reasoning
     path of a « pourquoi ». Built from the tool's own result only, so every figure in a card is AFI's."""
     data = res.get("data") if isinstance(res, dict) else None
@@ -147,6 +171,13 @@ def _card(name: str, res: dict, current: dict | None) -> dict | None:
         return {"type": "demande", "formulaire": data["formulaire"], "manque": data.get("manque", []), "submitted": False}
     if current and current["type"] == "demande":
         return current
+    if name == "demander_conseiller" and data.get("resume"):
+        return {"type": "rappel", "resume": data["resume"], "questions": data.get("questions", []), "envoye": False}
+    if name == "recommander_lots" and data.get("lots"):
+        return {"type": "recommandation", "lots": data["lots"], "secteur": data.get("secteur"), "commodites_utiles": data.get("commodites_utiles", []),
+                "hors_gouvernorat": data.get("hors_gouvernorat", False)}
+    if name == "comparer_regions" and data.get("regions"):
+        return {"type": "regions", "regions": data["regions"], "aide_zdr": data.get("aide_zdr")}
     if name == "proposer_alerte" and data.get("criteres"):
         return {"type": "alerte", "criteres": data["criteres"], "correspondent_aujourdhui": data.get("correspondent_aujourdhui", 0)}
     if name == "comparer_lots" and len(data.get("lots") or []) >= 2:

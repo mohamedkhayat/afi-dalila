@@ -5,8 +5,10 @@ const unanalysed = (a) => !a.intention && !a.profil && !a.stade && !a.sentiment 
 
 // The overview's « à traiter » list: only what waits for a person, the most urgent first (a broken source makes Dalila answer
 // with less; a question she did not understand is a visitor left without an answer).
-export function attention({ analyses, misunderstood, needs, sources, candidates } = {}) {
+export function attention({ rappels, analyses, misunderstood, needs, sources, candidates } = {}) {
   const items = [
+    rappels && { key: 'rappels', tab: 'rappels', count: rappels.filter((r) => r.statut === 'a_traiter').length, level: 'alerte',
+      text: (n) => (n > 1 ? `${n} visiteurs attendent d’être rappelés par un conseiller` : 'Un visiteur attend d’être rappelé par un conseiller') },
     sources && { key: 'sources', tab: 'sources', count: sources.filter((s) => s.etat === 'échec').length,
       text: (n) => `${n > 1 ? `${n} sources partenaires n'ont` : 'Une source partenaire n\'a'} pas pu être lue${n > 1 ? 's' : ''} à la dernière tentative`, level: 'alerte' },
     misunderstood && { key: 'mal', tab: 'mal', count: misunderstood.length,
@@ -26,7 +28,7 @@ export const isUnanalysed = unanalysed
 export const GROUPS = [
   { label: null, tabs: [['apercu', 'Vue d\'ensemble'], ['guide', 'Guide de Dalila']] },
   { label: 'Ce que Dalila apprend', tabs: [['journal', 'Journal'], ['connaissances', 'Connaissances'], ['rejetes', 'Candidats rejetés']] },
-  { label: 'Ce que disent les visiteurs', tabs: [['analyses', 'Conversations'], ['besoins', 'Besoins'], ['mal', 'Mal compris']] },
+  { label: 'Ce que disent les visiteurs', tabs: [['rappels', 'Demandes de rappel'], ['analyses', 'Conversations'], ['besoins', 'Besoins'], ['mal', 'Mal compris']] },
   { label: 'Configuration', tabs: [['sources', 'Sources'], ['reglages', 'Réglages']] },
 ]
 
@@ -38,6 +40,8 @@ export const TAB_INFO = {
     empty: 'Aucune connaissance ajoutée pour le moment. Ajoutez un synonyme quand un visiteur emploie un mot que Dalila ne relie pas au bon concept.' },
   rejetes: { title: 'Candidats rejetés', lede: 'Ce que Dalila a voulu apprendre et que les contrôles automatiques ont refusé, avec le contrôle échoué. Rien à faire, sauf si un refus vous semble injuste : ajoutez-le alors vous-même dans Connaissances.',
     empty: 'Aucun candidat refusé : tout ce que Dalila a proposé a passé les contrôles, ou elle n\'a rien proposé.' },
+  rappels: { title: 'Demandes de rappel', lede: 'Les visiteurs qui ont demandé à être rappelés par un conseiller de l\'AFI. Dalila a écrit le résumé, le visiteur l\'a relu et envoyé avec ses coordonnées et son accord. Rappelez-le, puis marquez la demande comme traitée.',
+    empty: 'Aucune demande de rappel. Dalila en propose une quand un visiteur veut parler à une personne ou quand sa question la dépasse.' },
   analyses: { title: 'Conversations', lede: 'Chaque conversation, analysée par le modèle juge : profil du visiteur, intention, stade du projet, sentiment, besoin et questions restées sans réponse.',
     empty: 'Aucune conversation pour le moment. Elles apparaissent ici dès qu\'un visiteur a parlé à Dalila.' },
   besoins: { title: 'Besoins non couverts', lede: 'Ce que des visiteurs ont demandé et qu\'aucun service ni aucune donnée de l\'AFI ne couvre : Dalila leur a donné le contact de l\'AFI. C\'est la liste des services à créer.',
@@ -54,20 +58,22 @@ export const SCRIPT_NAMES = { arabic: 'écriture arabe', arabizi: 'arabizi', lat
 
 // The guide: what Dalila does for a visitor, each with a question to try on the map. Kept to what is built and tested.
 export const CAPABILITIES = [
-  { icon: 'search', title: 'Trouver un lot', text: 'Cherche les lots disponibles par gouvernorat, zone, surface, prix au m² ou proximité d\'un port, d\'une autoroute, d\'un aéroport. Chaque chiffre vient de la base de l\'AFI.',
-    try: 'Je cherche un lot de 3000 m² près d\'un port, le moins cher possible' },
+  { icon: 'search', title: 'Recommander un lot, et dire pourquoi', text: 'Pour un projet décrit en mots simples, propose le meilleur lot de chaque zone adaptée avec ses raisons : ce que dit le cahier des charges, surface, prix, distance au port ou à l\'autoroute, zone de développement régional. Une zone qui interdit l\'activité n\'est jamais proposée. Chaque chiffre vient de la base de l\'AFI.',
+    try: 'Je veux créer une unité de transformation d\'huile d\'olive, environ 3000 m² près de Sfax' },
   { icon: 'file', title: 'Lire le cahier des charges', text: 'Dit si une activité est autorisée, sous conditions ou interdite dans une zone, avec la sous-zone, l\'article et la page du cahier. Le texte est cité, jamais inventé.',
     try: 'Est-ce que je peux installer une huilerie à Korba ?' },
   { icon: 'steps', title: 'Expliquer pourquoi', text: 'Pour un projet ou un secteur, montre le chemin : l\'organisme dont il relève, les commodités utiles et les zones les plus proches.',
     try: 'J\'ai un projet de pêche, à qui m\'adresser ?' },
   { icon: 'chat', title: 'Guider vers le bon service de l\'AFI', text: 'Pose les questions utiles une à une, puis donne la fiche du service : conditions, étapes, pièces, frais, lieu de dépôt.',
     try: 'La banque me demande un papier pour mon prêt, que faut-il ?' },
-  { icon: 'plot', title: 'Comparer et suivre des lots', text: 'Compare 2 à 4 lots côte à côte, à emporter sur le téléphone par un QR code. Pour un promoteur connecté : favoris et alertes quand un lot qui lui convient se libère.',
+  { icon: 'plot', title: 'Comparer lots et régions, suivre des lots', text: 'Compare 2 à 4 lots côte à côte (à emporter sur le téléphone par un QR code) ou des gouvernorats : lots libres, prix, zones de développement régional. Pour un promoteur connecté : favoris et alertes quand un lot qui lui convient se libère.',
     try: 'Préviens-moi si un lot de 3000 m² se libère à Sousse' },
-  { icon: 'pencil', title: 'Étudier un projet, préparer une demande', text: 'Mène une étude de projet en dix questions et en fait un PDF ; prépare le brouillon d\'une demande d\'acquisition. Le promoteur la vérifie et la confirme lui-même.',
+  { icon: 'pencil', title: 'Étudier un projet, préparer et vérifier un dossier', text: 'Mène une étude de projet en dix questions et en fait un PDF ; prépare le brouillon d\'une demande d\'acquisition, que le promoteur confirme lui-même ; dans Mon espace, montre la fiche de dépôt du cas du lot et vérifie quelles pièces du dossier manquent.',
     try: 'Préparez ma demande pour le lot 3 de Ras El Morj Monastir' },
   { icon: 'globe', title: 'Parler la langue du visiteur', text: 'Français, arabe, tunisien (en arabe ou en arabizi), algérien, libyen, anglais, allemand, turc. À l\'écrit et à la voix : dictée, conversation, lecture des réponses.',
     try: 'نحب أرض باش نحل معصرة زيت قريب من نابل' },
+  { icon: 'chat', title: 'Passer la main à un conseiller', text: 'Quand le visiteur veut parler à une personne ou que la question la dépasse, Dalila résume la conversation ; le visiteur relit, ajoute ses coordonnées et l\'envoie lui-même. La demande arrive dans « Demandes de rappel ».',
+    try: 'Je voudrais parler à un conseiller de l\'AFI' },
   { icon: 'link', title: 'Citer les partenaires', text: 'Cherche dans les pages des sources partenaires (TIA, APII, APIA, FIPA) et donne le lien du passage. Un document joint par le visiteur (plan d\'affaires, scan) est lu pour la conversation seulement.',
     try: 'Quelles incitations pour un nouveau promoteur agricole ?' },
 ]
@@ -78,6 +84,7 @@ export const NEVER = [
   'Elle ne nomme jamais le titulaire d\'un lot ni une personne.',
   'Elle ne cite un article de cahier des charges comme texte vérifié qu\'après la vérification d\'une personne.',
   'Elle ne lit que les sources listées ici, et refuse ce qui sort du foncier industriel et de l\'investissement.',
+  'Elle n\'envoie jamais les coordonnées d\'un visiteur sans son accord coché.',
 ]
 
 export const LEARNING_STEPS = [

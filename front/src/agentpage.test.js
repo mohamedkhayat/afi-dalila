@@ -22,6 +22,14 @@ describe('the overview’s « à traiter » list', () => {
   })
 })
 
+describe('call-backs in « à traiter »', () => {
+  it('puts a visitor waiting for a call first', () => {
+    const items = attention({ rappels: [{ statut: 'a_traiter' }, { statut: 'traite' }], misunderstood: [{ question: 'x' }] })
+    expect(items.map((i) => [i.key, i.count])).toEqual([['rappels', 1], ['mal', 1]])
+    expect(items[0].text(1)).toBe('Un visiteur attend d\u2019être rappelé par un conseiller')
+  })
+})
+
 describe('« essayer sur la carte » links from the guide', () => {
   it('reads the question a link carries', () => {
     expect(questionFromHash('#/?q=' + encodeURIComponent('Des lots à Sfax ?'))).toBe('Des lots à Sfax ?')

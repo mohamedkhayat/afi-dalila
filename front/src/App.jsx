@@ -164,7 +164,7 @@ function MapPage({ lang, setLang }) {
           {tab === 'space' && (
             <section id="pane-space" role="tabpanel" aria-labelledby="tab-space" className="pane scroll">
               <PromoteurPanel lang={lang} me={me} setMe={setMe} favoris={favoris} reloadFavoris={reloadFavoris} draft={draft} setDraft={setDraft}
-                contact={contact} onZone={zoneFromMap} onLot={lotFromMap} />
+                contact={contact} onZone={zoneFromMap} onLot={lotFromMap} gouvernorats={[...new Set(zones.map((z) => z.gouvernorat).filter(Boolean))].sort()} />
             </section>
           )}
         </aside>

@@ -23,6 +23,17 @@ TOOL_SPECS = [
     _t("proposer_alerte", "Propose une alerte au promoteur (« préviens-moi si un lot de 3000 m² se libère à Sousse ») : critères gardés et nombre de lots "
        "qui correspondent aujourd'hui. Tu ne crées jamais l'alerte : le promoteur la confirme avec son bouton (il doit être connecté).",
        {"criteres": {"type": "object", "description": "gouvernorat, zone, surface_min, surface_max, prix_max_m2, near"}}, ["criteres"]),
+    # round 3 (Product, DALILA.pptx slides 5, 7, 10, 12)
+    _t("recommander_lots", "Recommande les meilleurs lots pour un projet, un par zone, chacun avec ses raisons (ce que dit le cahier des charges sur l'activité, surface, prix, distance aux commodités utiles au secteur, ZDR). "
+       "À appeler quand le visiteur décrit son projet et demande où s'installer ou quel lot choisir. Une zone qui interdit l'activité n'est jamais proposée.",
+       {"activite": S, "surface_m2": N, "gouvernorat": S, "near": {"type": "array", "items": S, "description": "commodités demandées: port, aeroport, autoroute, gare, gaz, fibre"},
+        "prix_max_m2": N}),
+    _t("comparer_regions", "Compare des gouvernorats : lots disponibles, prix au m² (min, max), plus grand lot, zones en zone de développement régional (aide de l'État sur le terrain), et pour une activité le nombre de zones dont le cahier l'autorise. "
+       "À appeler pour « quelle région ? », « où sont les meilleurs avantages ? ». Le montant de l'aide n'y est pas : il se confirme auprès de l'APII.",
+       {"gouvernorats": {"type": "array", "items": S}, "activite": S}),
+    _t("demander_conseiller", "Prépare la demande de rappel par un conseiller de l'AFI quand le visiteur veut parler à une personne ou quand la question te dépasse. "
+       "Écris un résumé factuel de la conversation (projet, lots ou zones vus, ce qu'il cherche) et les questions restées sans réponse. Le visiteur le relit, ajoute ses coordonnées et l'envoie lui-même.",
+       {"resume": S, "questions": {"type": "array", "items": S}}, ["resume"]),
     _t("voisinage", "Les secteurs des lots voisins d'un lot (secteur seulement).", {"lot_id": S}, ["lot_id"]),
     _t("pourquoi", "À appeler dès qu'un visiteur parle d'un projet ou d'un secteur (pêche, huilerie, textile…) et demande à qui s'adresser, quel organisme, quelles autorisations ou quelles commodités et quelle zone: donne le chemin secteur → organisme et commodités utiles. Ne réponds jamais à cela de mémoire.", {"secteur": S, "zone_id": S}, ["secteur"]),
     _t("guide_service", "Services de l'AFI encore possibles, faits manquants et question suivante avec [[CHOIX:…]].",

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { Depot } from './Advice.jsx'
 import { MyAlerts } from './Alerts.jsx'
 import { promoteur as api } from './api.js'
 import { Check, File, Pin, Plot, Star as StarIcon, StarFilled } from './icons.jsx'
@@ -69,7 +70,7 @@ export function Star({ lang, favoris, f, onFavori }) {
   return <button type="button" className={`icon star${on ? ' on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => onFavori(f)}>{on ? <StarFilled /> : <StarIcon />}</button>
 }
 
-export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris, draft, setDraft, contact, onZone, onLot }) {
+export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris, draft, setDraft, contact, onZone, onLot, gouvernorats }) {
   const s = pt(lang)
   const [ident, setIdent] = useState('')
   const [mine, setMine] = useState([])
@@ -113,7 +114,7 @@ export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris
         </form>
       ) : (
         <>
-          <MyAlerts lang={lang} onLot={onLot} />
+          <MyAlerts lang={lang} onLot={onLot} gouvernorats={gouvernorats} />
           <section className="block">
             <div className="block-head"><h3>{s.mine} <span className="count">{mine.length}</span></h3></div>
             {mine.length === 0 ? <p className="empty">{s.noMine}</p> : (
@@ -125,7 +126,10 @@ export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris
                       <span className="entity-body"><b>{title(d.formulaire, s)}</b><span className="entity-facts"><span className="ok"><Check size={13} />{s.confirmed}</span> · <time dateTime={d.ts}>{when(d.ts, lang)}</time></span></span>
                     </summary>
                     <Formulaire f={d.formulaire} s={s} />
-                    {contact?.url && <a className="link" href={contact.url} target="_blank" rel="noreferrer">{s.howToFile}</a>}
+                    {d.formulaire.lot_id && <details className="howto">
+                      <summary><b>{s.howToFile}</b></summary>
+                      <Depot q={{ lot_id: d.formulaire.lot_id }} lang={lang} />
+                    </details>}
                   </details>
                 </li>
               ))}</ul>

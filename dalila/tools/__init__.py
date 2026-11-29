@@ -9,7 +9,8 @@ from ._ctx import conn, set_connection
 from .lots import alert_criteria, comparer_lots, get_zone, matching_lots, proposer_alerte, search_lots, voisinage, zones_proches
 from .projet import etude_projet, preparer_demande, qualifier_projet
 from .rules import zone_rules, zones_autorisant
-from .services import contact_afi, fiche_service, guide_service
+from .conseil import comparer_regions, recommander_lots
+from .services import contact_afi, demander_conseiller, fiche_service, guide_service
 
 
 def search_sources(query: str) -> dict:
@@ -21,6 +22,7 @@ def search_sources(query: str) -> dict:
 
 
 REGISTRY = {f.__name__: f for f in (search_lots, get_zone, zone_rules, voisinage, guide_service, fiche_service, search_sources, contact_afi,
-                                    qualifier_projet, etude_projet, preparer_demande, zones_autorisant, comparer_lots, proposer_alerte)}
+                                    qualifier_projet, etude_projet, preparer_demande, zones_autorisant, comparer_lots, proposer_alerte,
+                                    recommander_lots, comparer_regions, demander_conseiller)}
 
 __all__ = ["REGISTRY", "set_connection", *REGISTRY]

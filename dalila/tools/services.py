@@ -157,3 +157,12 @@ def contact_afi(besoin: str | None = None, lang: str | None = None) -> dict:
     contact = json.loads(row["valeur"]) if row else {}
     return {"data": {"contact": contact, "contact_configure": bool(contact), "besoin_enregistre": bool(besoin and besoin.strip())},
             "source": "configuration AFI (contact)"}
+
+
+def demander_conseiller(resume, questions=None) -> dict:
+    """The hand-off to an AFI adviser (DALILA.pptx slide 12, « relais humain »): Dalila writes the summary, the visitor reads it,
+    may correct it, adds how to reach them and sends it with their own button. Dalila never sends it herself."""
+    qs = [str(q)[:200] for q in (questions if isinstance(questions, list) else [questions] if questions else [])][:8]
+    return {"data": {"resume": str(resume or "")[:1500], "questions": qs, "envoye": False,
+                     "note": "Brouillon pour le visiteur : il le relit, ajoute ses coordonnées et l'envoie lui-même."},
+            "source": "dalila (résumé de la conversation)"}

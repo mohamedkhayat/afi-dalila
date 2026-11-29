@@ -50,6 +50,17 @@ export const promoteur = {
   supprimerAlerte: (n) => call(`/carte/promoteur/alertes/${n}`, { method: 'DELETE' }),
 }
 
+// « Comment la déposer » (the acquisition fiche of the lot's case) and « vérifier mon dossier » (documents read, never kept)
+const where = ({ zone_id, lot_id }) => new URLSearchParams(Object.entries({ zone_id, lot_id }).filter(([, v]) => v))
+export const depot = (q) => call(`/carte/depot?${where(q)}`)
+export function verifierDossier(q, files) {
+  const fd = new FormData()
+  for (const f of files) fd.append('fichiers', f, f.name)
+  return call(`/carte/dossier/verifier?${where(q)}`, { method: 'POST', body: fd })
+}
+// The call-back to an AFI adviser: sent by the visitor's own button, with consent
+export const demanderRappel = (body) => call('/carte/rappels', json('POST', body))
+
 // No language hint: the engine detects it, so derja dictated under a French interface still gets the derja pass.
 export function stt(blob) {
   const fd = new FormData()
@@ -84,4 +95,6 @@ export const agent = {
   runAnalyses: () => call('/agent-afi/analyses/lancer', { method: 'POST', headers: h() }),
   settings: () => call('/agent-afi/reglages', { headers: h() }),
   saveSettings: (body) => call('/agent-afi/reglages', json('POST', body, h())),
+  rappels: () => call('/agent-afi/rappels', { headers: h() }),
+  rappelTraite: (n) => call(`/agent-afi/rappels/${n}/traite`, { method: 'POST', headers: h() }),
 }

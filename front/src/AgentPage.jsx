@@ -4,10 +4,10 @@ import { ApiError, agent, getToken, setToken } from './api.js'
 import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed } from './agentData.js'
 import {
   Alert, Arrow, Back, Book, Bulb, Chat, Check, Close, Dashboard, Database, File, Globe, Help, History, Link, Pencil, Plot, Refresh, Reject, Search,
-  Sliders, Steps, Users,
+  Phone, Sliders, Steps, Users,
 } from './icons.jsx'
 
-const TAB_ICON = { apercu: Dashboard, guide: Book, journal: History, connaissances: Database, rejetes: Reject, analyses: Users, besoins: Bulb, mal: Help, sources: Link, reglages: Sliders }
+const TAB_ICON = { rappels: Phone, apercu: Dashboard, guide: Book, journal: History, connaissances: Database, rejetes: Reject, analyses: Users, besoins: Bulb, mal: Help, sources: Link, reglages: Sliders }
 const CAP_ICON = { search: Search, file: File, steps: Steps, chat: Chat, plot: Plot, pencil: Pencil, globe: Globe, link: Link }
 const KINDS = [['synonym', 'Synonyme'], ['concept', 'Concept'], ['connaissance', 'Connaissance']]
 const FILTERS = [['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['profil', 'Profil']]
@@ -157,6 +157,7 @@ function Guide({ go }) {
             <li><Steps size={16} />L’ontologie : secteurs, organismes, commodités et services, dans huit langues.</li>
             <li><Link size={16} /><span>Les sources partenaires de l’onglet <button type="button" className="link" onClick={() => go('sources')}>Sources</button>.</span></li>
             <li><Chat size={16} />Les fiches des services de l’AFI : conditions, étapes, pièces, frais.</li>
+            <li><Alert size={16} />Si le modèle ne répond pas, elle répond encore aux recherches de lots en mode simplifié, à partir de la base de l’AFI seule, et le dit.</li>
           </ul>
         </section>
       </div>
@@ -227,7 +228,7 @@ export default function AgentPage() {
 
   // the overview and the counts in the navigation: every list at once, each one allowed to fail on its own
   const loadSummary = useCallback(async () => {
-    const calls = { journal: agent.journal(), candidates: agent.candidates(), needs: agent.needs(), misunderstood: agent.misunderstood(),
+    const calls = { rappels: agent.rappels(), journal: agent.journal(), candidates: agent.candidates(), needs: agent.needs(), misunderstood: agent.misunderstood(),
       knowledge: agent.knowledge(), analyses: agent.analyses({}), sources: agent.sourcesStatus(), settings: agent.settings() }
     const keys = Object.keys(calls)
     const res = await Promise.allSettled(Object.values(calls))
@@ -244,6 +245,7 @@ export default function AgentPage() {
     try {
       if (tab === 'apercu' || tab === 'guide') { const e = await loadSummary(); if (e) throw e; put(true) }
       else if (tab === 'journal') put(await agent.journal())
+      else if (tab === 'rappels') put(await agent.rappels())
       else if (tab === 'rejetes') put(await agent.candidates())
       else if (tab === 'besoins') put(await agent.needs())
       else if (tab === 'mal') put(await agent.misunderstood())
@@ -263,7 +265,7 @@ export default function AgentPage() {
   }
   const go = (k) => { setInfo(''); setTab(k); window.scrollTo?.(0, 0) }
   const run = () => act(agent.runAnalyses, 'Analyse lancée : les résultats apparaissent au fil de l’eau.')
-  const counts = { journal: sum.journal?.length, connaissances: sum.knowledge?.length, rejetes: sum.candidates?.length, analyses: sum.analyses?.length,
+  const counts = { rappels: sum.rappels?.filter((r) => r.statut === 'a_traiter').length, journal: sum.journal?.length, connaissances: sum.knowledge?.length, rejetes: sum.candidates?.length, analyses: sum.analyses?.length,
     besoins: sum.needs?.length, mal: sum.misunderstood?.length, sources: sum.sources?.length }
   const todo = attention(sum).length
 
@@ -354,6 +356,22 @@ export default function AgentPage() {
                 <p className="muted">{data.note} Les droits d’accès restent le jeton de l’agent de l’AFI (variable d’environnement), jamais un réglage modifiable ici.</p>
                 <button className="primary" type="submit">Enregistrer</button>
               </form></>
+          )}
+          {data && tab === 'rappels' && (
+            <><TabHead tab="rappels" />
+              {!data.length ? <EmptyState icon={Phone}>{TAB_INFO.rappels.empty}</EmptyState> : (
+                <ul className="rappels">{data.map((r) => (
+                  <li key={r.n} className={`panel rappel-item ${r.statut}`}>
+                    <div className="rappel-head">
+                      <Status tone={r.statut === 'a_traiter' ? 'warn' : 'ok'}>{r.statut === 'a_traiter' ? 'À rappeler' : 'Traitée'}</Status>
+                      <span className="muted">{quand(r.ts)}</span>
+                      <span className="rappel-contact"><Phone size={15} /><b dir="ltr">{r.contact}</b></span>
+                    </div>
+                    <p className="rappel-resume" dir="auto">{r.resume}</p>
+                    {r.questions.length > 0 && <div className="rappel-q"><b>Questions restées sans réponse</b><ul>{r.questions.map((q) => <li key={q} dir="auto">{q}</li>)}</ul></div>}
+                    {r.statut === 'a_traiter' && <div className="row-actions start"><button type="button" className="primary small" onClick={() => act(() => agent.rappelTraite(r.n), 'Demande marquée comme traitée.')}><Check size={14} />Marquer comme traitée</button></div>}
+                  </li>))}
+                </ul>)}</>
           )}
           {data && tab === 'rejetes' && (
             <><TabHead tab="rejetes" />
