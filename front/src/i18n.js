@@ -25,7 +25,7 @@ const S = {
     prepare: 'Préparer ma demande', prepareMsg: (n, z) => `Préparez ma demande pour le lot ${n} de ${z}`, ofTotal: (a, b) => `${a} disponibles sur ${b}`, lotsTitle: 'Lots',
     commodite: { route: 'Route nationale', otc: 'OTC', port: 'Port', aeroport: 'Aéroport', autoroute: 'Autoroute', gare: 'Gare', gaz: 'Gaz naturel', fibre: 'Fibre optique', assainissement: 'Assainissement' },
     demandeReady: 'Demande préparée', demandeMissing: (n) => (n > 1 ? `${n} informations à compléter` : '1 information à compléter'), demandeComplete: 'Prête à confirmer', demandeOpen: 'Vérifier et confirmer',
-    talkShort: 'Converser', speakShort: 'Lire les réponses',
+    talkShort: 'Converser', speakShort: 'Lire les réponses', calibrate: 'Calibrer la reconnaissance sur ma voix', calibrateShort: 'Ma voix',
     aboutLot: (n) => `Parle-moi du lot ${n}`, aboutZone: (n) => `Parle-moi de la zone ${n}`,
   },
   en: {
@@ -51,7 +51,7 @@ const S = {
     prepare: 'Prepare my request', prepareMsg: (n, z) => `Prepare my request for lot ${n} in ${z}`, ofTotal: (a, b) => `${a} available of ${b}`, lotsTitle: 'Lots',
     commodite: { route: 'National road', otc: 'OTC', port: 'Port', aeroport: 'Airport', autoroute: 'Motorway', gare: 'Railway station', gaz: 'Natural gas', fibre: 'Optical fibre', assainissement: 'Sewerage' },
     demandeReady: 'Request prepared', demandeMissing: (n) => (n > 1 ? `${n} details still needed` : '1 detail still needed'), demandeComplete: 'Ready to confirm', demandeOpen: 'Review and confirm',
-    talkShort: 'Talk', speakShort: 'Read answers',
+    talkShort: 'Talk', speakShort: 'Read answers', calibrate: 'Calibrate recognition to my voice', calibrateShort: 'My voice',
     aboutLot: (n) => `Tell me about lot ${n}`, aboutZone: (n) => `Tell me about zone ${n}`,
   },
   ar: {
@@ -77,7 +77,7 @@ const S = {
     prepare: 'تحضير طلبي', prepareMsg: (n, z) => `حضّر طلبي للقطعة ${n} في ${z}`, ofTotal: (a, b) => `${a} متاحة من ${b}`, lotsTitle: 'القطع',
     commodite: { route: 'طريق وطنية', otc: 'OTC', port: 'ميناء', aeroport: 'مطار', autoroute: 'طريق سيارة', gare: 'محطة قطار', gaz: 'غاز طبيعي', fibre: 'ألياف بصرية', assainissement: 'تطهير' },
     demandeReady: 'تم تحضير الطلب', demandeMissing: (n) => (n > 1 ? `${n} معطيات ناقصة` : 'معطى واحد ناقص'), demandeComplete: 'جاهز للتأكيد', demandeOpen: 'راجع وأكّد',
-    talkShort: 'محادثة', speakShort: 'قراءة الأجوبة',
+    talkShort: 'محادثة', speakShort: 'قراءة الأجوبة', calibrate: 'معايرة التعرف على صوتي', calibrateShort: 'صوتي',
     aboutLot: (n) => `حدثني عن القطعة ${n}`, aboutZone: (n) => `حدثني عن المنطقة ${n}`,
   },
 }

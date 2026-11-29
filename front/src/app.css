@@ -331,3 +331,13 @@ th { background: var(--afi-brand-50); }
   .turn.user { max-width: 90%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+/* voice calibration dialog */
+.calib { max-width: 520px; width: calc(100vw - 32px); }
+.calib .spread { justify-content: space-between; align-items: center; }
+.calib .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.calib .chip { border: 1px solid var(--line, #d8dee6); border-radius: 99px; padding: 4px 12px; background: transparent; cursor: pointer; }
+.calib .chip.on { background: var(--afi-brand, #155a8a); color: #fff; border-color: transparent; }
+.calib-row { border-top: 1px solid var(--line, #e3e8ee); padding: 10px 0; display: grid; gap: 6px; }
+.calib-row p { margin: 0; }
+.calib .small { font-size: 13px; }

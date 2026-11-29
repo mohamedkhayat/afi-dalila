@@ -4,6 +4,7 @@ import { ApiError, ask, rate, removeDocument, stt, tts, uploadDocument } from '.
 import { t } from './i18n.js'
 import { ArrowUp, Check, Close, File, Mic, Pencil, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
 import Answer from './Rich.jsx'
+import VoiceCalibration from './VoiceCalibration.jsx'
 import { getSpeak, giveConsent, hasConsent, micSupported, playWavBase64, setSpeak, startRecording, stopPlayback } from './voice.js'
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -52,6 +53,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
   const [voiceNotice, setVoiceNotice] = useState('')
   const [speak, setSpeakState] = useState(getSpeak())
   const [talk, setTalk] = useState(false)            // continuous voice (story 107): listen again after each answer
+  const [calibrating, setCalibrating] = useState(false)  // the voice calibration dialog
   const [doc, setDoc] = useState(null)               // the visitor's attached document (name only; the text stays on the server)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef(null)
@@ -310,6 +312,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
             <div className="toolbar">
               {mic && <button type="button" className={`mode${talk ? ' on' : ''}`} onClick={toggleTalk} aria-pressed={talk} aria-label={s.talk} title={talk ? s.talkOn : s.talk}><Talk size={16} /><span>{s.talkShort}</span></button>}
               <button type="button" className={`mode${speak ? ' on' : ''}`} onClick={toggleSpeak} aria-pressed={speak} aria-label={s.speak} title={speak ? s.speakOn : s.speakOff}>{speak ? <Speaker size={16} /> : <SpeakerOff size={16} />}<span>{s.speakShort}</span></button>
+              {mic && <button type="button" className="mode" onClick={() => setCalibrating(true)} title={s.calibrate} aria-label={s.calibrate}><Mic size={16} /><span>{s.calibrateShort}</span></button>}
               <span className="grow" />
               <input ref={fileRef} type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" onChange={attach} />
               <button type="button" className="icon" onClick={() => fileRef.current?.click()} disabled={!!busy || uploading} aria-label={s.attach} title={s.attach}><File /></button>
@@ -320,6 +323,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
         )}
       </form>
 
+      {calibrating && <VoiceCalibration lang={lang} onClose={() => setCalibrating(false)} />}
       {consentOpen && (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="consent-t" onClick={(e) => { if (e.target === e.currentTarget) setConsentOpen(false) }}>
           <div className="modal-card">

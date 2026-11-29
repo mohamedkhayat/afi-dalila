@@ -22,6 +22,12 @@ export function uploadDocument(file) {
   fd.append('fichier', file, file.name)
   return call('/carte/chatbot/document', { method: 'POST', body: fd })
 }
+// Voice calibration (one known sentence per language; the service keeps only numbers, per session)
+export const calibration = {
+  status: () => call('/voix/calibrer'),
+  add: (lang, blob) => { const fd = new FormData(); fd.append('audio', blob, 'calibration.webm'); fd.append('lang', lang); return call('/voix/calibrer', { method: 'POST', body: fd, headers: { 'X-Voice-Consent': '1' } }) },
+  reset: () => call('/voix/calibrer', { method: 'DELETE' }),
+}
 export const removeDocument = () => call('/carte/chatbot/document', { method: 'DELETE' })
 export const getZones = () => call('/api/zones')
 export const getZone = (id) => call(`/api/zones/${encodeURIComponent(id)}`)
