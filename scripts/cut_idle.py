@@ -9,16 +9,18 @@ import av
 import numpy as np
 
 
-def frames(path, fps):
-    """The recording resampled to `fps`, as RGB arrays."""
+def frames(path, fps, start=0.0, end=0.0, height=0):
+    """The recording between `start` and `end` seconds (0: to the end), resampled to `fps`, as RGB arrays."""
     src = av.open(path)
     last = None
     for frame in src.decode(src.streams.video[0]):
         t = float(frame.time or 0)
+        if t < start or (end and t > end):
+            continue
         if last is not None and t - last < 0.9 / fps:
             continue
         last = t
-        yield frame.to_ndarray(format="rgb24")
+        yield frame.to_ndarray(format="rgb24")[: height or None]
     src.close()
 
 
@@ -29,10 +31,13 @@ def main() -> None:
     ap.add_argument("--hold", type=float, default=1.2, help="seconds kept after the last change")
     ap.add_argument("--target", type=float, default=0, help="final length in seconds (0: keep the cut length)")
     ap.add_argument("--fps", type=int, default=25)
+    ap.add_argument("--start", type=float, default=0)
+    ap.add_argument("--end", type=float, default=0)
+    ap.add_argument("--height", type=int, default=0, help="keep only the top rows (the recorder pads short pages with grey)")
     a = ap.parse_args()
 
     keep, prev, still = [], None, 0.0  # pass 1: which frames move
-    for img in frames(a.src, a.fps):
+    for img in frames(a.src, a.fps, a.start, a.end, a.height):
         small = img[::8, ::8].astype(np.int16)
         changed = prev is None or np.abs(small - prev).mean() > 0.4
         prev = small
@@ -43,7 +48,7 @@ def main() -> None:
     chosen = {kept[int(j * stride)] for j in range(int(len(kept) / stride))}
 
     out, vs, n = av.open(a.dst, "w"), None, 0  # pass 2: write the chosen frames
-    for i, img in enumerate(frames(a.src, a.fps)):
+    for i, img in enumerate(frames(a.src, a.fps, a.start, a.end, a.height)):
         if i not in chosen:
             continue
         if vs is None:
