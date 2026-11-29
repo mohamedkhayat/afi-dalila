@@ -112,7 +112,10 @@ def main() -> None:
     print("TRAINED", stats.metrics, f"peak {torch.cuda.max_memory_reserved() / 2**30:.1f} GB", flush=True)
     model.save_pretrained(f"{out}/lora")
     tok.save_pretrained(f"{out}/lora")
-    model.save_pretrained_gguf(f"{out}/gguf", tok, quantization_method="q4_k_m")
+    # one single file per quantisation: the LoRA merged into the 12B, converted by llama.cpp, then quantised
+    for q in ("q8_0", "q4_k_m"):
+        model.save_pretrained_gguf(f"{out}/gguf-{q}", tok, quantization_method=q)
+        print("GGUF", q, flush=True)
     print("SAVED", out, flush=True)
 
 
