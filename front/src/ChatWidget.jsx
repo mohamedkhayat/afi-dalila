@@ -70,6 +70,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
     try {
       const d = await getComparison(n.lots)
       setMessages((m) => [...m, { id: mid(), role: 'assistant', text: s.localCompare, card: { type: 'comparaison', ...d } }])
+      onAction?.({ type: 'comparaison', ...d })  // its lots numbered on the map too
     } catch { setVoiceNotice(s.unavailable) }
   }
   function newConversation() {

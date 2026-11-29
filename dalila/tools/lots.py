@@ -138,7 +138,7 @@ def comparer_lots(lot_ids) -> dict:
     return {"data": {"lots": lots, "introuvables": missing,
                      "moins_cher": min(priced, key=lambda x: x["prix_total"])["lot_id"] if priced else None,
                      "plus_grand": max(lots, key=lambda x: x["surface_m2"] or 0)["lot_id"] if lots else None,
-                     "aide_zdr": "aide de l'État au développement régional, si le lot est en ZDR (source: ontologie, incitation aide_zdr)"},
+                     "aide_zdr": "aide de l'État au développement régional, si le lot est en ZDR"},
             "source": "dump: lots, zones, commodites"}
 
 

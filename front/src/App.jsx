@@ -8,6 +8,7 @@ import PromoteurPanel, { pt } from './PromoteurPanel.jsx'
 import ZonePanel from './ZonePanel.jsx'
 import { getContact, getLangs, getLot, getZone, getZones, promoteur } from './api.js'
 import { LANGS, RTL, questionFromHash, t } from './i18n.js'
+import { marksFor } from './mapmarks.js'
 import { Chat, Pin, User } from './icons.jsx'
 
 const useHash = () => {
@@ -94,12 +95,15 @@ function MapPage({ lang, setLang }) {
   const lotFromChat = (id) => { sheetTo('peek'); return openLot(id).then(() => mark('zone')) }
 
   // the action the service returns with an answer, whatever its exact shape: a zone or lot to show, or a demande to confirm
+  const [marks, setMarks] = useState(null)        // the lots of Dalila's last recommendation or comparison, numbered on the map
   const onAction = useCallback((a) => {
     if (a.type === 'demande') { setDraft(a); mark('space'); return }
+    const list = marksFor(a, zones)
+    if (list) { setMarks(list.length ? { list, key: Date.now() } : null); return }
     const lot = a.lot_id || (a.type === 'lot' && a.id)
     const z = a.zone_id || (a.type === 'zone' && a.id)
     if (lot) lotFromChat(lot); else if (z) zoneFromChat(z)
-  }, [openLot, openZone])
+  }, [openLot, openZone, zones])
 
   const ask = (text, extra) => { show('dalila', 'half'); setOutbox({ text, contexte: extra, key: Date.now() }) }
   // a question carried by the address (« essayer sur la carte » in the agent de l'AFI's guide) is asked once, then dropped from the address
@@ -168,7 +172,7 @@ function MapPage({ lang, setLang }) {
             </section>
           )}
         </aside>
-        <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={zoneFromMap} onLot={lotFromMap} coverBottom={cover} />
+        <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={zoneFromMap} onLot={lotFromMap} coverBottom={cover} marks={marks} />
         {loadError && <p className="softcard floating" role="alert">{s.network}</p>}
       </main>
     </div>

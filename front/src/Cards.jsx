@@ -4,13 +4,13 @@ import { Arrow, MapIcon, Phone, Steps } from './icons.jsx'
 const T = {
   fr: { compare: 'Comparaison des lots', lot: 'Lot', zone: 'Zone', surface: 'Surface', price: 'Prix / m²', total: 'Prix total', zdr: 'ZDR',
     port: 'Port', autoroute: 'Autoroute', aeroport: 'Aéroport', gare: 'Gare', open: 'Ouvrir sur la carte', cheapest: 'le moins cher',
-    biggest: 'le plus grand', yes: 'oui', no: 'non', why: 'Pourquoi ce conseil', share: 'Emporter sur mon téléphone', onto: 'Source : l\'ontologie des secteurs de Dalila' },
+    biggest: 'le plus grand', yes: 'oui', no: 'non', why: 'Pourquoi ce conseil', share: 'Emporter sur mon téléphone', onto: 'Source : l\'ontologie des secteurs de Dalila', zdrAid: 'ZDR : l’aide de l’État au développement régional réduit le prix du terrain ; son montant se confirme auprès de l’APII.' },
   en: { compare: 'Lot comparison', lot: 'Lot', zone: 'Zone', surface: 'Area', price: 'Price / m²', total: 'Total price', zdr: 'ZDR',
     port: 'Port', autoroute: 'Highway', aeroport: 'Airport', gare: 'Station', open: 'Open on the map', cheapest: 'cheapest',
-    biggest: 'largest', yes: 'yes', no: 'no', why: 'Why this advice', share: 'Take it on my phone', onto: 'Source: Dalila\'s ontology of sectors' },
+    biggest: 'largest', yes: 'yes', no: 'no', why: 'Why this advice', share: 'Take it on my phone', onto: 'Source: Dalila\'s ontology of sectors', zdrAid: 'ZDR: the State’s regional development aid lowers the land price; the amount is confirmed by the APII.' },
   ar: { compare: 'مقارنة القطع', lot: 'قطعة', zone: 'منطقة', surface: 'المساحة', price: 'السعر / م²', total: 'السعر الجملي', zdr: 'منطقة تنمية جهوية',
     port: 'ميناء', autoroute: 'طريق سيارة', aeroport: 'مطار', gare: 'محطة', open: 'فتح على الخريطة', cheapest: 'الأرخص',
-    biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي', onto: 'المصدر: أنطولوجيا القطاعات لدى دليلة' },
+    biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي', onto: 'المصدر: أنطولوجيا القطاعات لدى دليلة', zdrAid: 'منطقة تنمية جهوية: منحة الدولة تخفّض سعر الأرض؛ ويُؤكَّد مبلغها لدى وكالة النهوض بالصناعة والتجديد.' },
 }
 const colon = (lang) => (lang === 'fr' || !T[lang] ? ' : ' : ': ')
 // The tool's source id (« ontologie:dalila ») is for the log, never shown: the visitor reads where the path comes from, or nothing.
@@ -62,7 +62,7 @@ export function ComparisonCard({ card, lang, onLot, qr = true }) {
           </tbody>
         </table>
       </div>
-      {lots.some((l) => l.zdr) && card.aide_zdr && <p className="muted small">{s.zdr}{colon(lang)}<bdi>{card.aide_zdr}</bdi></p>}
+      {lots.some((l) => l.zdr) && <p className="muted small">{s.zdrAid}</p>}
       {qr && (
         <details className="share">
           <summary><Phone size={15} />{s.share}</summary>

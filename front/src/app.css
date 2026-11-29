@@ -660,3 +660,6 @@ a.ghost { color: var(--text); text-decoration: none; }
 .next-steps .ghost.small { min-height: 36px; border-radius: 999px; padding: 4px 12px; }
 .next-steps .go-next { transform: rotate(45deg); color: var(--afi-brand); }
 [dir=rtl] .next-steps .go-next { transform: rotate(-45deg); }
+/* the lots Dalila proposes, numbered as in her card */
+.rank-pin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--afi-accent); color: #fff; font-weight: 700; font-size: 14px;
+  border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); animation: rise .3s cubic-bezier(.2, .8, .2, 1); cursor: pointer; }
