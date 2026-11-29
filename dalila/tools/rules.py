@@ -38,20 +38,26 @@ def zone_rules(zone_id, activite, sous_zone=None) -> dict:
 
 def zones_autorisant(activite, gouvernorat=None) -> dict:
     """Zones whose cahier allows the activité (autorisée or sous_conditions) and nowhere forbids it (story 24), with their free lots.
-    A zone whose cahier says nothing is not listed and not « interdite » either: the AFI contact comes with the answer."""
-    from dalila.ontology.zone_rules import lookup, zones_allowing
+    `sans_mention`: zones whose cahier neither allows nor forbids it (« inconnu »), a way forward to confirm with the AFI, never a yes."""
+    from dalila.ontology.zone_rules import lookup, matches, zones_allowing
 
     rows = [dict(r) for r in conn().execute(
         "SELECT zone_id, pdf, page, page_imprimee, sous_zone, article, statut, texte, verifie FROM zone_rules")]
-    zones = []
-    for zid in zones_allowing(str(activite), rows):
+
+    def zone(zid):
         z = conn().execute("SELECT zone_id, nom, gouvernorat, zdr, (SELECT COUNT(*) FROM lots l WHERE l.zone_id = z.zone_id AND l.statut = 'disponible')"
                            " AS lots_disponibles FROM zones z WHERE zone_id = ?", (zid,)).fetchone()
-        if z is None or (gouvernorat and norm(z["gouvernorat"]) != norm(gouvernorat)):
-            continue
-        statut = lookup(zid, str(activite), [r for r in rows if str(r["zone_id"]) == zid])["data"]["statut"]
-        zones.append({**dict(z), "zdr": bool(z["zdr"]), "statut": statut})
+        return None if z is None or (gouvernorat and norm(z["gouvernorat"]) != norm(gouvernorat)) else {**dict(z), "zdr": bool(z["zdr"])}
+
+    zones, silent = [], []
+    for zid in zones_allowing(str(activite), rows):
+        if z := zone(zid):
+            zones.append({**z, "statut": lookup(zid, str(activite), [r for r in rows if str(r["zone_id"]) == zid])["data"]["statut"]})
+    for zid in dict.fromkeys(str(r["zone_id"]) for r in rows):
+        if not matches(zid, str(activite), rows) and (z := zone(zid)):
+            silent.append({**z, "statut": "inconnu"})
     zones.sort(key=lambda z: (z["statut"] != "autorisée", -z["lots_disponibles"]))
+    silent.sort(key=lambda z: -z["lots_disponibles"])
     # never the model's own activite in the result: the guards trust tool results
-    return {"data": {"zones": zones, "contact": contact_afi()["data"]["contact"]},
+    return {"data": {"zones": zones, "sans_mention": silent[:8], "contact": contact_afi()["data"]["contact"]},
             "source": "cahiers des charges (règles de zone); dump: zones, lots"}

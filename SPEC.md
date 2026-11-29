@@ -254,7 +254,7 @@ Every tool returns `{data, source}`. `source` is a dump table, a cahier des char
 |---|---|---|
 | `search_lots(gouvernorat?, zone?, surface_min?, surface_max?, secteur?, near?, prix_max_m2?, sort)` | available lots: surface, price per m² and total, sous-zone, ZDR flag. Never the holder. | Product |
 | `get_zone(zone_id)` | gouvernorat, coordinates, commodités with distances, services, ZDR, cahier des charges link | Product |
-| `zones_autorisant(activite, gouvernorat?)` | the zones whose cahier allows the activité (`autorisée` or `sous_conditions`) and nowhere forbids it, with free lots and ZDR flag, plus the AFI contact: a zone not listed is not « interdite ». Story 24. Added 29/11 (user's decision). | Brain (data, `zones_allowing`), Product (function) |
+| `zones_autorisant(activite, gouvernorat?)` | the zones whose cahier allows the activité (`autorisée` or `sous_conditions`) and nowhere forbids it, with free lots and ZDR flag, plus `sans_mention` (zones whose cahier neither allows nor forbids it: to confirm with the AFI, never a yes) and the AFI contact. Story 24. Added 29/11 (user's decision). | Brain (data, `zones_allowing`), Product (function) |
 | `zone_rules(zone_id, activite)` | `autorisée` \| `sous_conditions` \| `interdite` \| `inconnu`, with sous-zone, article, page and verbatim text. `inconnu` leads to the AFI contact, never a guess. | Brain (data), Product (function) |
 | `voisinage(lot_id)` | the secteurs of the neighbouring lots, secteur only | Product |
 | `pourquoi(secteur, zone_id?)` | the SPARQL path secteur → organisme and useful commodités (BF20) | Brain |
