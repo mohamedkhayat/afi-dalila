@@ -34,6 +34,7 @@ ensuite ont été remesurées seules (`runs/r3.md`). Les 24 lignes des flux v2 (
 | Allemand et anglais répondus dans une autre langue | de 46/53, en 45/53 | le modèle répond en anglais ou en français à une question courte | règle de langue placée en fin de prompt; pas encore d'effet net |
 | Latence | une question à la fois (29/11, 31B): 30 questions p95 18,7 s; 24 lignes de flux p95 25,4 s (budget 35 s). Avec 6 à la fois: p95 73 s | la file d'attente du GPU partagé gonfle la latence quand plusieurs visiteurs parlent en même temps | budget tenu pour un visiteur; 6 à la fois à remesurer |
 | Demande d'acquisition | 1/8 puis 8/8 (29/11, 31B) | le modèle demandait les faits au lieu d'appeler `preparer_demande`, et la garde retirait le numéro du lot | prompt et outil corrigés (numéro du lot accepté) |
+| Modèle 12B distillé (ADR 0002) | outil attendu 60/458 sans réflexion, 29/153 avec (31B : 399/448) ; chiffres et balises 100 % | trop peu de traces d'outils (234) face aux questions-réponses, traces sans raisonnement | échec de la porte : la démo garde le 31B ; 2e entraînement à prévoir (`docs/handoff-brain-to-product-v4.md` §6) |
 | Reconnaissance vocale | voir `docs/evaluations/stt.md` | le standard arabe partait vers le modèle tunisien | routé par la confiance de chaque moteur (standard 0/20 → 20/20); temps CPU au-dessus de 4 s, en cours |
 
 ## Limites de fond

@@ -61,4 +61,14 @@ Calibration par voix : le visiteur lit une phrase par langue (« Ma voix »), le
 
 Gemma 4 12B affiné en QLoRA sur 6 963 exemples (questions-réponses filtrées par le 31B en tunisien, arabe standard, marocain, français,
 anglais, allemand, turc, et 234 traces réelles de l'agent). Porte : au moins 90 % du 31B sur les lignes vérifiées, chiffres et balises à
-100 %. Résultat : voir `runs/gate_*.decision.txt` après le passage de la porte.
+100 %. Résultat (29/11) : **échec, la démo garde le 31B.**
+
+| Modèle | Lignes | Chiffres | Balises | Outil attendu | Langue | ≤ 35 s | Qualité (porte) |
+|---|---|---|---|---|---|---|---|
+| 31B (référence, réflexion) | 448 | 448/448 | 448/448 | 399/448 | 426/448 | 227/448 (p95 73 s, 6 à la fois) | 0,86 |
+| 12B affiné, sans réflexion | 458 | 458/458 | 458/458 | 60/458 | 440/458 | 440/458 (p95 8,7 s) | 0,13 |
+| 12B affiné, sans réflexion (153 lignes échantillon) | 153 | 153/153 | 153/153 | 20/153 | 147/153 | 146/153 | |
+| 12B affiné, réflexion ≤ 2 048 jetons (mêmes 153 lignes) | 153 | 153/153 | 153/153 | 29/153 | 146/153 | 51/153 (p95 131 s) | 0,18 |
+
+Le 12B ne s'invente rien (chiffres et balises à 100 %) mais n'appelle presque jamais d'outil : il répond de mémoire au lieu des données
+de l'AFI. Cause : 234 traces d'outils contre 6 729 questions-réponses sans outil, et des traces sans le raisonnement du 31B.
