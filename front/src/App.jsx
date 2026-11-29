@@ -7,7 +7,7 @@ import MapView from './MapView.jsx'
 import PromoteurPanel, { pt } from './PromoteurPanel.jsx'
 import ZonePanel from './ZonePanel.jsx'
 import { getContact, getLangs, getLot, getZone, getZones, promoteur } from './api.js'
-import { LANGS, RTL, t } from './i18n.js'
+import { LANGS, RTL, questionFromHash, t } from './i18n.js'
 import { Chat, Pin, User } from './icons.jsx'
 
 const useHash = () => {
@@ -102,6 +102,11 @@ function MapPage({ lang, setLang }) {
   }, [openLot, openZone])
 
   const ask = (text, extra) => { show('dalila', 'half'); setOutbox({ text, contexte: extra, key: Date.now() }) }
+  // a question carried by the address (« essayer sur la carte » in the agent de l'AFI's guide) is asked once, then dropped from the address
+  useEffect(() => {
+    const q = questionFromHash(window.location.hash)
+    if (q) { history.replaceState(null, '', '#/'); ask(q) }
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const lot = zone?.lots.find((l) => l.lot_id === lotId)
   const contexte = { zone_id: about ? zone?.zone_id ?? null : null, lot_id: about ? lotId : null, ui_lang: lang }
   const contextLabel = about && zone ? (lot ? `${s.lot} ${lot.numero} · ${zone.nom}` : zone.nom) : null

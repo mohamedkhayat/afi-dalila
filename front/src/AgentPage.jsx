@@ -1,32 +1,221 @@
 import { useCallback, useEffect, useState } from 'react'
 import AfiImg from './AfiImg.jsx'
 import { ApiError, agent, getToken, setToken } from './api.js'
+import { CAPABILITIES, GROUPS, LANG_NAMES, LEARNING_STEPS, NEVER, SCRIPT_NAMES, TAB_INFO, attention, isUnanalysed } from './agentData.js'
+import {
+  Alert, Arrow, Back, Book, Bulb, Chat, Check, Close, Dashboard, Database, File, Globe, Help, History, Link, Pencil, Plot, Refresh, Reject, Search,
+  Sliders, Steps, Users,
+} from './icons.jsx'
 
-const TABS = [['journal', 'Journal'], ['connaissances', 'Connaissances'], ['analyses', 'Conversations analysées'], ['rejetes', 'Candidats rejetés'],
-  ['besoins', 'Besoins'], ['mal', 'Mal compris'], ['sources', 'Sources'], ['reglages', 'Réglages']]
-const LANG_NAMES = { fr: 'Français', en: 'English', ar: 'العربية', tn: 'Tunisien', dz: 'Algérien', ly: 'Libyen', de: 'Deutsch', tr: 'Türkçe' }
+const TAB_ICON = { apercu: Dashboard, guide: Book, journal: History, connaissances: Database, rejetes: Reject, analyses: Users, besoins: Bulb, mal: Help, sources: Link, reglages: Sliders }
+const CAP_ICON = { search: Search, file: File, steps: Steps, chat: Chat, plot: Plot, pencil: Pencil, globe: Globe, link: Link }
 const KINDS = [['synonym', 'Synonyme'], ['concept', 'Concept'], ['connaissance', 'Connaissance']]
 const FILTERS = [['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['profil', 'Profil']]
-const Empty = () => <p className="empty">Rien à signaler.</p>
 
-function Table({ rows, cols, action }) {
-  if (!rows?.length) return <Empty />
+// the service writes UTC, as ISO or « 2026-11-29 00:09:06 »; the agent de l'AFI reads local time
+export function quand(v) {
+  if (!v) return '—'
+  const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${String(v).replace(' ', 'T')}Z`
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+}
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
+const tryHref = (q) => `#/?q=${encodeURIComponent(q)}`
+
+function accessError(e) {
+  // two different 401s: the service has no token at all (closed, typing one cannot help) or the token is missing/wrong
+  const closed = /aucun jeton/.test(String(e?.body?.detail || ''))
+  if (!(e instanceof ApiError && e.status === 401)) return 'Impossible de charger cette liste pour le moment.'
+  if (closed) return 'Accès fermé : le service a été démarré sans AFI_AGENT_TOKEN. Redémarrez-le avec AFI_AGENT_TOKEN=… puis saisissez ce jeton en haut à droite.'
+  return getToken() ? 'Jeton refusé : vérifiez le jeton saisi en haut à droite.' : 'Jeton requis : saisissez le jeton de l’agent de l’AFI en haut à droite.'
+}
+
+const Status = ({ tone, children }) => <span className={`pill ${tone || ''}`}>{children}</span>
+const EmptyState = ({ icon: Icon = Check, children }) => <div className="empty-state"><Icon size={20} /><p>{children}</p></div>
+
+function Table({ rows, cols, action, empty }) {
+  if (!rows?.length) return <EmptyState>{empty}</EmptyState>
   return (
-    <div className="tablewrap"><table>
-      <thead><tr>{cols.map(([k, label]) => <th key={k}>{label}</th>)}{action && <th />}</tr></thead>
+    <div className="tablewrap"><table className="data">
+      <thead><tr>{cols.map(([k, label]) => <th key={k} scope="col">{label}</th>)}{action && <th><span className="sr-only">Actions</span></th>}</tr></thead>
       <tbody>{rows.map((r, i) => (
-        <tr key={i}>
-          {cols.map(([k]) => <td key={k}>{Array.isArray(r[k]) ? r[k].join(', ') : String(r[k] ?? '—')}</td>)}
-          {action && <td>{action(r)}</td>}
+        <tr key={r.id ?? r.version ?? r.url ?? i}>
+          {cols.map(([k, , render]) => <td key={k}>{render ? render(r) : Array.isArray(r[k]) ? r[k].join(', ') || '—' : String(r[k] ?? '—')}</td>)}
+          {action && <td className="actions-cell">{action(r)}</td>}
         </tr>))}
       </tbody>
     </table></div>
   )
 }
 
+function TabHead({ tab, children }) {
+  const info = TAB_INFO[tab]
+  const Icon = TAB_ICON[tab]
+  return (
+    <header className="tab-head">
+      <h2><Icon size={20} />{info.title}</h2>
+      <p>{info.lede}</p>
+      {children}
+    </header>
+  )
+}
+
+function Overview({ sum, go, run }) {
+  const items = attention(sum)
+  const analysed = (sum.analyses || []).filter((a) => !isUnanalysed(a)).length
+  const active = (sum.knowledge || []).filter((k) => k.active)
+  const version = Math.max(0, ...(sum.knowledge || []).map((k) => k.version || 0), ...(sum.journal || []).map((j) => j.version || 0))
+  const sourcesOk = (sum.sources || []).filter((s) => s.etat === 'ok')
+  const lastRead = sourcesOk.map((s) => s.derniere_lecture).filter(Boolean).sort().pop()
+  const st = sum.settings?.valeurs
+  return (
+    <div className="overview">
+      <section className="panel attention" aria-labelledby="ov-todo">
+        <h2 id="ov-todo">À traiter</h2>
+        {items.length ? (
+          <ul className="todo">{items.map((i) => (
+            <li key={i.key} className={i.level || ''}>
+              {i.level === 'alerte' ? <Alert size={18} /> : i.level === 'info' ? <Reject size={18} /> : <Help size={18} />}
+              <span className="todo-text">{i.text(i.count)}</span>
+              <span className="todo-actions">
+                {i.run && <button type="button" className="primary small" onClick={run}><Refresh size={14} />Analyser</button>}
+                <button type="button" className="ghost small" onClick={() => go(i.tab)}>Voir<Arrow size={14} className="flip" /></button>
+              </span>
+            </li>))}
+          </ul>
+        ) : <EmptyState>Rien ne vous attend : aucune source en échec, aucune question mal comprise, toutes les conversations sont analysées.</EmptyState>}
+      </section>
+
+      <section className="panel" aria-labelledby="ov-now">
+        <h2 id="ov-now">Dalila en ce moment</h2>
+        <dl className="ap-facts">
+          <div><dt>Conversations</dt><dd>{sum.analyses ? `${plural(sum.analyses.length, 'conversation', 'conversations')} · ${analysed} analysée${analysed > 1 ? 's' : ''}` : '—'}</dd></div>
+          <div><dt>Connaissances apprises</dt><dd>{sum.knowledge ? (active.length ? `${plural(active.length, 'active', 'actives')} · version ${version}` : 'Aucune pour le moment') : '—'}</dd></div>
+          <div><dt>Sources partenaires</dt><dd>{sum.sources ? `${sourcesOk.length} lues sur ${sum.sources.length}${lastRead ? ` · dernière lecture ${quand(lastRead)}` : ''}` : '—'}</dd></div>
+          <div><dt>Modèle</dt><dd>{st ? <><code>{st.llm_main}</code> · juge <code>{st.llm_judge}</code></> : '—'}</dd></div>
+          <div><dt>Voix</dt><dd>{st ? `reconnaissance ${st.stt} · lecture ${st.tts}` : '—'}</dd></div>
+          <div><dt>Langues proposées</dt><dd>{st ? st.langs_active.map((l) => LANG_NAMES[l] || l).join(', ') : '—'}</dd></div>
+        </dl>
+      </section>
+
+      <section className="panel" aria-labelledby="ov-pub">
+        <div className="panel-head"><h2 id="ov-pub">Dernières publications</h2>
+          <button type="button" className="link" onClick={() => go('journal')}>Tout le journal</button></div>
+        {sum.journal?.length ? (
+          <ul className="pubs">{sum.journal.slice(0, 4).map((j, i) => (
+            <li key={j.version ?? i}><b>{j.what}</b><span className="muted">version {j.version} · {quand(j.date)}</span>
+              <Status tone={j.status === 'publiée' ? 'ok' : 'off'}>{j.status}</Status></li>))}
+          </ul>
+        ) : <EmptyState icon={History}>{TAB_INFO.journal.empty}</EmptyState>}
+      </section>
+
+      <aside className="panel guide-cta">
+        <Book size={22} />
+        <div><h2>Nouveau sur cette page ?</h2><p>Ce que Dalila sait faire pour un investisseur, ce qu’elle ne fait jamais, et comment elle apprend sous votre contrôle.</p></div>
+        <button type="button" className="primary" onClick={() => go('guide')}>Lire le guide</button>
+      </aside>
+    </div>
+  )
+}
+
+function Guide({ go }) {
+  return (
+    <div className="guide">
+      <header className="tab-head">
+        <h2><Book size={20} />Guide de Dalila</h2>
+        <p>Dalila est l’agente conversationnelle de l’AFI, à côté de la carte des zones industrielles. Elle répond aux investisseurs avec les
+          données de l’AFI, les cahiers des charges et les sources partenaires, et les mène jusqu’au bon service. Voici ce qu’elle fait, ce
+          qu’elle ne fait jamais, et votre rôle.</p>
+      </header>
+
+      <section aria-labelledby="g-can">
+        <h3 id="g-can">Ce qu’elle fait pour un investisseur</h3>
+        <ul className="caps">{CAPABILITIES.map((c) => {
+          const Icon = CAP_ICON[c.icon]
+          return (
+            <li key={c.title}>
+              <span className="cap-icon"><Icon size={20} /></span>
+              <div>
+                <h4>{c.title}</h4>
+                <p>{c.text}</p>
+                <a className="try" href={tryHref(c.try)}><bdi>« {c.try} »</bdi><span>Essayer sur la carte<Arrow size={14} className="flip" /></span></a>
+              </div>
+            </li>)
+        })}</ul>
+      </section>
+
+      <div className="guide-cols">
+        <section aria-labelledby="g-never" className="panel">
+          <h3 id="g-never">Ce qu’elle ne fait jamais</h3>
+          <ul className="never">{NEVER.map((n) => <li key={n}><Close size={16} />{n}</li>)}</ul>
+        </section>
+        <section aria-labelledby="g-data" className="panel">
+          <h3 id="g-data">Ce qu’elle consulte</h3>
+          <ul className="never sourcesof">
+            <li><Database size={16} />La base de l’AFI : zones, lots, surfaces, prix, commodités et distances.</li>
+            <li><File size={16} />Les cahiers des charges des zones : règles par sous-zone, article et page.</li>
+            <li><Steps size={16} />L’ontologie : secteurs, organismes, commodités et services, dans huit langues.</li>
+            <li><Link size={16} /><span>Les sources partenaires de l’onglet <button type="button" className="link" onClick={() => go('sources')}>Sources</button>.</span></li>
+            <li><Chat size={16} />Les fiches des services de l’AFI : conditions, étapes, pièces, frais.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section aria-labelledby="g-learn">
+        <h3 id="g-learn">Comment elle apprend, sous votre contrôle</h3>
+        <ol className="learn">{LEARNING_STEPS.map(([t, d]) => <li key={t}><b>{t}</b><p>{d}</p></li>)}</ol>
+        <p className="muted">À surveiller : <button type="button" className="link" onClick={() => go('journal')}>Journal</button> (ce qui a été publié),{' '}
+          <button type="button" className="link" onClick={() => go('mal')}>Mal compris</button> et{' '}
+          <button type="button" className="link" onClick={() => go('besoins')}>Besoins</button> (ce qui manque).</p>
+      </section>
+    </div>
+  )
+}
+
+function Analyses({ data, all, filters, setFilters, run }) {
+  const waiting = all.filter(isUnanalysed).length
+  const hasValues = all.some((a) => !isUnanalysed(a))
+  return (
+    <>
+      <div className="ap-toolbar">
+        <p className="count-line"><b>{plural(all.length, 'conversation', 'conversations')}</b> · {all.length - waiting} analysée{all.length - waiting > 1 ? 's' : ''}
+          {waiting > 0 && <> · <span className="accent-text">{waiting} en attente</span></>}</p>
+        <button type="button" className={waiting ? 'primary' : 'ghost'} onClick={run}><Refresh size={16} />Analyser les nouvelles conversations</button>
+      </div>
+      {waiting > 0 && <p className="hint-line">L’analyse passe chaque conversation au modèle juge ; les résultats apparaissent au fil de l’eau.</p>}
+      {hasValues && (
+        <div className="filters">{FILTERS.map(([k, l]) => (
+          <label key={k}><span>{l}</span>
+            <select value={filters[k] || ''} onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}>
+              <option value="">Tous</option>
+              {[...new Set(all.map((a) => a[k]).filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
+            </select></label>))}
+        </div>
+      )}
+      {!data.length ? <EmptyState icon={Users}>{all.length ? 'Aucune conversation ne correspond à ces filtres.' : TAB_INFO.analyses.empty}</EmptyState> : (
+        <div className="tablewrap"><table className="data">
+          <thead><tr><th scope="col">Conversation</th><th scope="col">Profil</th><th scope="col">Intention</th><th scope="col">Stade</th><th scope="col">Sentiment</th><th scope="col">Besoin</th><th scope="col">Questions sans réponse</th></tr></thead>
+          <tbody>{data.map((a) => (
+            <tr key={a.session}>
+              <td><code title={a.session}>{a.session.slice(0, 8)}</code></td>
+              {isUnanalysed(a) ? <td colSpan={6}><Status tone="off">Pas encore analysée</Status></td> : (
+                <>
+                  <td>{a.profil || '—'}</td><td>{a.intention || '—'}</td><td>{a.stade || '—'}</td><td>{a.sentiment || '—'}</td>
+                  <td dir="auto">{a.besoin || '—'}</td><td dir="auto">{(a.questions_sans_reponse || []).join(' · ') || '—'}</td>
+                </>)}
+            </tr>))}
+          </tbody>
+        </table></div>
+      )}
+    </>
+  )
+}
+
 export default function AgentPage() {
-  const [tab, setTab] = useState('journal')
-  const [data, setData] = useState(null)
+  const [tab, setTab] = useState('apercu')
+  const [loaded, setLoaded] = useState({ tab: null, v: null })  // each list remembers the tab it was loaded for (fast switches, late answers)
+  const data = loaded.tab === tab ? loaded.v : null
+  const [sum, setSum] = useState({})
   const [err, setErr] = useState('')
   const [token, setTok] = useState(getToken())
   const [url, setUrl] = useState('')
@@ -36,119 +225,178 @@ export default function AgentPage() {
   const [filters, setFilters] = useState({})
   const [allAnalyses, setAllAnalyses] = useState([])
 
-  const load = useCallback(async () => {
-    setErr(''); setData(null)
-    try {
-      if (tab === 'journal') setData(await agent.journal())
-      else if (tab === 'rejetes') setData(await agent.candidates())
-      else if (tab === 'besoins') setData(await agent.needs())
-      else if (tab === 'mal') setData(await agent.misunderstood())
-      else if (tab === 'connaissances') setData(await agent.knowledge())
-      else if (tab === 'reglages') setData(await agent.settings())
-      else if (tab === 'analyses') { const all = await agent.analyses({}); setAllAnalyses(all); setData(await agent.analyses(filters)) }
-      else setData({ sources: await agent.sources(), status: await agent.sourcesStatus(), journal: await agent.sourcesJournal() })
-    } catch (e) {
-      // two different 401s: the service has no token at all (closed, typing one cannot help) or the token is missing/wrong
-      const closed = /aucun jeton/.test(String(e?.body?.detail || ''))
-      setErr(!(e instanceof ApiError && e.status === 401) ? 'Impossible de charger cette liste pour le moment.'
-        : closed ? 'Accès fermé : le service a été démarré sans AFI_AGENT_TOKEN. Redémarrez-le avec AFI_AGENT_TOKEN=… puis saisissez ce jeton en haut à droite.'
-          : getToken() ? 'Jeton refusé : vérifiez le jeton saisi en haut à droite.' : 'Jeton requis : saisissez le jeton de l’agent de l’AFI en haut à droite.')
-    }
-  }, [tab, filters])
-  useEffect(() => { load() }, [load])
+  // the overview and the counts in the navigation: every list at once, each one allowed to fail on its own
+  const loadSummary = useCallback(async () => {
+    const calls = { journal: agent.journal(), candidates: agent.candidates(), needs: agent.needs(), misunderstood: agent.misunderstood(),
+      knowledge: agent.knowledge(), analyses: agent.analyses({}), sources: agent.sourcesStatus(), settings: agent.settings() }
+    const keys = Object.keys(calls)
+    const res = await Promise.allSettled(Object.values(calls))
+    const next = {}
+    res.forEach((r, i) => { if (r.status === 'fulfilled') next[keys[i]] = r.value })
+    setSum(next)
+    const denied = res.find((r) => r.status === 'rejected')
+    return Object.keys(next).length ? null : denied?.reason
+  }, [])
 
-  const act = async (fn, ok) => { try { await fn(); setInfo(ok); await load() } catch (e) { setInfo(e.status === 422 ? 'Adresse refusée (http ou https attendu).' : 'Action impossible pour le moment.') } }
+  const load = useCallback(async () => {
+    setErr('')
+    const put = (v) => setLoaded({ tab, v })
+    try {
+      if (tab === 'apercu' || tab === 'guide') { const e = await loadSummary(); if (e) throw e; put(true) }
+      else if (tab === 'journal') put(await agent.journal())
+      else if (tab === 'rejetes') put(await agent.candidates())
+      else if (tab === 'besoins') put(await agent.needs())
+      else if (tab === 'mal') put(await agent.misunderstood())
+      else if (tab === 'connaissances') put(await agent.knowledge())
+      else if (tab === 'reglages') put(await agent.settings())
+      else if (tab === 'analyses') { const all = await agent.analyses({}); setAllAnalyses(all); put(await agent.analyses(filters)) }
+      else put({ sources: await agent.sources(), status: await agent.sourcesStatus(), journal: await agent.sourcesJournal() })
+    } catch (e) {
+      setErr(accessError(e))
+    }
+  }, [tab, filters, loadSummary])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { if (tab !== 'apercu' && tab !== 'guide') loadSummary() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const act = async (fn, ok) => {
+    try { await fn(); setInfo(ok); await load(); loadSummary() } catch (e) { setInfo(e.status === 422 ? 'Adresse refusée (http ou https attendu).' : 'Action impossible pour le moment.') }
+  }
+  const go = (k) => { setInfo(''); setTab(k); window.scrollTo?.(0, 0) }
+  const run = () => act(agent.runAnalyses, 'Analyse lancée : les résultats apparaissent au fil de l’eau.')
+  const counts = { journal: sum.journal?.length, connaissances: sum.knowledge?.length, rejetes: sum.candidates?.length, analyses: sum.analyses?.length,
+    besoins: sum.needs?.length, mal: sum.misunderstood?.length, sources: sum.sources?.length }
+  const todo = attention(sum).length
 
   return (
     <main className="agentpage">
       <header className="banner">
         <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
         <h1>Agent de l’AFI</h1>
-        <a className="link" href="#/">← Carte</a>
-        <label className="token"><span>Jeton</span><input type="password" value={token} onChange={(e) => { setTok(e.target.value); setToken(e.target.value) }} onBlur={load} autoComplete="off" /></label>
+        <a className="link" href="#/"><Back size={14} />Carte</a>
+        <label className="token"><span>Jeton</span><input type="password" value={token} onChange={(e) => { setTok(e.target.value); setToken(e.target.value) }} onBlur={() => { load(); loadSummary() }} autoComplete="off" /></label>
       </header>
-      <nav className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setInfo(''); setTab(k) }}>{l}</button>)}</nav>
-      <section className="agent-body" aria-live="polite">
-        {err && <p className="softcard" role="alert">{err}</p>}
-        {info && <p className="notice" role="status">{info}</p>}
-        {!data && !err && <p className="muted">Chargement…</p>}
-        {data && tab === 'journal' && (
-          <Table rows={data} cols={[['version', 'Version'], ['what', 'Ajout'], ['kind', 'Type'], ['why', 'Pourquoi'], ['support', 'Sessions'], ['source', 'Source'], ['date', 'Date'], ['checks', 'Contrôles réussis'], ['status', 'Statut']]}
-            action={(r) => r.status === 'publiée' && r.version != null ? <button className="ghost" onClick={() => act(() => agent.undo(r.version), `Version ${r.version} annulée.`)}>Annuler</button> : null} />
-        )}
-        {data && tab === 'connaissances' && (
-          <>
-            <form className="addsource" onSubmit={(e) => { e.preventDefault(); act(async () => {
-              const r = await agent.addKnowledge({ ...form, text: form.text || null })
-              setInfo(r.status === 'publiée' ? `Publiée (version ${r.version}).` : `Refusée : ${r.failed || r.failed_check || 'contrôle échoué'}.`)
-            }, '') }}>
-              <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} aria-label="Type">{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <input required placeholder="Concept (ex : projet_huilerie)" value={form.concept} onChange={(e) => setForm({ ...form, concept: e.target.value })} aria-label="Concept" />
-              <input required dir="auto" placeholder="Libellé (ex : maasra zit)" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} aria-label="Libellé" />
-              <input dir="auto" placeholder="Texte (connaissance)" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} aria-label="Texte" />
-              <input required placeholder="Source (URL ou ontologie)" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} aria-label="Source" />
-              <input required placeholder="Votre nom" value={form.par} onChange={(e) => setForm({ ...form, par: e.target.value })} aria-label="Votre nom" />
-              <button className="primary" type="submit">Ajouter</button>
-            </form>
-            <p className="muted">Un ajout manuel passe les contrôles automatiques (pas de chiffre, une source, ontologie cohérente) ; il est journalisé à votre nom.</p>
-            <Table rows={data} cols={[['version', 'Version'], ['kind', 'Type'], ['concept', 'Concept'], ['label', 'Libellé'], ['text', 'Texte'], ['source', 'Source'], ['by', 'Par'], ['date', 'Date'], ['active', 'Actif']]}
-              action={(r) => (
-                <span className="row-actions">
-                  <button className="ghost" onClick={() => act(() => agent.setActive(r.id, !r.active), r.active ? 'Désactivée : la prochaine réponse ne l’utilise plus.' : 'Réactivée.')}>{r.active ? 'Désactiver' : 'Activer'}</button>
-                  <button className="ghost" onClick={() => confirm(`Revenir à la version ${r.version} ? Tout ce qui a été publié après sera désactivé.`) && act(() => agent.restore(r.version), `Retour à la version ${r.version}.`)}>Restaurer</button>
-                </span>)} />
-          </>
-        )}
-        {data && tab === 'analyses' && (
-          <>
-            <div className="addsource">
-              {FILTERS.map(([k, l]) => (
-                <select key={k} value={filters[k] || ''} onChange={(e) => setFilters({ ...filters, [k]: e.target.value })} aria-label={l}>
-                  <option value="">{l} : tous</option>
-                  {[...new Set(allAnalyses.map((a) => a[k]).filter(Boolean))].map((v) => <option key={v}>{v}</option>)}
-                </select>
-              ))}
-              <button className="ghost" onClick={() => act(agent.runAnalyses, 'Analyse lancée : les résultats apparaissent au fil de l’eau.')}>Analyser les nouvelles conversations</button>
-            </div>
-            <Table rows={data.map((a) => ({ ...a, questions_sans_reponse: (a.questions_sans_reponse || []).join(' · ') || '—' }))}
-              cols={[['session', 'Conversation'], ['profil', 'Profil'], ['intention', 'Intention'], ['stade', 'Stade'], ['sentiment', 'Sentiment'], ['besoin', 'Besoin'], ['questions_sans_reponse', 'Questions sans réponse']]} />
-          </>
-        )}
-        {data && tab === 'reglages' && (
-          <form className="settings" onSubmit={(e) => {
-            e.preventDefault()
-            const f = new FormData(e.currentTarget)
-            act(() => agent.saveSettings({ llm_main: f.get('llm_main'), llm_judge: f.get('llm_judge'), stt: f.get('stt'), tts: f.get('tts'), langs_active: f.getAll('langs') }), 'Réglages enregistrés : ils s’appliquent sans redémarrer.')
-          }}>
-            <label>Modèle principal <input name="llm_main" defaultValue={data.valeurs.llm_main} /></label>
-            <label>Modèle juge <input name="llm_judge" defaultValue={data.valeurs.llm_judge} /></label>
-            <label>Reconnaissance vocale <select name="stt" defaultValue={data.valeurs.stt}>{data.choix.stt.map((c) => <option key={c}>{c}</option>)}</select></label>
-            <label>Synthèse vocale <select name="tts" defaultValue={data.valeurs.tts}>{data.choix.tts.map((c) => <option key={c}>{c}</option>)}</select></label>
-            <fieldset><legend>Langues actives</legend>{data.choix.langs_active.map((l) => (
-              <label key={l} className="check"><input type="checkbox" name="langs" value={l} defaultChecked={data.valeurs.langs_active.includes(l)} /> {LANG_NAMES[l] || l}</label>))}</fieldset>
-            <p className="muted">{data.note} Les droits d’accès restent le jeton de l’agent de l’AFI (variable d’environnement), jamais un réglage modifiable ici.</p>
-            <button className="primary" type="submit">Enregistrer</button>
-          </form>
-        )}
-        {data && tab === 'rejetes' && <Table rows={data} cols={[['what', 'Candidat'], ['kind', 'Type'], ['support', 'Sessions'], ['failed_check', 'Contrôle échoué'], ['detail', 'Détail'], ['date', 'Date']]} />}
-        {data && tab === 'besoins' && <Table rows={data} cols={[['besoin', 'Demande sans service ni donnée'], ['count', 'Fois'], ['last_seen', 'Dernière']]} />}
-        {data && tab === 'mal' && <Table rows={data} cols={[['question', 'Question'], ['lang', 'Langue'], ['script', 'Écriture'], ['count', 'Fois']]} />}
-        {data && tab === 'sources' && (
-          <>
-            <form className="addsource" onSubmit={(e) => { e.preventDefault(); act(() => agent.addSource(url.trim(), nom.trim() || null), 'Source ajoutée.').then(() => { setUrl(''); setNom('') }) }}>
-              <input type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Adresse de la source" />
-              <input placeholder="Nom (facultatif)" value={nom} onChange={(e) => setNom(e.target.value)} aria-label="Nom" />
-              <button className="primary" type="submit">Ajouter</button>
-              <button type="button" className="ghost" onClick={() => act(agent.reread, 'Sources relues.')}>Relire maintenant</button>
-            </form>
-            <Table rows={data.status.map((st) => ({ ...st, etat: st.etat === 'échec' ? `échec : ${st.erreur || ''}` : st.etat, texte_garde: st.texte_garde ? 'oui' : 'non' }))}
-              cols={[['nom', 'Nom'], ['url', 'Adresse'], ['etat', 'État'], ['derniere_lecture', 'Dernière bonne lecture'], ['derniere_tentative', 'Dernière tentative'], ['texte_garde', 'Texte gardé']]}
-              action={(r) => <button className="ghost" onClick={() => act(() => agent.removeSource(r.url), 'Source retirée.')}>Retirer</button>} />
-            <h3>Journal des sources</h3>
-            <Table rows={data.journal} cols={[['quand', 'Quand'], ['action', 'Action'], ['url', 'Source'], ['detail', 'Détail']]} />
-          </>
-        )}
-      </section>
+      <div className="agent-shell">
+        <nav className="agent-nav" aria-label="Sections">
+          {GROUPS.map((g, gi) => (
+            <div key={gi} className="nav-group" role="group" aria-label={g.label || 'Accueil'}>
+              {g.label && <p className="nav-label">{g.label}</p>}
+              {g.tabs.map(([k, l]) => {
+                const Icon = TAB_ICON[k]
+                const n = k === 'apercu' ? todo : counts[k]
+                return (
+                  <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} className={tab === k ? 'on' : ''} onClick={() => go(k)}>
+                    <Icon size={18} /><span>{l}</span>{n > 0 && <span className={`nav-count${k === 'apercu' ? ' todo-count' : ''}`}>{n}</span>}
+                  </button>)
+              })}
+            </div>))}
+        </nav>
+        <section className="agent-body" aria-live="polite">
+          {err && <p className="softcard" role="alert">{err}</p>}
+          {info && <p className="info-line" role="status"><Check size={16} />{info}</p>}
+          {!data && !err && <p className="muted loading-line">Chargement…</p>}
+          {data && tab === 'apercu' && <Overview sum={sum} go={go} run={run} />}
+          {data && tab === 'guide' && <Guide go={go} />}
+          {data && tab === 'journal' && (
+            <><TabHead tab="journal" />
+              <Table rows={data} empty={TAB_INFO.journal.empty}
+                cols={[['version', 'Version'], ['what', 'Ajout', (r) => <b dir="auto">{r.what}</b>], ['kind', 'Type'], ['why', 'Pourquoi'], ['support', 'Sessions'], ['source', 'Source'],
+                  ['date', 'Date', (r) => quand(r.date)], ['checks', 'Contrôles réussis'], ['status', 'Statut', (r) => <Status tone={r.status === 'publiée' ? 'ok' : 'off'}>{r.status}</Status>]]}
+                action={(r) => r.status === 'publiée' && r.version != null ? <button className="ghost small" onClick={() => act(() => agent.undo(r.version), `Version ${r.version} annulée.`)}>Annuler</button> : null} /></>
+          )}
+          {data && tab === 'connaissances' && (
+            <><TabHead tab="connaissances" />
+              <form className="panel addform" onSubmit={(e) => { e.preventDefault(); act(async () => {
+                const r = await agent.addKnowledge({ ...form, text: form.text || null })
+                setInfo(r.status === 'publiée' ? `Publiée (version ${r.version}).` : `Refusée : ${r.failed || r.failed_check || 'contrôle échoué'}.`)
+              }, '') }}>
+                <h3>Ajouter une connaissance</h3>
+                <div className="fields">
+                  <label><span>Type</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  <label><span>Concept</span><input required placeholder="projet_huilerie" value={form.concept} onChange={(e) => setForm({ ...form, concept: e.target.value })} /></label>
+                  <label><span>Libellé</span><input required dir="auto" placeholder="maasra zit" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+                  <label className="field-wide"><span>Texte (pour une connaissance)</span><input dir="auto" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
+                  <label><span>Source</span><input required placeholder="URL ou « ontologie »" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} /></label>
+                  <label><span>Votre nom</span><input required value={form.par} onChange={(e) => setForm({ ...form, par: e.target.value })} /></label>
+                </div>
+                <div className="form-foot"><p className="muted">Un ajout passe les mêmes contrôles automatiques (pas de chiffre, une source, ontologie cohérente) et il est journalisé à votre nom.</p>
+                  <button className="primary" type="submit">Ajouter</button></div>
+              </form>
+              <Table rows={data} empty={TAB_INFO.connaissances.empty}
+                cols={[['version', 'Version'], ['kind', 'Type'], ['concept', 'Concept', (r) => <code>{r.concept}</code>], ['label', 'Libellé', (r) => <bdi>{r.label}</bdi>], ['text', 'Texte'], ['source', 'Source'], ['by', 'Par'],
+                  ['date', 'Date', (r) => quand(r.date)], ['active', 'État', (r) => <Status tone={r.active ? 'ok' : 'off'}>{r.active ? 'active' : 'désactivée'}</Status>]]}
+                action={(r) => (
+                  <span className="row-actions start">
+                    <button className="ghost small" onClick={() => act(() => agent.setActive(r.id, !r.active), r.active ? 'Désactivée : la prochaine réponse ne l’utilise plus.' : 'Réactivée.')}>{r.active ? 'Désactiver' : 'Activer'}</button>
+                    <button className="ghost small" onClick={() => confirm(`Revenir à la version ${r.version} ? Tout ce qui a été publié après sera désactivé.`) && act(() => agent.restore(r.version), `Retour à la version ${r.version}.`)}>Restaurer</button>
+                  </span>)} /></>
+          )}
+          {data && tab === 'analyses' && (
+            <><TabHead tab="analyses" />
+              <Analyses data={data} all={allAnalyses} filters={filters} setFilters={setFilters} run={run} /></>
+          )}
+          {data && tab === 'reglages' && (
+            <><TabHead tab="reglages" />
+              <form className="panel settings" onSubmit={(e) => {
+                e.preventDefault()
+                const f = new FormData(e.currentTarget)
+                act(() => agent.saveSettings({ llm_main: f.get('llm_main'), llm_judge: f.get('llm_judge'), stt: f.get('stt'), tts: f.get('tts'), langs_active: f.getAll('langs') }), 'Réglages enregistrés : ils s’appliquent sans redémarrer.')
+              }}>
+                <fieldset><legend>Modèles</legend>
+                  <label>Modèle principal <input name="llm_main" defaultValue={data.valeurs.llm_main} /><small>Celui qui répond aux visiteurs.</small></label>
+                  <label>Modèle juge <input name="llm_judge" defaultValue={data.valeurs.llm_judge} /><small>Celui qui analyse les conversations et contrôle les apprentissages.</small></label>
+                </fieldset>
+                <fieldset><legend>Voix</legend>
+                  <label>Reconnaissance vocale <select name="stt" defaultValue={data.valeurs.stt}>{data.choix.stt.map((c) => <option key={c}>{c}</option>)}</select><small>« routed » : la langue est détectée puis l’audio va au meilleur modèle (tunisien ou autre).</small></label>
+                  <label>Synthèse vocale <select name="tts" defaultValue={data.valeurs.tts}>{data.choix.tts.map((c) => <option key={c}>{c}</option>)}</select><small>« off » : les réponses restent écrites.</small></label>
+                </fieldset>
+                <fieldset className="langs"><legend>Langues proposées aux visiteurs</legend>{data.choix.langs_active.map((l) => (
+                  <label key={l} className="check"><input type="checkbox" name="langs" value={l} defaultChecked={data.valeurs.langs_active.includes(l)} /> {LANG_NAMES[l] || l}</label>))}</fieldset>
+                <p className="muted">{data.note} Les droits d’accès restent le jeton de l’agent de l’AFI (variable d’environnement), jamais un réglage modifiable ici.</p>
+                <button className="primary" type="submit">Enregistrer</button>
+              </form></>
+          )}
+          {data && tab === 'rejetes' && (
+            <><TabHead tab="rejetes" />
+              <Table rows={data} empty={TAB_INFO.rejetes.empty}
+                cols={[['what', 'Candidat', (r) => <b dir="auto">{r.what}</b>], ['kind', 'Type'], ['support', 'Sessions'], ['failed_check', 'Contrôle échoué', (r) => <Status tone="warn">{r.failed_check}</Status>], ['detail', 'Détail'], ['date', 'Date', (r) => quand(r.date)]]} /></>
+          )}
+          {data && tab === 'besoins' && (
+            <><TabHead tab="besoins" />
+              <Table rows={data} empty={TAB_INFO.besoins.empty}
+                cols={[['besoin', 'Demande sans service ni donnée', (r) => <span dir="auto">{r.besoin}</span>], ['count', 'Fois'], ['last_seen', 'Dernière', (r) => quand(r.last_seen)]]} /></>
+          )}
+          {data && tab === 'mal' && (
+            <><TabHead tab="mal" />
+              <Table rows={data} empty={TAB_INFO.mal.empty}
+                cols={[['question', 'Question', (r) => <span className="quote" dir="auto">{r.question}</span>], ['lang', 'Langue', (r) => LANG_NAMES[r.lang] || r.lang || '—'],
+                  ['script', 'Écriture', (r) => SCRIPT_NAMES[r.script] || r.script || '—'], ['count', 'Fois']]} /></>
+          )}
+          {data && tab === 'sources' && (
+            <><TabHead tab="sources" />
+              <form className="panel addform" onSubmit={(e) => { e.preventDefault(); act(() => agent.addSource(url.trim(), nom.trim() || null), 'Source ajoutée.').then(() => { setUrl(''); setNom('') }) }}>
+                <h3>Ajouter une source</h3>
+                <div className="fields">
+                  <label className="field-wide"><span>Adresse</span><input type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
+                  <label><span>Nom (facultatif)</span><input value={nom} onChange={(e) => setNom(e.target.value)} /></label>
+                </div>
+                <div className="form-foot"><p className="muted">Seules les adresses http(s) publiques sont acceptées ; la page est lue tout de suite.</p>
+                  <span className="row-actions"><button type="button" className="ghost" onClick={() => act(agent.reread, 'Sources relues.')}><Refresh size={16} />Relire toutes</button>
+                    <button className="primary" type="submit">Ajouter</button></span></div>
+              </form>
+              <Table rows={[...data.status].sort((x, y) => (y.etat === 'échec') - (x.etat === 'échec'))} empty={TAB_INFO.sources.empty}
+                cols={[['nom', 'Source', (r) => <span className="src-cell"><b>{r.nom || r.url}</b>
+                    <a className="url" href={r.url} target="_blank" rel="noreferrer" title={r.url}>{r.url.replace(/^https?:\/\/(www\.)?/, '')}</a></span>],
+                  ['etat', 'État', (r) => <Status tone={r.etat === 'ok' ? 'ok' : 'warn'}>{r.etat}</Status>],
+                  ['derniere_lecture', 'Dernière bonne lecture', (r) => <span className="when">{quand(r.derniere_lecture)}
+                    {r.etat === 'échec' && <small>tentative {quand(r.derniere_tentative)}{r.erreur ? ` : ${r.erreur}` : ''}</small>}</span>],
+                  ['texte_garde', 'Texte gardé', (r) => (r.texte_garde ? 'oui' : 'non')]]}
+                action={(r) => <button className="ghost small" onClick={() => act(() => agent.removeSource(r.url), 'Source retirée.')}>Retirer</button>} />
+              <h3 className="section-title">Journal des sources</h3>
+              <Table rows={data.journal.slice(0, 50)} empty="Aucune lecture pour le moment."
+                cols={[['quand', 'Quand', (r) => quand(r.quand)], ['action', 'Action'], ['url', 'Source', (r) => <span className="url">{r.url.replace(/^https?:\/\/(www\.)?/, '')}</span>], ['detail', 'Détail']]} /></>
+          )}
+        </section>
+      </div>
     </main>
   )
 }

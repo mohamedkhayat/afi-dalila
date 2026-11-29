@@ -83,3 +83,9 @@ const S = {
 }
 export const t = (lang) => S[lang] || S.fr
 export const commoditeLabel = { route: 'Route nationale', otc: 'OTC', port: 'Port', aeroport: 'Aéroport', autoroute: 'Autoroute', gare: 'Gare', gaz: 'Gaz', fibre: 'Fibre', assainissement: 'Assainissement' }
+// « Essayer sur la carte » (the agent de l'AFI's guide): `#/?q=…` opens the map and asks Dalila that question.
+export function questionFromHash(hash) {
+  const m = /^#\/\?(.*)$/.exec(hash || '')
+  const q = m && new URLSearchParams(m[1]).get('q')
+  return q && q.trim() ? q : null
+}

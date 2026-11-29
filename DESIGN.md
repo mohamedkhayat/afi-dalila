@@ -97,6 +97,15 @@ At most three cards per answer. A lot the service no longer knows is plain text,
 - **Mes alertes:** one bordered row each, like a demande: bell, criteria with units, ✕ to delete; under it « Rien de nouveau » or the new lots as rows (number, zone, surface).
 - **Favourites:** rows with a plot or pin icon, the type, the name, an accent star. The star on the zone header and the lot card is a drawn icon named in words (« Ajouter aux favoris » / « Retirer des favoris ») with `aria-pressed`.
 
+## Agent de l'AFI (`#/agent`, staff only, French)
+
+- **Layout:** the AFI banner (jeton field on the end side), then a side navigation (232 px) grouped by what the staff watch: **Vue d'ensemble**, **Guide de Dalila**; « Ce que Dalila apprend » (Journal, Connaissances, Candidats rejetés); « Ce que disent les visiteurs » (Conversations, Besoins, Mal compris); « Configuration » (Sources, Réglages). Each entry has a drawn icon and its count; the overview's count is the « à traiter » number, in the accent. Under 900 px the navigation becomes one scrolling row under the banner.
+- **Vue d'ensemble** (the landing tab): « À traiter » lists only what waits for a person, most urgent first (sources in échec, questions mal comprises, besoins, conversations not analysed with an « Analyser » button, candidats rejetés), each with « Voir »; « Dalila en ce moment » (conversations, connaissances, sources, model, voice, languages) as a definition list; « Dernières publications »; a brand-tinted invitation to the guide.
+- **Guide de Dalila:** what she does for an investisseur (eight capabilities, each with an example question that opens the map and asks it: `#/?q=…`), what she never does, what she consults, and how she learns in five steps under the staff's control. Only what is built is described.
+- **Every tab:** a title with its icon, one line saying what it is and when to act, then the content; an empty list is a dashed panel saying why it is empty and what fills it, never « Rien à signaler » alone. States are pills (`ok` green, `warn` accent, `off` grey); dates are local (« 29 nov. 2026, 05:30 »); ids in `code`.
+- **Conversations:** a count line (« 4 conversations · 0 analysée · 4 en attente »), the analyse button in primary while some wait, filters only once values exist, « Pas encore analysée » instead of a row of dashes.
+- **Sources:** failures first; name and address in one cell (address cut with an ellipsis, full on hover); a failure shows its last attempt and error under the date.
+
 ## Accessibility
 
 Real buttons with labels, focus rings in the accent, `aria-live="polite"` on the chat log, the transcript field editable, every spoken answer also text, 44 px touch targets, keyboard path for map markers (they are buttons in the panel list too).
