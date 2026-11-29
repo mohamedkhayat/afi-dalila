@@ -51,7 +51,7 @@ function MapPage({ lang, setLang }) {
   const openZone = useCallback(async (id, fly = true) => {
     try {
       const z = await getZone(id)
-      setZone(z); setLotId(null)
+      setZone(z); setLotId(null); setSpace(false)   // the zone panel takes the promoteur space's place, else the click shows nothing
       if (fly && z.lat) setFocus({ lat: z.lat, lon: z.lon, zoom: 15, key: `${id}-${Date.now()}` })
       return z
     } catch { return null }
@@ -61,7 +61,7 @@ function MapPage({ lang, setLang }) {
     try {
       const l = await getLot(id)
       const z = zone?.zone_id === l.zone_id ? zone : await openZone(l.zone_id, false)
-      setLotId(l.lot_id)
+      setLotId(l.lot_id); setSpace(false)
       const poly = z?.lots.find((x) => x.lot_id === l.lot_id)?.polygon || l.polygon
       if (poly) {
         const lat = poly.reduce((a, p) => a + p[0], 0) / poly.length, lon = poly.reduce((a, p) => a + p[1], 0) / poly.length
@@ -87,7 +87,8 @@ function MapPage({ lang, setLang }) {
         <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="44" /></span>
         <h1>{s.title}</h1>
         <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).filter(([k]) => !activeLangs || activeLangs.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <button className="ghost" onClick={() => setSpace((v) => !v)}>{me ? pt(lang).space : pt(lang).signIn}</button>
+        <button className={`ghost space-btn${space ? ' on' : ''}${me ? ' signed' : ''}`} aria-expanded={space} aria-label={me ? pt(lang).space : pt(lang).signIn}
+          onClick={() => setSpace((v) => !v)}><svg className="space-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg><span className="space-label">{me ? pt(lang).space : pt(lang).signIn}</span></button>
         <a className="link" href="#/agent">{s.agentLink}</a>
       </header>
       <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={openZone} onLot={openLot} />

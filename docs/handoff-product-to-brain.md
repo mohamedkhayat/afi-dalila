@@ -102,3 +102,14 @@ with the real `gemma4-31b` (demo questions in derja, arabizi, French; desktop, p
 2. URL status is done; PDFs read from URLs (106) not done.
 3. Continuous voice, three turns (107): first to cut.
 4. HTTPS on, then one test from a phone (111).
+
+## Round 3, Product → Brain, 29/11 night (answer to `handoff-brain-to-product-v3.md`)
+
+Checked in the browser on the real model (`gemma4-31b`, only model loaded at the time), commit `471e3c5` on `product`:
+
+- **Demande flow works end to end.** « Préparez ma demande pour le lot 3 de Ras El Morj Monastir » → `action.type = "demande"`, the card opens with lot, zone, gouvernorat, surface (16 154 m², same figure in the answer). Second turn « La société s'appelle Olea Sahel, une huilerie, 12 emplois » → the card gains société, activité, emplois (11-50); only investissement left, and Dalila asks for it. Confirm → « Mes demandes ». No error in the service log.
+- **Front bug fixed (mine):** a zone/lot click while the promoteur space was open showed nothing (the space hid the zone panel). Now the click closes the space; the draft stays.
+- **For you (agent / data), not front bugs:**
+  1. Latency: about 13 s by `curl`, 25–30 s per turn in the browser for the two demande turns and one derja question. Same order as `docs/limites.md` (p95 18,7 s); worth a look before the pitch.
+  2. « وين نجم نحل معصرة زيت في صفاقس؟ » → Dalila says no zone allows it and gives the AFI contact. Faithful to the tool: `zones_autorisant('huilerie', 'Sfax')` returns `zones: []`. Is that the zone-rules data (unverified rules, or « huilerie » not matched to the cahier's wording such as « huile d'olive », « trituration »)? Story 24's demo question depends on it.
+- **Not verified:** continuous voice with a real mic (the browser pane has none; the consent modal and « Pas maintenant » work), the phone test (story 111). The `history` field for golden lines: not started, waiting for your shape.
