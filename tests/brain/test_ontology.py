@@ -69,3 +69,11 @@ def test_individual_in_two_families_is_inconsistent():
 @pytest.mark.skipif(not shutil.which("java"), reason="HermiT needs a JRE")
 def test_hermit_runs():
     assert check(build_graph())["engine"] == "hermit"
+
+
+def test_the_turtle_export_loads_without_error():
+    """BNF19: « l'export Turtle se charge sans erreur »."""
+    from pathlib import Path
+    from rdflib import Graph
+    g = Graph().parse(Path(__file__).resolve().parents[2] / "dalila" / "ontology" / "dalila.ttl", format="turtle")
+    assert len(g) > 500
