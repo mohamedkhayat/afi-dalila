@@ -3,7 +3,7 @@ import AfiImg from './AfiImg.jsx'
 import { ApiError, askStream, getComparison, promoteur, rate, removeDocument, stt, tts, uploadDocument } from './api.js'
 import { clearTab, keep, loadTab, saveTab } from './history.js'
 import { t } from './i18n.js'
-import { ArrowUp, Check, Close, File, Mic, Pencil, Sliders, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
+import { ArrowUp, Check, Close, File, Mic, Pencil, Refresh, Sliders, Speaker, SpeakerOff, Steps, Talk, ThumbDown, ThumbUp } from './icons.jsx'
 import Answer from './Rich.jsx'
 import VoiceCalibration from './VoiceCalibration.jsx'
 import { ComparisonCard, ReasoningCard } from './Cards.jsx'
@@ -130,7 +130,8 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
       const down = r.source === 'agent_indisponible'
       const demande = r.action?.type === 'demande' ? r.action : null
       const card = ['comparaison', 'raisonnement', 'alerte', 'recommandation', 'regions', 'rappel'].includes(r.action?.type) ? r.action : null
-      setMessages((m) => [...m, { id: mid(), role: 'assistant', text: r.message, logId: r.log_id, etapes: r.etapes || [], demande, card, error: down ? 'unavailable' : null }])
+      setMessages((m) => [...m, { id: mid(), role: 'assistant', text: r.message, logId: r.log_id, etapes: r.etapes || [], demande, card, error: down ? 'unavailable' : null,
+        degraded: r.source === 'mode_degrade' ? message : undefined }])  // simplified answer: the question is kept for « réessayer »
       if (r.action) onAction?.(r.action)
       onAnswer?.()
       if (!down) spoken = r.message
@@ -276,6 +277,9 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
               </div>
             ) : (
               <Answer text={m.text} ctx={ctx} live={m.id === lastId} />
+            )}
+            {!m.error && m.degraded && m.id === lastId && !busy && (
+              <div className="next-steps"><button type="button" className="ghost small" onClick={() => send(m.degraded)}><Refresh size={14} />{s.retryFull}</button></div>
             )}
             {m.card?.type === 'comparaison' && <ComparisonCard card={m.card} lang={lang} onLot={onLot} />}
             {m.card?.type === 'raisonnement' && <ReasoningCard card={m.card} lang={lang} onZone={onZone} />}
