@@ -124,9 +124,13 @@ def demandes(request: Request) -> list[dict]:
 def confirmer(body: Demande, request: Request) -> dict:
     """The promoteur's own confirm button. Kept in « mes demandes »; Dalila never sends it anywhere."""
     pid = _need(request)
-    data = json.dumps(body.formulaire, ensure_ascii=False)
+    data = json.dumps(body.formulaire, ensure_ascii=False, sort_keys=True)
     if len(data) > 4000:
         raise HTTPException(422, "formulaire trop long")
     with _db() as con:
+        # a second click on « Confirmer » (or the same draft confirmed again) keeps one demande, not two
+        for n, ts, f in con.execute("SELECT n, ts, formulaire FROM demandes WHERE promoteur=?", (pid,)):
+            if json.loads(f) == body.formulaire:
+                return _demande(n, ts, f)
         n = con.execute("INSERT INTO demandes(promoteur, formulaire) VALUES (?,?)", (pid, data)).lastrowid
         return _demande(*con.execute("SELECT n, ts, formulaire FROM demandes WHERE n=?", (n,)).fetchone())

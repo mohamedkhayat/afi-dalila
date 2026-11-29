@@ -62,3 +62,14 @@ def test_confirmed_demande_is_listed_and_never_submitted(make_client):
     assert d["statut"] == "confirmee_par_le_promoteur" and d["submitted"] is False
     mes = c.get("/carte/promoteur/demandes").json()
     assert len(mes) == 1 and mes[0]["formulaire"]["activite"] == "huilerie" and mes[0]["submitted"] is False
+
+
+def test_confirming_the_same_demande_twice_keeps_one(make_client):
+    c = make_client()
+    c.post("/carte/promoteur/login", json={"identifiant": "demo"})
+    f = {"lot_id": "L1", "lot": "3", "activite": "huilerie"}
+    first = c.post("/carte/promoteur/demandes", json={"formulaire": f}).json()
+    again = c.post("/carte/promoteur/demandes", json={"formulaire": dict(reversed(list(f.items())))}).json()  # same content, other key order
+    assert again["n"] == first["n"]
+    c.post("/carte/promoteur/demandes", json={"formulaire": {**f, "societe": "Olea"}})  # completed later: a new demande
+    assert len(c.get("/carte/promoteur/demandes").json()) == 2

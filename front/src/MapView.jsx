@@ -30,17 +30,19 @@ const pin = (z, active) => L.divIcon({
   iconSize: [34, 34], iconAnchor: [17, 17],
 })
 
-export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
+export default function MapView({ zones, zone, lotId, focus, onZone, onLot, coverBottom = 0 }) {
   const el = useRef(null)
   const map = useRef(null)
   const markers = useRef(new Map())
   const lotLayer = useRef(null)
   const cluster = useRef(null)
   const cb = useRef({ onZone, onLot })
+  const flown = useRef(false)   // once the map has flown to a place, a late zone list never reframes it
   cb.current = { onZone, onLot }
 
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([34.2, 9.6], 6)
+    // opens on Tunisia whatever the map's width (a fixed centre and zoom showed Sardinia and Algeria on a laptop)
+    const m = L.map(el.current, { zoomControl: false, attributionControl: true }).fitBounds([[30.6, 7.6], [37.4, 11.4]], { padding: [12, 12] })
     tiles().addTo(m)
     L.control.zoom({ position: 'bottomleft' }).addTo(m)
     lotLayer.current = L.layerGroup().addTo(m)
@@ -62,7 +64,7 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
       markers.current.set(z.zone_id, mk)
     }
     m.invalidateSize()
-    if (zones.length && !zone) m.fitBounds(L.latLngBounds(zones.map((z) => [z.lat, z.lon])).pad(0.3), { maxZoom: 9 })
+    if (zones.length && !zone && !flown.current) m.fitBounds(L.latLngBounds(zones.map((z) => [z.lat, z.lon])).pad(0.06), { maxZoom: 9 })
   }, [zones])
 
   useEffect(() => {
@@ -86,7 +88,12 @@ export default function MapView({ zones, zone, lotId, focus, onZone, onLot }) {
   useEffect(() => {
     if (!focus || !map.current) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    map.current.flyTo([focus.lat, focus.lon], focus.zoom ?? 15, { duration: reduce ? 0 : 0.9 })
+    // on a phone the agent sheet covers the bottom of the map: the place lands in the middle of what stays visible
+    const z = focus.zoom ?? 15
+    const m = map.current
+    const target = coverBottom > 0 ? m.unproject(m.project([focus.lat, focus.lon], z).add([0, coverBottom / 2]), z) : [focus.lat, focus.lon]
+    flown.current = true
+    m.flyTo(target, z, { duration: reduce ? 0 : 0.9 })
   }, [focus?.key])
 
   return <div ref={el} className="map" role="application" aria-label="Carte" />

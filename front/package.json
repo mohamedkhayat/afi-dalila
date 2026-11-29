@@ -10,6 +10,7 @@
     "tiles": "node scripts/prefetch-tiles.mjs"
   },
   "dependencies": {
+    "katex": "^0.16.22",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "react": "^18.3.1",

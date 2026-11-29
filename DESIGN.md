@@ -4,14 +4,15 @@ The design pass SPEC asks for before the first screen. The tokens below come fro
 
 ## Feel
 
-Institutional and calm, like a land registry that has been redesigned by someone who cares: a lot of white, one strong brand colour, data in tabular figures, and one warm accent kept for what the visitor can act on (a zone, a lot, a choice). The map is the page; Dalila is a guest who knows the way, not a chat window that owns the screen.
+Institutional and calm, like a land registry that has been redesigned by someone who cares: a lot of white, one strong brand colour, data in tabular figures, and one warm accent kept for what the visitor can act on (a zone, a lot, a choice). The map is the page; Dalila works beside it in her own column, showing what she did (her steps, the places she names as cards, the demande she prepared) rather than talking from a pop-up.
 
-## Layout
+## Layout (29/11: the agent column)
 
-- **Desktop (≥ 960 px):** the map fills the viewport. A slim AFI banner on top (logo, « Agent de l'AFI » link, language switch). The zone panel slides in from the left over the map. Dalila is docked on the right (400 px), collapsible to a round button.
-- **Tablet (600–959 px):** same, the dock is 360 px and the zone panel is a bottom sheet.
-- **Phone (< 600 px):** the map, a floating Dalila button bottom-right; the widget opens full screen with a close button; the zone panel is a bottom sheet at 45 % height. Checked at 400 px.
-- **Arabic:** `dir="rtl"` on the app, the dock moves to the left, the zone panel to the right, icons that point (arrows, send) mirror. Messages use `dir="auto"` so a French figure inside Arabic text stays readable.
+- **Desktop (≥ 960 px):** a slim AFI banner (logo, title, language, « Agent de l'AFI »). Under it, **Dalila's column** (440 px, `--col-w`) on the inline-start side, and the map in all the rest. The column has three tabs: **Dalila** (the conversation, always mounted, so switching never loses a recording or an answer on its way), **the open zone** (appears once a zone is open) and **Mon espace**. A tab that changed while the visitor looked elsewhere gets an orange dot. No floating button, no pop-up, no second panel over the map.
+- **Tablet (600–959 px):** the same, column 360 px.
+- **Phone (< 600 px):** the map fills the screen; the column becomes a **sheet with three heights** (peek 188 px: tabs and composer; half 58 %; full). The handle cycles them, a drag snaps them. A place opened from the map opens its tab at half height; a place named in Dalila's answer drops the sheet to peek so the map is seen moving. Map flights centre the place in what the sheet leaves visible. Checked at 375 px.
+- **Who moves what:** a click on the map opens the zone tab. A click on a place in Dalila's answer moves the map and keeps the conversation (the zone tab gets its dot). « Demander à Dalila » in the zone tab returns to the conversation with the question sent.
+- **Arabic:** `dir="rtl"`: the column is on the right, arrows mirror, messages and names use `dir="auto"` / `<bdi>`. No italic and no letter-spacing on Arabic (the letters join).
 
 ## Tokens (from AFI's « Charte Graphique AFI »)
 
@@ -19,8 +20,9 @@ Institutional and calm, like a land registry that has been redesigned by someone
 |---|---|---|
 | Brand, titles, Dalila's header | `--afi-brand` | bleu `#17598B` (C093 M062 J023 N005) |
 | Brand light surface | `--afi-brand-50` | gris d'accompagnement `#E6E8F0` |
-| Highlight line, Dalila button ring | `--afi-cyan` | `#04B4E3` |
-| Action accent (tags, choices) | `--afi-accent` | orange `#E94E1B` |
+| Highlight line, cluster ring, « working » sweep | `--afi-cyan` | `#04B4E3` |
+| Action accent (stars, demande card, unread dot) | `--afi-accent` | orange `#E94E1B` |
+| Accent as text | `--accent-text` | `#B83E12`, the charte orange darkened to pass 4.5:1 on white and on `--afi-accent-50` |
 | Lot disponible / non disponible | `--lot-*` | vert `#008D36` / gris `#A4B3B9`; réservé ocre `#CE651B`, enchères bleu `#0A6FA9` if the codes become known |
 | Lines | `--line` | `#D4DFE4` |
 | Titles | `--font-title` | Arial (« AFI », titles); Monotype Koufi Bold for Arabic titles when installed, Noto Kufi Arabic otherwise |
@@ -30,43 +32,63 @@ The logo stays on white, unchanged and uncropped (charte « Les interdits »): o
 
 ## Motion
 
-- Map flights: `flyTo` 0.9 s with an ease-out; the arrived zone's marker pulses once.
-- Chat: a message rises 6 px and fades in (180 ms); the answer is revealed progressively (about 60 characters per second, instant for `prefers-reduced-motion`); typing dots while the agent works.
-- Panels: 220 ms slide. Everything respects `prefers-reduced-motion: reduce`.
+- Map flights: `flyTo` 0.9 s with an ease-out; the open zone's pin becomes a ring so it never hides the lot picked.
+- Conversation: each turn rises 6 px and fades in (240 ms, one authored ease-out). The whole answer appears at once (it arrives in one piece after 10–30 s: revealing it letter by letter only delayed it).
+- While Dalila works: « Dalila travaille » with a running clock and a cyan line sweeping under it. The sheet: 300 ms height change. Everything respects `prefers-reduced-motion: reduce`.
 
-## Tags in answers
+## Icons
+
+One drawn set in `front/src/icons.jsx` (Lucide paths, ISC; 24 px grid, 1.75 stroke). No emoji and no Unicode glyph stands for an icon: emoji render differently on every phone and could not be told apart (🗣 vs 🔊).
+
+## The conversation (an agent at work, not a chat bubble)
+
+- **Visitor turns:** a brand-light bubble on the end side. **Dalila's turns:** no bubble; a reading column (15 px, line height 1.6, at most 64 characters per line) under a small header: avatar, « Dalila », and **« 3 étapes »**, which unfolds the tools she used in plain words (« Recherche des lots », « Règles du cahier des charges »…). The service sends tool names only (`etapes` in `/carte/chatbot`), never their arguments.
+- **Rendering** (`front/src/markdown.js`, then `Rich.jsx`, no `innerHTML` except KaTeX's own escaped output): headings, bold, italic, inline code, safe `http(s)` links, bullet and numbered lists, tables with figure columns aligned on the end edge in tabular digits, and **LaTeX** inline (`$…$`, `\(…\)`) and on its own lines (`$$…$$`, `\[…\]`) through KaTeX (MIT, trust off). « $5 et $6 » is never read as math.
 
 | Tag | Looks like | Does |
 |---|---|---|
-| `[[ZONE:id]]` | a chip with the zone's name and a pin | flies the map there and opens the panel |
-| `[[LOT:id]]` | a chip « Lot 12 » with a square | flies to the lot, outlines it, opens the panel on it |
-| `[[CHOIX:label]]` | an outlined button | sends the label as the visitor's next message |
-| `[[PDF:url]]` | a chip with a document icon | opens the file in a new tab |
+| `[[ZONE:id]]` | an underlined name with a pin, in the sentence; plus a card under the answer (name, governorate, free lots) | moves the map there; the zone tab gets its dot |
+| `[[LOT:id]]` | an underlined « Lot 3 · Zone » with a plot icon; plus a card with the database's status, surface and price per m² | moves the map to the lot and outlines it |
+| `[[CHOIX:a|b]]` | taken out of the sentence: a row of outlined reply buttons under the answer | sends the label as the visitor's next message (only on the last answer) |
+| `[[PDF:url|label]]` | a file name with a document icon | opens the file in a new tab |
 
-An unknown id never becomes a chip: the guard is on the server, and the widget also shows plain text for a tag it cannot resolve.
+At most three cards per answer. A lot the service no longer knows is plain text, never a dead button.
+- **A prepared demande** (`action.type = "demande"`) adds an orange-tinted card under the answer: « Demande préparée · 2 informations à compléter · Vérifier et confirmer ». It opens Mon espace; the conversation is never taken away while Dalila asks her next question.
+- **Context:** the open zone or lot shows above the field as « À propos de Lot 3 · Ras El Morj ✕ »; ✕ stops sending it to Dalila.
+
+## Composer and voice
+
+- One card: the field on top (grows to six lines), a toolbar under it: **Converser** and **Lire les réponses** as labelled toggles (on: brand tint), then the **mic** and the **send** button (44 px, brand, an up arrow that never needs mirroring).
+- **Dictation:** the field becomes a recording bar: ✕ Annuler (the audio is dropped, never sent), a red dot, « Je vous écoute », a level meter that follows the voice, a timer, ✓ Terminer. Then « Transcription… » in the field with a sweeping line, then the text in the field, caret at its end, and « Vérifiez le texte reconnu, corrigez-le si besoin, puis envoyez. »
+- **Conversation (story 107):** the same bar without ✓ (silence ends the turn). The recognised text waits in the field for 3 s: « Envoi dans 3 s · Modifier ». Typing or Modifier stops the countdown; the visitor sends it themself and listening resumes after Dalila's answer. This keeps the consent's promise that the text can be read and corrected.
+- **Consent:** a dialog once per session; focus on Autoriser, Esc and a click outside close it.
 
 ## States (every one designed, none a raw error)
 
 | State | What the visitor sees |
 |---|---|
-| Empty chat | the mascot, one welcome line, three suggested questions (one per demo intent) |
-| Waiting | three pulsing dots in Dalila's bubble |
-| Streaming | the answer revealed progressively, send disabled |
-| Agent indisponible | a soft card: « Dalila est momentanément indisponible », the AFI contact, a Retry button |
-| Network error | the same card with « Connexion perdue » and Retry |
-| Voice unavailable | a one-line notice under the field; the typed path stays open |
-| Mic consent | a modal, once per session: what is recorded, that audio is not kept, Allow / Not now |
+| Empty conversation | the mascot, « Dalila », one welcome line, three starter questions as full-width rows with an arrow |
+| Working | « Dalila travaille » with a running clock and a sweeping line |
+| Agent indisponible | a soft card: « Dalila est momentanément indisponible », Retry, the AFI contact |
+| Network error | the same card with « Connexion perdue » |
+| Voice unavailable | a one-line notice above the composer; the typed path stays open |
 | Empty map zone (no free lot) | « Aucun lot disponible pour le moment » with the AFI contact |
+| Lot without a price in the dump | « — », never « 0 DT » |
 | Agent de l'AFI, empty tables | a neutral line per table (« Rien à signaler ») |
+
+## Zone tab
+
+- Header: the zone's name (brand, 21 px), governorate, a ZDR badge, the favourite star; « 75 disponibles sur 80 »; one **Demander à Dalila**.
+- A selected lot sits on top: « ‹ Tous les lots », « Lot 3 », its status, the star, surface / price per m² / total, **Demander à Dalila** and, for a free lot, **Préparer ma demande** (sends « Préparez ma demande pour le lot 3 de … » to Dalila).
+- **Lots:** « Disponibles | Tous » (free lots first when there are any), sort by number, surface or price, the status legend, rows of 44 px with surface and price per m².
+- **À proximité** and **Services** fold away with their count; facility types are translated; names are isolated (`<bdi>`) so « 0.8 km » stays after an Arabic name. The cahier des charges as a document row.
 
 ## Promoteur space (story 105)
 
-- **Header button:** a person icon and « Se connecter » / « Mon espace promoteur »; filled icon once signed in, brand-tinted while the space is open (`aria-expanded`). Under 600 px only the round 44 px icon shows, named by its `aria-label`, so the banner keeps one line.
-- **The space takes the zone panel's place** (same side, same sheet on phone). Opening a zone or lot from the map, a chat chip or a favourite closes it; a demande draft stays and is there again when the space reopens.
-- **Demande draft card:** the brand-light card, figures in tabular digits (« 16 154 »), « À compléter » for what is missing, the « never submits » line, then **Confirmer ma demande** (primary, full width) above **Ignorer** (ghost). Signed out: a soft card asks to sign in instead of the confirm button.
-- **Favourites:** rows like the lot list (44 px), an accent ★, the type in muted text, then the name. The ☆/★ toggle on the zone header and on the lot card's title line is named in words (« Ajouter aux favoris » / « Retirer des favoris ») with `aria-pressed`; accent when on.
-- **Mes demandes:** each confirmed demande in a card, « ✓ Confirmée par vous » in the disponible green with the time in the visitor's own time zone and language (the service stores UTC).
-- **Phone:** the sheet keeps 96 px at its end so the Dalila button never covers the last action.
+- A tab of the column (« Se connecter » / « Mon espace »). Signed out: one sentence on what it is for (favourites, demandes Dalila prepares, confirmed by you), the demo identifier, the « no password, no personal data » note.
+- **Demande draft:** an orange-tinted card titled « Lot 3 · Zone », what Dalila filled in, « À compléter » for the rest, the « never submits » line, **Confirmer ma demande** (primary) over **Ignorer**. Confirming the same content twice keeps one demande (server side).
+- **Mes demandes:** one compact row each (lot and zone, « ✓ Confirmée par vous », local date and time); it unfolds to the fields and « Comment la déposer » (the AFI contact).
+- **Favourites:** rows with a plot or pin icon, the type, the name, an accent star. The star on the zone header and the lot card is a drawn icon named in words (« Ajouter aux favoris » / « Retirer des favoris ») with `aria-pressed`.
 
 ## Accessibility
 

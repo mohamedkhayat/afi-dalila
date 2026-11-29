@@ -25,6 +25,8 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 | pypdf | text of PDFs read from source URLs (story 106) | BSD-3-Clause | free |
 | DejaVu Sans | font of the study PDF (Latin and Arabic) | Bitstream Vera / public domain | free |
 | Leaflet | map | BSD-2-Clause | free |
+| KaTeX 0.16 | LaTeX formulas in Dalila's answers (front, bundled, no network) | MIT | free |
+| Lucide icon paths (redrawn in `front/src/icons.jsx`) | the widget's icons | ISC | free |
 | OpenStreetMap tiles | map background | ODbL data, tiles under the OSM tile usage policy (attribution shown, no bulk download; demo zones prefetched once) | free for this use; AFI production would need its own tile server or a provider |
 | React, Vite | front | MIT | free |
 | FastAPI, Uvicorn, httpx | service | MIT / BSD-3-Clause | free |
