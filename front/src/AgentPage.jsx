@@ -48,7 +48,11 @@ export default function AgentPage() {
       else if (tab === 'analyses') { const all = await agent.analyses({}); setAllAnalyses(all); setData(await agent.analyses(filters)) }
       else setData({ sources: await agent.sources(), status: await agent.sourcesStatus(), journal: await agent.sourcesJournal() })
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 401 ? 'Jeton requis : saisissez le jeton de l’agent de l’AFI.' : 'Impossible de charger cette liste pour le moment.')
+      // two different 401s: the service has no token at all (closed, typing one cannot help) or the token is missing/wrong
+      const closed = /aucun jeton/.test(String(e?.body?.detail || ''))
+      setErr(!(e instanceof ApiError && e.status === 401) ? 'Impossible de charger cette liste pour le moment.'
+        : closed ? 'Accès fermé : le service a été démarré sans AFI_AGENT_TOKEN. Redémarrez-le avec AFI_AGENT_TOKEN=… puis saisissez ce jeton en haut à droite.'
+          : getToken() ? 'Jeton refusé : vérifiez le jeton saisi en haut à droite.' : 'Jeton requis : saisissez le jeton de l’agent de l’AFI en haut à droite.')
     }
   }, [tab, filters])
   useEffect(() => { load() }, [load])
