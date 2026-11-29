@@ -1,6 +1,6 @@
 # Models, voices and services of the Product track: licences and cost (BNF12, BNF9)
 
-Every engine runs on CPU on our own machine. No audio, text or personal data is sent to an external service; the browser's Web Speech API is not used (it sends audio to Google). Cost: none beyond the machine. The Brain track lists the language models (`gemma4-31b`, the distilled 12B, `d1-3b`) in its own table: `docs/licences-brain.md`.
+Every engine runs on CPU on our own machine (except the opt-in demo Tunisian voice, on the demo laptop's GPU). No audio, text or personal data is sent to an external service; the browser's Web Speech API is not used (it sends audio to Google). Cost: none beyond the machine. The Brain track lists the language models (`gemma4-31b`, the distilled 12B, `d1-3b`) in its own table: `docs/licences-brain.md`.
 
 | What | Used for | Licence | Cost |
 |---|---|---|---|
@@ -16,6 +16,9 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 | Piper voice ar: `ar_JO-clartts-medium` | Arabic, and Tunisian / Algerian / Libyan with a notice | dataset CC-BY 4.0 (ClArTTS); classical reading style | free |
 | Piper voice de: `de_DE-thorsten-medium` | German | dataset CC0 | free |
 | Piper voice tr: `tr_TR-dfki-medium` | Turkish | **CC-BY-NC-SA 4.0: demo only, never shipped to AFI** (the only Turkish Piper voice); without it Turkish answers stay text | free |
+| Tunisian voice `Mui17/tunisian-xtts-v1` (XTTS-v2 fine-tuned on 1990 derja samples), coqui-tts | Tunisian answers on the demo laptop's GPU, opt-in (`AFI_TTS_TN=xtts`); otherwise Piper Arabic with its notice | card says Apache-2.0, but it is a fine-tune of `coqui/XTTS-v2`, whose weights are under the **Coqui Public Model License 1.0.0 (https://coqui.ai/cpml): non-commercial, the model and its outputs. Demo only, never shipped to AFI.** coqui-tts code: MPL-2.0 | free |
+| Speaker clip for that voice: one LinTO TunSwitchTO test clip (`linagora/linto-dataset-audio-ar-tn`) | the voice XTTS clones (no team member's voice is cloned) | CC-BY-4.0 (Linagora) | free |
+| (not used) `Ghazouaniwala/silma-tts-derja` (F5-TTS) | was the other Tunisian candidate | card says **CC-BY-NC-4.0**, base `SWivid/F5-TTS` CC-BY-NC-4.0: not shippable either. No open Tunisian voice that AFI may ship was found; AFI's server reads Tunisian with Piper Arabic and the notice | free |
 | num2words | figures and units spelled out before speaking | LGPL-2.1 (used as a library, unmodified) | free |
 | fastembed + `intfloat/multilingual-e5-small` (optional) | source passages by meaning | Apache-2.0 / MIT | free |
 | SQLite FTS5 | source passages by keyword | public domain | free |

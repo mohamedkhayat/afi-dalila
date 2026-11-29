@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import tools
-from ..voice import VoiceUnavailable, calibrate, engine, speakable, text_lang, voice_lang
+from ..voice import VoiceUnavailable, calibrate, engine, speakable, text_lang, tn_engine, voice_lang
 
 router = APIRouter(prefix="/voix")
 log = logging.getLogger("dalila.voice")
@@ -147,6 +147,13 @@ async def tts(body: SpeakIn, request: Request):
     spoken = speakable(texte, lang, names)
     if not spoken:
         return _down("nothing to read")
+    tn = getattr(request.app.state, "tts_tn", None) or tn_engine() if lang == "tn" else None
+    if tn is not None:  # the Tunisian voice (demo only); if it fails, the Arabic voice reads, with its notice
+        try:
+            wav = await run_in_threadpool(tn.synthesize, spoken, lang)
+            return {"audio_wav_base64": base64.b64encode(wav).decode("ascii"), "voix": "tn", "avis": None, "texte_lu": spoken}
+        except VoiceUnavailable as e:
+            log.warning("voix tunisienne indisponible, lecture en arabe: %s", e)
     try:
         wav = await run_in_threadpool((request.app.state.tts or engine("tts")).synthesize, spoken, lang)
     except VoiceUnavailable as e:
