@@ -25,7 +25,7 @@ const UNIT = { surface_min: ' m²', surface_max: ' m²', prix_max_m2: ' DT' }
 // « Surface min. : 3 000 m² · Prix max / m² : 80 DT »: the criteria as the promoteur reads them (French puts a space before the colon).
 export function criteria(c, lang) {
   const s = t(lang)
-  const colon = (T[lang] ? lang : 'fr') === 'fr' ? ' : ' : ': '
+  const colon = lang === 'fr' || !T[lang] ? ' : ' : ': '
   return Object.entries(c || {}).map(([k, v]) => {
     const val = UNIT[k] && typeof v === 'number' ? `${nf.format(v)}${UNIT[k]}` : v
     return `${s.keys[k] || k}${colon}${val}`

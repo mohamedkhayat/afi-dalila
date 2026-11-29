@@ -5,9 +5,9 @@ import { MapIcon } from './icons.jsx'
 
 // A comparison opened from its link or QR code on a phone (« emporter sur mon téléphone »): the same table, nothing to log in to.
 const T = {
-  fr: { title: 'Carte des zones industrielles', open: 'Ouvrir la carte', missing: 'Cette comparaison est introuvable. Ouvrez la carte pour chercher à nouveau.' },
-  en: { title: 'Industrial zones map', open: 'Open the map', missing: 'This comparison cannot be found. Open the map to search again.' },
-  ar: { title: 'خريطة المناطق الصناعية', open: 'فتح الخريطة', missing: 'تعذّر العثور على هذه المقارنة. افتح الخريطة للبحث من جديد.' },
+  fr: { title: 'Carte des zones industrielles', loading: 'Chargement de la comparaison…', open: 'Ouvrir la carte', missing: 'Cette comparaison est introuvable. Ouvrez la carte pour chercher à nouveau.' },
+  en: { title: 'Industrial zones map', loading: 'Loading the comparison…', open: 'Open the map', missing: 'This comparison cannot be found. Open the map to search again.' },
+  ar: { title: 'خريطة المناطق الصناعية', loading: 'جارٍ تحميل المقارنة…', open: 'فتح الخريطة', missing: 'تعذّر العثور على هذه المقارنة. افتح الخريطة للبحث من جديد.' },
 }
 
 export default function SharedComparison({ lang }) {
@@ -24,6 +24,7 @@ export default function SharedComparison({ lang }) {
         <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="40" /></span>
         <h1>{s.title}</h1>
       </header>
+      {!card && !err && <p className="muted" role="status">{s.loading}</p>}
       {card && <ComparisonCard card={card} lang={lang} qr={false} />}
       {err && <p className="softcard" role="alert">{s.missing}</p>}
       <p><a className="ghost" href="#/"><MapIcon size={16} />{s.open}</a></p>

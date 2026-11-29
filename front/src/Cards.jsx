@@ -12,8 +12,18 @@ const T = {
     port: 'ميناء', autoroute: 'طريق سيارة', aeroport: 'مطار', gare: 'محطة', open: 'فتح على الخريطة', cheapest: 'الأرخص',
     biggest: 'الأكبر', yes: 'نعم', no: 'لا', why: 'لماذا هذه النصيحة', share: 'خذها على هاتفي', onto: 'المصدر: أنطولوجيا القطاعات لدى دليلة' },
 }
-// The tool's source id (« ontologie:dalila ») is for the log; the visitor reads where the path comes from.
-const sourceLabel = (src, s) => (String(src).startsWith('ontologie') ? s.onto : src)
+const colon = (lang) => (lang === 'fr' || !T[lang] ? ' : ' : ': ')
+// The tool's source id (« ontologie:dalila ») is for the log, never shown: the visitor reads where the path comes from, or nothing.
+const sourceLabel = (src, s) => (String(src).startsWith('ontologie') ? s.onto : null)
+// The ontology names its relations in French (dalila/ontology, `rel`); the visitor reads them in their language.
+const REL = {
+  'relève de': { en: 'comes under', ar: 'يتبع' },
+  'a besoin de': { en: 'needs', ar: 'يحتاج إلى' },
+  'proche de': { en: 'near', ar: 'قريب من' },
+  'passe par': { en: 'goes through', ar: 'يمرّ عبر' },
+  'peut bénéficier de': { en: 'may benefit from', ar: 'يمكن أن يستفيد من' },
+}
+export const relation = (lien, lang) => REL[lien]?.[lang] || lien
 const nf = new Intl.NumberFormat('fr-FR')
 const num = (v, unit) => (v == null ? '—' : `${nf.format(v)}${unit}`)
 
@@ -49,7 +59,7 @@ export function ComparisonCard({ card, lang, onLot, qr = true }) {
           </tbody>
         </table>
       </div>
-      {lots.some((l) => l.zdr) && card.aide_zdr && <p className="muted small">ZDR : {card.aide_zdr}</p>}
+      {lots.some((l) => l.zdr) && card.aide_zdr && <p className="muted small">{s.zdr}{colon(lang)}<bdi>{card.aide_zdr}</bdi></p>}
       {qr && (
         <details className="share">
           <summary><Phone size={15} />{s.share}</summary>
@@ -64,19 +74,19 @@ export function ReasoningCard({ card, lang, onZone }) {
   const s = T[lang] || T.fr
   return (
     <details className="card reasoning">
-      <summary><Steps size={15} />{s.why}{card.secteur ? ` : ${card.secteur}` : ''}</summary>
+      <summary><Steps size={15} /><span>{s.why}{card.secteur && <>{colon(lang)}<bdi>{card.secteur}</bdi></>}</span></summary>
       <ol className="path">
         {(card.chemin || []).map((e, i) => (
           <li key={i}>
             <bdi className="node">{e.de}</bdi>
-            <span className="rel"><Arrow size={13} className="flip" /><bdi>{e.lien}</bdi></span>
+            <span className="rel"><Arrow size={13} className="flip" /><bdi>{relation(e.lien, lang)}</bdi></span>
             {e.zone_id
               ? <button type="button" className="link node" onClick={() => onZone?.(e.zone_id)}><bdi>{e.vers}</bdi>{e.distance_km != null && <span className="dist">{num(e.distance_km, ' km')}</span>}</button>
               : <b className="node"><bdi>{e.vers}</bdi></b>}
           </li>
         ))}
       </ol>
-      {card.source && <p className="muted small">{sourceLabel(card.source, s)}</p>}
+      {sourceLabel(card.source, s) && <p className="muted small">{sourceLabel(card.source, s)}</p>}
     </details>
   )
 }

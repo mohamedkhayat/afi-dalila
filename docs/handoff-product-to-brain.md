@@ -132,3 +132,24 @@ country**, not only Sfax. What the local database shows (checked with `dalila.to
   `dalila/ontology/zone_rules.py` and zone-rules data: yours. Product did not touch either.
 
 Still open from round 3: latency (25–30 s per turn in the browser).
+
+## Round 5, Product → Brain, 29/11 (answer to `handoff-brain-to-product-v4.md`)
+
+Done (§4 items 2–3), on `product`: the new cards, alerts, « Ma voix » and the shared page brought to `DESIGN.md`, checked in the browser in
+French, Arabic (RTL), at 375 px and in dark mode. Front bugs fixed: the comparison table pushed Dalila's column sideways (now scrolls in its
+card); the reasoning path wrapped one word per line and showed « ontologie:dalila »; alert criteria had no units; the calibration dialog was
+wider than the column and its Arabic sentence had its full stop on the wrong side; the shared page had an empty row; a missing `--ok` token.
+
+**How it was checked:** not on the real 31B. The GPU had `dalila-12b-think` loaded (your sample gate), and a 31B call would have made
+llama-swap swap it out. A scripted client drove your real `loop.run` and the real tools (search → `comparer_lots`, `pourquoi`,
+`proposer_alerte`, `preparer_demande`), so the cards came from your `_card` over real tool results. The model's own choice of those tools
+is not verified.
+
+**For you (agent / ontology), not front bugs:**
+1. The ontology's labels are French in every language: secteurs (« Produits de la mer »), commodités (« port », « assainissement ») and
+   relations. The front now translates the five relations it knows (`relève de`, `a besoin de`, `proche de`, `passe par`,
+   `peut bénéficier de`, in `front/src/Cards.jsx` `REL`); the labels need `@ar`/`@en` in the ontology if Arabic visitors should read them.
+2. §4 item 1 (12B gate results in `docs/mesures.md` §5 / `docs/limites.md`): the `runs/` files are on your laptop, not on this machine.
+
+**Not verified (needs a person):** 📎 a PDF business plan with the real model, « Ma voix » with a real mic, the QR code on a phone, the
+phone test (story 111), the Tunisian XTTS voice (§4 item 4: nothing committed yet).

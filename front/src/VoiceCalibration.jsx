@@ -18,6 +18,9 @@ const L = {
     names: { tn: 'تونسي', fr: 'Français', ar: 'العربية الفصحى', en: 'English', de: 'Deutsch', tr: 'Türkçe' } },
 }
 
+// Writing direction and language tag of each sentence to read (« tn » is Tunisian Arabic).
+const SCRIPT = { tn: { dir: 'rtl', lang: 'ar-TN' }, ar: { dir: 'rtl', lang: 'ar' } }
+
 export default function VoiceCalibration({ lang, onClose }) {
   const s = L[lang] || L.fr
   const [phrases, setPhrases] = useState(null)
@@ -56,7 +59,7 @@ export default function VoiceCalibration({ lang, onClose }) {
         </div>
         {phrases && [...chosen].map((code) => (
           <div key={code} className="calib-row">
-            <p className="calib-phrase"><b>{s.names[code]}</b><bdi dir={code === 'tn' || code === 'ar' ? 'rtl' : 'ltr'} lang={code === 'tn' ? 'ar-TN' : code}>{phrases[code]}</bdi></p>
+            <p className="calib-phrase"><b>{s.names[code]}</b><bdi dir={SCRIPT[code]?.dir || 'ltr'} lang={SCRIPT[code]?.lang || code}>{phrases[code]}</bdi></p>
             <button type="button" className={active === code ? 'primary rec' : 'ghost'} onClick={() => read(code)} disabled={!!active && active !== code}>
               {done[code] ? <Check size={14} /> : <Mic size={14} />} {active === code ? s.reading : s.read}</button>
             {done[code] && <p className="muted small">{s.heard} <bdi>{done[code]}</bdi></p>}
