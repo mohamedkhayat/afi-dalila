@@ -3,7 +3,8 @@
 - Speech to text: faster-whisper, two passes. The multilingual `small` model detects the language and transcribes
   fr, en, de, tr; when it hears Arabic, the audio is run again through the Tunisian derja model.
 - Text to speech: Piper, one voice per language (fr, en, ar, de, tr). Tunisian, Algerian and Libyan are read with the
-  Arabic voice and the answer carries a notice. Figures and units are spelled out with `num2words` first, so « 3 000 m² » is
+  Arabic voice and the answer carries a notice; on the demo laptop, `AFI_TTS_TN=xtts` reads Tunisian with a derja XTTS-v2 voice
+  on the GPU instead (demo only, non-commercial licence; `XttsTunisianTTS`). Figures and units are spelled out with `num2words` first, so « 3 000 m² » is
   said « trois mille mètres carrés ».
 - Engines are injected: the tests and `AFI_VOICE_FAKE=1` use the fakes; a missing engine raises `VoiceUnavailable`, which the
   routes turn into a text-only answer (BNF4).
@@ -461,6 +462,99 @@ class PiperTTS:
             raise VoiceUnavailable("piper-tts is not installed (uv sync --extra voice)") from e
         except Exception as e:
             raise VoiceUnavailable(f"tts failed: {type(e).__name__}") from e
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?؟؛\n])\s+")
+
+
+def split_for_tts(text: str, limit: int = 160) -> list[str]:
+    """Sentences, then words, so no piece is longer than `limit` characters (XTTS cuts Arabic at 166)."""
+    parts: list[str] = []
+    for sentence in _SENTENCE_END.split(text):
+        cur = ""
+        for word in sentence.split():
+            if cur and len(cur) + 1 + len(word) > limit:
+                parts.append(cur)
+                cur = ""
+            cur = f"{cur} {word}" if cur else word[:limit]
+        if cur:
+            parts.append(cur)
+    return parts
+
+
+def _wav16(samples, rate: int) -> bytes:
+    import numpy as np
+
+    pcm = (np.clip(np.asarray(samples, dtype=np.float32), -1, 1) * 32767).astype("<i2")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+    return buf.getvalue()
+
+
+class XttsTunisianTTS:
+    """A Tunisian voice for `tn` answers: XTTS-v2 fine-tuned on derja (`Mui17/tunisian-xtts-v1`), on the demo laptop's GPU.
+    DEMO ONLY: the base weights are under the Coqui Public Model License (non-commercial, outputs included); never shipped to
+    AFI (docs/licences-product.md). XTTS clones a voice: `AFI_XTTS_SPEAKER_WAV` is a 6-10 s Tunisian clip (LinTO, CC-BY 4.0;
+    INSTALL.md). The model and the speaker are loaded once; any failure is a `VoiceUnavailable` and the route reads Piper Arabic."""
+
+    RATE = 24000
+
+    def __init__(self, model_dir: str | None = None, speaker_wav: str | None = None, device: str | None = None, model=None) -> None:
+        self.dir = Path(model_dir or os.environ.get("AFI_XTTS_MODEL_DIR", "models/tunisian-xtts-v1"))
+        self.speaker_wav = speaker_wav or os.environ.get("AFI_XTTS_SPEAKER_WAV", str(self.dir / "ref.wav"))
+        self.device = device or os.environ.get("AFI_XTTS_DEVICE", "cuda")
+        self._model, self._latents = model, None
+        self._lock = threading.Lock()  # one model on one GPU: one answer at a time
+
+    def _load(self):
+        ckpt = self.dir / "model.pth"
+        if not ckpt.exists() or not Path(self.speaker_wav).exists():
+            raise VoiceUnavailable(f"no Tunisian XTTS model or speaker clip under {self.dir} (see INSTALL.md)")
+        try:
+            from TTS.tts.configs.xtts_config import XttsConfig
+            from TTS.tts.models.xtts import Xtts
+        except ImportError as e:
+            raise VoiceUnavailable("coqui-tts is not installed (see INSTALL.md)") from e
+        cfg = XttsConfig()
+        cfg.load_json(str(self.dir / "config.json"))
+        m = Xtts.init_from_config(cfg)
+        m.load_checkpoint(cfg, checkpoint_path=str(ckpt), vocab_path=str(self.dir / "vocab.json"), use_deepspeed=False, eval=True)
+        return m.to(self.device)
+
+    def synthesize(self, text: str, lang: str) -> bytes:
+        try:
+            with self._lock:
+                if self._model is None:
+                    self._model = self._load()
+                if self._latents is None:
+                    self._latents = self._model.get_conditioning_latents(audio_path=self.speaker_wav)
+                gpt, speaker = self._latents
+                import numpy as np
+
+                wavs = [np.asarray(self._model.inference(part, "ar", gpt, speaker)["wav"], dtype=np.float32).reshape(-1)
+                        for part in split_for_tts(text)]
+            if not wavs:
+                raise VoiceUnavailable("nothing to read")
+            return _wav16(np.concatenate(wavs), self.RATE)
+        except VoiceUnavailable:
+            raise
+        except Exception as e:  # CUDA out of memory, a bad checkpoint…: the Arabic voice reads instead (BNF4)
+            raise VoiceUnavailable(f"xtts failed: {type(e).__name__}") from e
+
+
+def tn_engine():
+    """The Tunisian voice when `AFI_TTS_TN=xtts` (demo laptop only) and speech is not switched off; otherwise None."""
+    from dalila import settings
+
+    if os.environ.get("AFI_TTS_TN") != "xtts" or settings.effective()["tts"] == "off":
+        return None
+    if "tts_tn:xtts" not in _ENGINES:
+        _ENGINES["tts_tn:xtts"] = XttsTunisianTTS()
+    return _ENGINES["tts_tn:xtts"]
 
 
 _ENGINES: dict[str, object] = {}

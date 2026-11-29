@@ -37,5 +37,17 @@ mkdir -p models && curl -L -o /tmp/linto.zip https://huggingface.co/linagora/lin
 unzip -q /tmp/linto.zip -d /tmp/linto && mv /tmp/linto/vosk-model models/linto-asr-ar-tn   # or AFI_STT_LINTO_MODEL=<path>
 ```
 
+Optional, demo laptop only: the Tunisian voice (XTTS-v2 fine-tuned on derja, 5.6 GB, **non-commercial licence: demo only, never shipped to AFI**, see `docs/licences-product.md`). Needs an NVIDIA GPU (~2.5 GB VRAM). Install into the venv without `uv sync` (it would remove other wheels):
+
+```bash
+uv pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+uv pip install coqui-tts
+HF_HUB_DISABLE_XET=1 uv run --no-sync hf download Mui17/tunisian-xtts-v1 --local-dir models/tunisian-xtts-v1
+# speaker clip: a 6-10 s LinTO derja clip (CC-BY-4.0) saved as models/tunisian-xtts-v1/ref.wav (or AFI_XTTS_SPEAKER_WAV=<path>)
+AFI_TTS_TN=xtts uv run --no-sync uvicorn dalila.api:create_app --factory --port 8000
+```
+
+Tunisian answers are then read by that voice with no « lu en arabe standard » notice; if it is missing or fails, Piper Arabic reads them with the notice. `AFI_XTTS_DEVICE=cpu` works but is slow.
+
 Optional, once online: Piper voices in `voices/<lang>.onnx` (see `docs/licences-product.md`), map tiles for the demo zones (`cd front && npm run tiles`).
 Checks: `uv run pytest` and `cd front && npm test`. Engines and active languages can then be changed from the agent de l'AFI page, « Réglages ».
