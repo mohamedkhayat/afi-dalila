@@ -5,12 +5,23 @@ Brain worked through the night on both tracks and the 12B. Pull `main` first (`g
 Suite: `uv run pytest tests scripts` = 482 passed, 4 skipped. Commits up to `2bf5718` on `main` (`--sample` for the eval, gate sample mode). Front: `cd front && npm ci && npm test && npm run build` (25 tests).
 **Never `uv sync`**: it removes `pyarrow`, the NVIDIA wheels (STT on GPU), `segno`, and the XTTS packages; use `uv pip install` or `uv sync --inexact`.
 
-## 1. Running right now (updated 05:10)
+## 1. State (updated 29/11 morning)
 
-| What | Where | How to check | When it ends |
-|---|---|---|---|
-| **12B sample gate**: 153 lines spread over every intent and language, on `dalila-12b-think` (thinking capped at 2,048 tokens), then on `gemma4-12b-base` (plain 12B) | laptop, background shell, `GATE_SAMPLE=150 bash distill/gate.sh dalila-12b-think gemma4-12b-base` | `tail runs/gate_sample.log`; progress `tail -1 runs/gate_dalila-12b-think_s150.log` (n/153) | ~15–25 min per model |
-| **Tunisian voice (XTTS)**: a Brain subagent | laptop GPU (RTX 4070); files below | its files are uncommitted until it finishes | when it reports |
+**Decision: the demo keeps `gemma4-31b`.** Both 12B variants fail the gate (below). llama-swap was unloaded afterwards. The
+`gemma4-12b-base` sample did not run (the 31B was loaded by Project 2, the gate refused a busy GPU); rerun only when the GPU is idle:
+`GATE_SAMPLE=150 bash distill/gate.sh gemma4-12b-base`.
+
+**Thinking does not rescue the 12B** (same 153 sample lines, every intent and language):
+
+| | figures | tags | **tool** | language | ≤ 35 s | gate |
+|---|---|---|---|---|---|---|
+| `dalila-12b` (no thinking) | 153/153 | 153/153 | **20/153** | 147/153 | 146/153 | FAIL 0.13 (full set) |
+| `dalila-12b-think` (≤ 2,048 thinking tokens) | 153/153 | 153/153 | **29/153** | 146/153 | 51/153 (p95 **131 s**) | FAIL 0.18 vs 0.86 |
+
+Thinking adds 9 tool calls and costs 15× the latency; tools are still never called for fiche, guided_service, sources, voisinage, contact.
+The cause is the training data, not the serving: see §6.
+
+The Tunisian voice (XTTS) code is committed (`4badd0d`); the subagent died before installing it. Brain is finishing the install and the test (§4.4).
 
 The gate writes `runs/gate_<model>[_s150].md` (table), `.json` (rows), `.decision.txt` (`python -m dalila.eval.gate runs/measure3.json runs/gate_<model>.json`:
 the 12B replaces the 31B only at ≥ 90 % of the 31B on checked lines with figures and tags at 100 %). `runs/measure3.json` is the 31B reference
@@ -25,15 +36,10 @@ run the `dalila.eval.gate` line by hand (it happened once).
 | 31B reference (thinking) | 448/448 | 448/448 | 399/448 | 426/448 | 436/448 | 227/448 (p95 73 s, 6 at a time) | n/a |
 
 Gate: **FAIL**, quality 0.13 vs the 31B's 0.86 (318 checked lines). Without thinking the 12B almost never calls a tool: it answers from
-general knowledge (safe: no figure, no tag invented, but not AFI's data). With thinking on, the smoke test before the gate chained tools
-correctly (`search_lots`, `zones_autorisant`, `pourquoi`). Hence the thinking sample now running: compare its « tool » column with the
-no-thinking run **on the same lines** (filter `runs/gate_dalila-12b.json` rows by the ids in `runs/gate_dalila-12b-think_s150.json`) and
-with the 31B (`runs/measure3.json`). Also watch the p95: 2,048 thinking tokens can cost 25–70 s under load.
+general knowledge (safe: no figure, no tag invented, but not AFI's data).
 
-**Uncommitted files belong to the XTTS subagent** (do not commit them half done): `INSTALL.md`, `dalila/routers/voice.py`, `dalila/voice/__init__.py`,
-`docs/licences-product.md`, `tests/test_voice_tunisian.py`. It was told to commit them itself on `brain` with explicit paths, report the
-licence verdict of `tunisian-xtts-v1` (the base XTTS-v2 weights are CPML, non-commercial: demo-only unless the card says otherwise), its GPU
-time per sentence, and wavs in `data/cache/xtts/`. If it never commits: run the suite, read its diff, then decide.
+**Tunisian voice licence**: `Mui17/tunisian-xtts-v1` is a fine-tune of `coqui/XTTS-v2` (Coqui Public Model License: non-commercial, outputs
+included). **Demo only, never shipped to AFI**; opt-in with `AFI_TTS_TN=xtts`, otherwise Piper Arabic with its notice (`docs/licences-product.md`).
 
 ## 2. The 12B (ADR 0002), what was done
 
@@ -69,11 +75,7 @@ One `action` per reply (contract): demande > comparaison > alerte > raisonnement
 
 ## 4. Your work, in order
 
-1. **When the sample gate ends**: compare `dalila-12b-think`, `dalila-12b` (no thinking, same lines) and the 31B column by column; put the
-   results and the decision in `docs/mesures.md` §5 and `docs/limites.md` (12B row), commit, push. If a 12B variant passes (≥ 90 % of the 31B,
-   figures and tags 100 %), run it on the full set (`bash distill/gate.sh <model>`) before telling the human; the demo default stays the 31B
-   until they say. Unload llama-swap afterwards (`curl -H "Authorization: Bearer $AFI_LLM_API_KEY" http://100.80.43.34:8080/unload`) so
-   Project 2 gets the GPU back.
+1. ~~Sample gate~~ done (§1): the 31B stays. Do not switch `AFI_LLM_MAIN`.
 2. **Click through the new features in the browser on the real 31B** (none of them was seen with the real model): « compare ces 3 lots »
    after a search, « j'ai un projet de pêche, à qui m'adresser ? » (reasoning card), signed in as promoteur « préviens-moi si un lot de
    3000 m² se libère à Sousse » then « Créer l'alerte » then « Mes alertes », 📎 a PDF business plan, « Ma voix » with a real mic, the QR code
@@ -99,9 +101,11 @@ One `action` per reply (contract): demande > comparaison > alerte > raisonnement
 - Result: tool calls collapsed (60/458, §1). The traces taught tool calls without the 31B's reasoning (the client does not return it), so the
   12B seems to rely on thinking to decide to call a tool.
 - **`dalila-12b-think`** (added 05:00, `~/scripts/start_dalila-12b-think.sh`): same Q4_K_M, `--reasoning-budget 2048` (the human asked for more
-  than 1,024), thinking on. It is the variant being measured now. If it calls tools well but is slow, try 4096 for quality or 1024 for speed;
-  if it still calls few tools, the next training should keep the teacher's reasoning in the traces (return `reasoning_content` from the client
-  in `distill/traces.py`) and train with the `gemma-4-thinking` template.
+  than 1,024), thinking on. **Measured: tool 29/153 vs 20/153 without thinking, p95 131 s: fails too.** So the fix is a second training,
+  not a serving flag: (a) keep the teacher's reasoning in the traces (return `reasoning_content` from the client in `distill/traces.py`) and
+  train with the `gemma-4-thinking` template; (b) many more traces (234 vs 6,729 chat rows: the chat data taught « answer directly »; weight
+  traces much higher or drop most chat rows); (c) cover the intents with 0 tool calls (fiche, guided_service, sources, voisinage, contact).
+  Needs a GPU window agreed with Project 2.
 - The app's client sends no `max_tokens`; llama.cpp then allows thinking + answer up to the slot context (12k), so the budget is the only cap.
 
 ## 7. Rules that bit tonight
