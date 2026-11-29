@@ -187,8 +187,22 @@ AR_MIN = 0.05          # Arabic at least this likely: derja (Whisper often hears
 ARABIC_SHARE = 0.3     # French or English heard: derja if LinTO writes at least this share of its words in Arabic letters
 SURE = 0.99            # French or English this certain is taken as is (derja mixed with French never went above 0.988 on the test clips)
 LINTO_SURE = 0.95      # Arabic heard: LinTO's mean word confidence this high is derja (MSA clips: at most 0.926)
+LATIN_SURE = 0.8       # a Latin language at least this likely, and Whisper's own words confident, is that language (real Tunisian speakers:
+LATIN_LP = -0.7        # French 0.94-0.99 at -0.2..-0.5; derja mixed with French at -0.84..-1.0; docs/evaluations/stt.md « Real voices »)
 MSA_LP = -0.42         # otherwise Whisper small in Arabic this sure of its words (mean token log-prob) is MSA (FLEURS ar: all ≥ -0.413)
 _ARABIC_WORD = re.compile("[\u0600-\u06ff]")
+
+
+def _preload_cuda_dlls() -> None:
+    """Windows: the pip wheels nvidia-cublas-cu12 / nvidia-cudnn-cu12 are not on the DLL search path; load them by full path."""
+    if os.name != "nt":
+        return
+    import ctypes
+    import glob
+    import site
+    for dll in ("cublasLt64_12", "cublas64_12", "cudnn64_9"):
+        for p in glob.glob(os.path.join(site.getsitepackages()[-1], "nvidia", "*", "bin", dll + ".dll")):
+            ctypes.WinDLL(p)
 
 
 def decode_16k(audio: bytes) -> bytes:
@@ -209,11 +223,12 @@ class RoutedSTT:
     detection: LinTO sure of its words means derja, else Whisper sure of its Arabic words means MSA (docs/evaluations/stt.md).
     The four steps are injected, so the routing is tested without models."""
 
-    def __init__(self, detect=None, linto=None, whisper=None, decode=None, whisper_ar=None):
+    def __init__(self, detect=None, linto=None, whisper=None, decode=None, whisper_ar=None, whisper_lp=None):
         self.detect = detect or self._detect
         self.linto = linto or self._linto
         self.whisper = whisper or self._whisper
         self.whisper_ar = whisper_ar or self._whisper_ar
+        self.whisper_lp = whisper_lp or self._whisper_ar  # (text, mean log-prob) in a given language
         self.decode = decode or decode_16k
         self._w = self._v = None
         self._last = threading.local()  # per request thread: the last clip and its speech
@@ -248,7 +263,11 @@ class RoutedSTT:
                     return enc
 
             threads = int(os.environ.get("AFI_STT_THREADS", 0)) or max(4, (os.cpu_count() or 8) // 2)
-            self._w = SharedEncoder(os.environ.get("AFI_STT_MODEL", "small"), device="cpu", compute_type="int8", cpu_threads=threads)
+            device = os.environ.get("AFI_STT_DEVICE", "cpu")  # the demo laptop's GPU runs large-v3-turbo fast; AFI's server is CPU only
+            if device == "cuda":
+                _preload_cuda_dlls()
+            self._w = SharedEncoder(os.environ.get("AFI_STT_MODEL", "small"), device=device, compute_type="int8" if device == "cpu" else "float16",
+                                    cpu_threads=threads)
         return self._w
 
     @staticmethod
@@ -331,6 +350,10 @@ class RoutedSTT:
                 return self._arabic(pcm, p.get("ar", 0))
             if best in ("de", "tr") or p[best] >= SURE:
                 return Transcript(self.whisper(pcm, best), best, f"whisper ({best} {p[best]:.2f})")
+            if p[best] >= LATIN_SURE:  # a Tunisian speaking French or English: Whisper fairly sure, and sure of its own words
+                text, lp = self.whisper_lp(pcm, best)
+                if lp >= LATIN_LP:
+                    return Transcript(text, best, f"whisper ({best} {p[best]:.2f}, {lp:.2f})")
             derja = self.linto(pcm)[0]  # French or English heard: derja mixed with them, or the language itself?
             words = derja.split()
             if words and sum(1 for w in words if _ARABIC_WORD.search(w)) / len(words) >= ARABIC_SHARE:

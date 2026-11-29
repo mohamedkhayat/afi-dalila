@@ -277,3 +277,33 @@ Not measured:
 Reproduce: `uv pip install pyarrow`, download the two test parquets of `linagora/linto-dataset-audio-ar-tn`
 (`data/TunSwitchCS/test`, `data/TunSwitchTO/test`), then
 `python -I docs/evaluations/stt/bench_routed.py <parquet dir> <out.json>` (needs `voices/` for the Piper sentences).
+
+## Real voices (29/11): the team's own recordings
+
+**Why.** The thresholds above were tuned on native phone speech (MINDS-14, FLEURS) and on TunSwitch. On a Tunisian speaking French or
+English, Whisper hears « a little Arabic » or is less than 99 % sure, and the old rule sent the clip to LinTO, which writes Arabic letters:
+French came back as Arabic gibberish (the user's first complaint).
+
+**Data.** 40 clips recorded with `scripts/team_tools.py` (« Enregistrer »), 8 each in standard Arabic, French, English, derja, and French
+mixed with derja; read sentences of the AFI domain, one speaker. `data/cache/recordings/` (gitignored).
+
+**Method.** `docs/evaluations/stt/real_features.py` keeps per clip Whisper's language probabilities, LinTO's text and confidence, and
+Whisper's text and mean log-probability in the detected language and in Arabic; rules are compared offline on these features, then the
+live `RoutedSTT` is measured end to end with `docs/evaluations/stt/real_recordings.py` (same normalisation as the earlier benches).
+
+**Rule added.** A Latin language at least 0.8 likely whose own words Whisper writes with a mean log-probability of at least -0.7 is that
+language (French 0.94-0.99 at -0.2..-0.5 on these clips; derja mixed with French at -0.84..-1.0). The Arabic branch is unchanged: on these
+read sentences LinTO and Whisper are close on derja, while on natural derja (TunSwitch) LinTO is far better.
+
+**Word error rate, live service, before → after** (CPU = Whisper small int8, AFI's server; GPU = large-v3-turbo float16 on the demo laptop's RTX 4070):
+
+| Clips | before (CPU) | after (CPU) | after (GPU, turbo) | p95 time GPU |
+|---|---|---|---|---|
+| French | 76.8 % | 36.2 % | 15.9 % | 0.42 s |
+| English | 90.5 % | 33.3 % | 19.0 % | 0.46 s |
+| Standard Arabic | 87.5 % | 87.5 % | 53.6 % | 1.35 s |
+| Derja | 68.1 % | 68.1 % | 68.1 % | 0.86 s |
+| French + derja | 76.0 % | 70.0 % | 68.0 % | 0.93 s |
+
+**Limits.** One speaker, 8 clips per language: the margins are thin. Derja stays the weakest; a per-speaker calibration is the next step.
+Demo setting: `AFI_STT_DEVICE=cuda`, `AFI_STT_MODEL=large-v3-turbo` (needs the NVIDIA cuBLAS/cuDNN wheels, see INSTALL.md).

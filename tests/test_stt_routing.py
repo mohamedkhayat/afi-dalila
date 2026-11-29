@@ -6,9 +6,9 @@ from dalila.voice import RoutedSTT
 
 
 class Fake:
-    def __init__(self, probs, linto="", whisper="", linto_conf=1.0, ar="", ar_lp=-1.0):
+    def __init__(self, probs, linto="", whisper="", linto_conf=1.0, ar="", ar_lp=-1.0, w_lp=-0.3):
         self.probs, self.linto_text, self.whisper_text, self.calls = probs, linto, whisper, []
-        self.linto_conf, self.ar_text, self.ar_lp = linto_conf, ar, ar_lp
+        self.linto_conf, self.ar_text, self.ar_lp, self.w_lp = linto_conf, ar, ar_lp, w_lp
 
     def detect(self, pcm):
         self.calls.append("detect")
@@ -26,9 +26,13 @@ class Fake:
         self.calls.append("whisper_ar")
         return self.ar_text, self.ar_lp
 
+    def whisper_lp(self, pcm, lang):
+        self.calls.append(f"whisper_lp:{lang}")
+        return self.whisper_text, self.w_lp
+
 
 def stt(f):
-    return RoutedSTT(detect=f.detect, linto=f.linto, whisper=f.whisper, whisper_ar=f.whisper_ar, decode=lambda b: b)
+    return RoutedSTT(detect=f.detect, linto=f.linto, whisper=f.whisper, whisper_ar=f.whisper_ar, whisper_lp=f.whisper_lp, decode=lambda b: b)
 
 
 def test_derja_linto_is_sure_of_stays_with_linto_without_waiting_for_whisper():
@@ -81,7 +85,7 @@ def test_a_small_chance_of_arabic_still_gets_the_arabic_check():
 
 
 def test_french_heard_as_derja_mixed_with_french_stays_with_linto():
-    f = Fake({"ar": 0.01, "fr": 0.95}, linto="لرواحنا c'est une relation لي ما يراوهاش", whisper="c'est une relation")
+    f = Fake({"ar": 0.01, "fr": 0.95}, linto="لرواحنا c'est une relation لي ما يراوهاش", whisper="c'est une relation", w_lp=-0.84)  # Whisper unsure of its French
     t = stt(f).transcribe(b"x")
     assert t.texte.startswith("لرواحنا") and t.lang == "tn"
 
@@ -151,3 +155,17 @@ def test_background_arabic_passes_are_bounded_and_slots_come_back():
     time.sleep(0.2)
     assert v._SLOTS.acquire(blocking=False) and v._SLOTS.acquire(blocking=False)
     v._SLOTS.release(); v._SLOTS.release()
+
+
+# ---- measured on the team's own recordings (Tunisians speaking French and English, docs/evaluations/stt.md « Real voices ») ----------
+
+def test_a_tunisian_speaking_french_goes_to_whisper_when_its_french_is_confident():
+    # fr-01: French 0.94 sure, Whisper's words at -0.46: it is French, not derja (LinTO turned it into Arabic letters)
+    f = Fake({"ar": 0.005, "fr": 0.94}, linto="ريشارش دو صفاقس", whisper="Je cherche un terrain industriel près de Sfax.", w_lp=-0.46)
+    t = stt(f).transcribe(b"x")
+    assert t.lang == "fr" and t.texte.startswith("Je cherche") and "linto" not in f.calls
+
+
+def test_an_unsure_latin_language_still_falls_back_to_linto():
+    f = Fake({"ar": 0.01, "en": 0.7}, linto="هاو مكش", whisper="How much", w_lp=-0.5)  # below 0.8: derja mixed with English is possible
+    assert stt(f).transcribe(b"x").lang == "tn"
