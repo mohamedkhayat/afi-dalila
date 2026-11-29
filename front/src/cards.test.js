@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { relation } from './Cards.jsx'
+import { nom, relation } from './Cards.jsx'
+
+describe('« pourquoi ce conseil » names in the visitor’s language', () => {
+  const noms = { 'Produits de la mer': { fr: 'Produits de la mer', en: 'Seafood and fishing', ar: 'منتوجات البحر' } }
+  it('shows the ontology’s name in Arabic or English', () => {
+    expect(nom('Produits de la mer', noms, 'ar')).toBe('منتوجات البحر')
+    expect(nom('Produits de la mer', noms, 'en')).toBe('Seafood and fishing')
+  })
+  it('keeps a name the ontology does not translate (a zone) as it comes', () => {
+    expect(nom('LA GOULETTE', noms, 'ar')).toBe('LA GOULETTE')
+    expect(nom('Produits de la mer', undefined, 'ar')).toBe('Produits de la mer')
+  })
+})
 
 describe('« pourquoi ce conseil » relations in the visitor’s language', () => {
   it('reads the ontology’s relations in Arabic and English', () => {

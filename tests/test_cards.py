@@ -35,6 +35,24 @@ def test_a_pourquoi_answer_carries_its_reasoning_path(conn):
     assert r["action"]["type"] == "raisonnement" and r["action"]["chemin"][0] == {"de": "Pêche", "lien": "relève de", "vers": "APIA"}
 
 
+def test_pourquoi_names_every_step_in_english_and_arabic():
+    from dalila.ontology import pourquoi
+    noms = pourquoi("pêche")["data"]["noms"]
+    assert noms["mer"] == {"fr": "Produits de la mer", "en": "Seafood and fishing", "ar": "منتوجات البحر"}
+    assert noms["apia"]["ar"] == "وكالة النهوض بالاستثمارات الفلاحية"
+    assert noms["port"]["en"] == "port" and noms["port"]["ar"] == "ميناء"
+
+
+def test_the_reasoning_card_carries_the_names_in_the_visitors_languages(conn):
+    path = [{"from": "mer", "rel": "relève de", "to": "apia"}]
+    noms = {"mer": {"fr": "Pêche", "ar": "منتوجات البحر"}, "apia": {"fr": "APIA", "ar": "وكالة النهوض بالاستثمارات الفلاحية"}}
+    fake = {"pourquoi": lambda **kw: {"data": {"secteur": "mer", "path": path, "labels": {"mer": "Pêche", "apia": "APIA"}, "noms": noms}, "source": "ontologie"}}
+    client = FakeClient([Reply("", [{"id": "1", "name": "pourquoi", "arguments": {"secteur": "pêche"}}]), Reply("Adressez-vous à l'APIA.")])
+    card = respond("j'ai un projet de pêche, à qui m'adresser ?", [], "fr", {}, client=client, tools=fake)["action"]
+    assert card["chemin"][0] == {"de": "Pêche", "lien": "relève de", "vers": "APIA"}  # the steps keep their shape
+    assert card["noms"]["Pêche"]["ar"] == "منتوجات البحر" and card["noms"]["APIA"]["ar"] == "وكالة النهوض بالاستثمارات الفلاحية"
+
+
 def test_a_demande_wins_over_the_other_cards(conn):
     form = {"lot_id": f"{KORBA}-01"}
     fake = {"preparer_demande": lambda **kw: {"data": {"formulaire": form, "submitted": False, "manque": []}, "source": "afi"},

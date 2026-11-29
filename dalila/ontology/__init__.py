@@ -55,6 +55,15 @@ def _label(g: Graph, node, lang="fr") -> str:
     return ls.get(lang) or next(iter(ls.values()), str(node).removeprefix(str(AFI)))
 
 
+NOMS_LANGS = ("fr", "en", "ar")  # the languages the interface shows (Tunisian, Algerian and Libyan visitors read the Arabic)
+
+
+def _noms(g: Graph, node) -> dict[str, str]:
+    """A node's main label in each interface language, for cards the visitor reads in their own language."""
+    ls = {str(o.language): str(o) for o in g.objects(node, RDFS.label)}
+    return {lang: ls[lang] for lang in NOMS_LANGS if lang in ls}
+
+
 def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
     """The path secteur -> organisme and useful commodités (BF20). `secteur` may be a secteur id or any label or project word.
 
@@ -79,7 +88,9 @@ def pourquoi(secteur: str, zone_id: str | None = None, extra=None) -> dict:
         commodites.append({"id": str(c[0]).removeprefix(str(AFI)), "label": _label(g, c[0])})
         path.append({"from": sid, "rel": "a besoin de", "to": commodites[-1]["id"]})
     labels = {sid: _label(g, AFI[sid]), **{x["id"]: x["label"] for x in organismes + commodites}}
-    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path, "labels": labels},
+    noms = {cid: _noms(g, AFI[cid]) for cid in labels}
+    return {"data": {"secteur": sid, "label": _label(g, AFI[sid]), "organismes": organismes, "commodites": commodites, "path": path, "labels": labels,
+                     "noms": noms},
             "source": "ontologie:dalila"}
 
 

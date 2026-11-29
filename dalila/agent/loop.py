@@ -162,7 +162,9 @@ def _card(name: str, res: dict, current: dict | None) -> dict | None:
                            for z in zones_proches(x["id"])]
         except Exception:  # no database: the path alone
             pass
-        return {"type": "raisonnement", "secteur": data.get("label"), "chemin": chemin, "source": res.get("source")}
+        # each name the card shows, in the visitor's languages (the ontology's labels): keyed by the shown French name, so the steps keep their shape
+        noms = {lab.get(cid, cid): n for cid, n in (data.get("noms") or {}).items() if isinstance(n, dict)}
+        return {"type": "raisonnement", "secteur": data.get("label"), "chemin": chemin, "source": res.get("source"), "noms": noms}
     return current
 
 

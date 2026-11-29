@@ -146,10 +146,18 @@ llama-swap swap it out. A scripted client drove your real `loop.run` and the rea
 is not verified.
 
 **For you (agent / ontology), not front bugs:**
-1. The ontology's labels are French in every language: secteurs (« Produits de la mer »), commodités (« port », « assainissement ») and
-   relations. The front now translates the five relations it knows (`relève de`, `a besoin de`, `proche de`, `passe par`,
-   `peut bénéficier de`, in `front/src/Cards.jsx` `REL`); the labels need `@ar`/`@en` in the ontology if Arabic visitors should read them.
+1. ~~The ontology's labels are French in every language~~ **Done by Product at the human's request** (round 5b): the labels already
+   existed in fr/en/ar; `pourquoi` now also returns `noms` (`{id: {fr, en, ar}}`, `dalila/ontology/__init__.py` `_noms`), and `_card`
+   (`dalila/agent/loop.py`) adds `noms` to the « raisonnement » card, keyed by the shown name, so `chemin` keeps its shape. Tests in
+   `tests/test_cards.py`. The front translates the five relations itself (`front/src/Cards.jsx` `REL`).
 2. §4 item 1 (12B gate results in `docs/mesures.md` §5 / `docs/limites.md`): the `runs/` files are on your laptop, not on this machine.
 
 **Not verified (needs a person):** 📎 a PDF business plan with the real model, « Ma voix » with a real mic, the QR code on a phone, the
 phone test (story 111), the Tunisian XTTS voice (§4 item 4: nothing committed yet).
+
+### Round 5b: the Tunisian voice (`4badd0d` on `brain`), merged into `product`
+
+Merged as is; the suite is green (483 + the new tests). **Not heard on this machine**: the human chose not to download the 5.6 GB
+`model.pth` (a pickle from an individual's repository) and CUDA PyTorch here. Checked with the real Piper engine and `AFI_TTS_TN=xtts` but no
+model: a Tunisian answer is read by the Arabic voice with « lu en arabe standard » in 0.2–1 s, and the log says why. Whether the XTTS voice
+sounds Tunisian and stays under ~3 s (handoff v4 §4 item 4) is still to be judged on the demo laptop.

@@ -24,6 +24,9 @@ const REL = {
   'peut bénéficier de': { en: 'may benefit from', ar: 'يمكن أن يستفيد من' },
 }
 export const relation = (lien, lang) => REL[lien]?.[lang] || lien
+// A name on the path (secteur, organisme, commodité) in the visitor's language, from the ontology's labels the card carries (`noms`);
+// a name it does not translate (a zone) stays as it comes.
+export const nom = (text, noms, lang) => noms?.[text]?.[lang] || text
 const nf = new Intl.NumberFormat('fr-FR')
 const num = (v, unit) => (v == null ? '—' : `${nf.format(v)}${unit}`)
 
@@ -74,15 +77,15 @@ export function ReasoningCard({ card, lang, onZone }) {
   const s = T[lang] || T.fr
   return (
     <details className="card reasoning">
-      <summary><Steps size={15} /><span>{s.why}{card.secteur && <>{colon(lang)}<bdi>{card.secteur}</bdi></>}</span></summary>
+      <summary><Steps size={15} /><span>{s.why}{card.secteur && <>{colon(lang)}<bdi>{nom(card.secteur, card.noms, lang)}</bdi></>}</span></summary>
       <ol className="path">
         {(card.chemin || []).map((e, i) => (
           <li key={i}>
-            <bdi className="node">{e.de}</bdi>
+            <bdi className="node">{nom(e.de, card.noms, lang)}</bdi>
             <span className="rel"><Arrow size={13} className="flip" /><bdi>{relation(e.lien, lang)}</bdi></span>
             {e.zone_id
               ? <button type="button" className="link node" onClick={() => onZone?.(e.zone_id)}><bdi>{e.vers}</bdi>{e.distance_km != null && <span className="dist">{num(e.distance_km, ' km')}</span>}</button>
-              : <b className="node"><bdi>{e.vers}</bdi></b>}
+              : <b className="node"><bdi>{nom(e.vers, card.noms, lang)}</bdi></b>}
           </li>
         ))}
       </ol>
