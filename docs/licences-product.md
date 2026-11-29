@@ -1,6 +1,6 @@
 # Models, voices and services of the Product track: licences and cost (BNF12, BNF9)
 
-Every engine runs on CPU on our own machine. No audio, text or personal data is sent to an external service; the browser's Web Speech API is not used (it sends audio to Google). Cost: none beyond the machine. The Brain track lists the language models (`gemma4-31b`, the distilled 12B, `d1-3b`) in its own table.
+Every engine runs on CPU on our own machine. No audio, text or personal data is sent to an external service; the browser's Web Speech API is not used (it sends audio to Google). Cost: none beyond the machine. The Brain track lists the language models (`gemma4-31b`, the distilled 12B, `d1-3b`) in its own table: `docs/licences-brain.md`.
 
 | What | Used for | Licence | Cost |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Every engine runs on CPU on our own machine. No audio, text or personal data is 
 | fastembed + `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | source passages by meaning (the model actually used) | Apache-2.0 | free |
 | fpdf2 | the project study PDF (story 100) | LGPL-3.0 (used as a library, unmodified) | free |
 | uharfbuzz (HarfBuzz) | Arabic shaping in that PDF | Apache-2.0 (HarfBuzz: MIT) | free |
+| pypdf | text of PDFs read from source URLs (story 106) | BSD-3-Clause | free |
 | DejaVu Sans | font of the study PDF (Latin and Arabic) | Bitstream Vera / public domain | free |
 | Leaflet | map | BSD-2-Clause | free |
 | OpenStreetMap tiles | map background | ODbL data, tiles under the OSM tile usage policy (attribution shown, no bulk download; demo zones prefetched once) | free for this use; AFI production would need its own tile server or a provider |
