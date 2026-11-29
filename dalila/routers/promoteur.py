@@ -33,6 +33,7 @@ def _db() -> sqlite3.Connection:
 CREATE TABLE IF NOT EXISTS favoris(promoteur TEXT, type TEXT, id TEXT, label TEXT, PRIMARY KEY(promoteur, type, id));
 CREATE TABLE IF NOT EXISTS alertes(n INTEGER PRIMARY KEY AUTOINCREMENT, promoteur TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP, criteres TEXT, vus TEXT);
 CREATE TABLE IF NOT EXISTS demandes(n INTEGER PRIMARY KEY AUTOINCREMENT, promoteur TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP, formulaire TEXT);
+CREATE TABLE IF NOT EXISTS conversations(promoteur TEXT PRIMARY KEY, ts TEXT DEFAULT CURRENT_TIMESTAMP, messages TEXT);
 """)
     return con
 
@@ -179,4 +180,53 @@ def supprimer_alerte(n: int, request: Request) -> dict:
     pid = _need(request)
     with _db() as con:
         con.execute("DELETE FROM alertes WHERE n=? AND promoteur=?", (n, pid))
+    return {"ok": True}
+
+
+# The conversation with Dalila, kept for the signed-in promoteur so it follows them to another device (the browser tab keeps it for
+# anyone). What the widget shows, never more: the last 60 messages, each text capped; « Nouvelle conversation » deletes it.
+MAX_KEPT, MAX_TEXT = 60, 4000
+
+
+class Conversation(BaseModel):
+    messages: list[dict[str, Any]] = Field(default_factory=list, max_length=400)
+
+
+def _kept(messages: list[dict]) -> list[dict]:
+    out = []
+    for m in messages[-MAX_KEPT:]:
+        if m.get("role") not in ("user", "assistant"):
+            continue
+        m = {k: v for k, v in m.items() if k in ("role", "text", "logId", "etapes", "card", "demande", "rated")}
+        m["text"] = str(m.get("text") or "")[:MAX_TEXT]
+        out.append(m)
+    return out
+
+
+@router.get("/conversation")
+def conversation(request: Request) -> dict:
+    pid = _need(request)
+    with _db() as con:
+        r = con.execute("SELECT messages FROM conversations WHERE promoteur=?", (pid,)).fetchone()
+    return {"messages": json.loads(r[0]) if r else []}
+
+
+@router.put("/conversation")
+def save_conversation(body: Conversation, request: Request) -> dict:
+    pid = _need(request)
+    kept = _kept(body.messages)
+    data = json.dumps(kept, ensure_ascii=False)
+    if len(data) > 400_000:
+        raise HTTPException(422, "conversation trop longue")
+    with _db() as con:
+        con.execute("INSERT INTO conversations(promoteur, messages) VALUES (?,?) ON CONFLICT(promoteur) DO UPDATE SET messages=excluded.messages, ts=CURRENT_TIMESTAMP",
+                    (pid, data))
+    return {"ok": True, "kept": len(kept)}
+
+
+@router.delete("/conversation")
+def delete_conversation(request: Request) -> dict:
+    pid = _need(request)
+    with _db() as con:
+        con.execute("DELETE FROM conversations WHERE promoteur=?", (pid,))
     return {"ok": True}

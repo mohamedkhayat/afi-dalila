@@ -48,6 +48,9 @@ export const promoteur = {
   alertes: () => call('/carte/promoteur/alertes'),
   creerAlerte: (criteres) => call('/carte/promoteur/alertes', json('POST', { criteres })),
   supprimerAlerte: (n) => call(`/carte/promoteur/alertes/${n}`, { method: 'DELETE' }),
+  conversation: () => call('/carte/promoteur/conversation'),
+  saveConversation: (messages) => call('/carte/promoteur/conversation', json('PUT', { messages })),
+  deleteConversation: () => call('/carte/promoteur/conversation', { method: 'DELETE' }),
 }
 
 // « Comment la déposer » (the acquisition fiche of the lot's case) and « vérifier mon dossier » (documents read, never kept)

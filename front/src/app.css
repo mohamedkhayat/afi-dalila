@@ -165,7 +165,16 @@ h1, h2, h3, h4 { font-family: var(--font-title); text-wrap: balance; }
   background: linear-gradient(90deg, transparent, var(--afi-cyan), transparent) 0 0 / 40% 100% no-repeat; animation: scan 1.1s ease-in-out infinite; }
 .hint { margin: 0 10px 6px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hint.countdown { color: var(--afi-brand); font-weight: 600; }
-.toolbar { display: flex; align-items: center; gap: 6px; }
+.toolbar { display: flex; align-items: flex-end; gap: 8px; }
+/* the toggles wrap onto a second line when the column is narrow (or the labels long, in Arabic); attach, mic and send never leave the frame */
+.toolbar .modes { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 5px; }
+.toolbar .send-group { flex: none; display: flex; align-items: center; gap: 2px; }
+.mode.only-icon { width: 34px; padding: 0; justify-content: center; }
+.composer { container-type: inline-size; }
+@container (max-width: 400px) {  /* a phone, or a narrow column: the toggles keep their icons, their names stay in the tooltip and for screen readers */
+  .toolbar .modes .mode { width: 38px; padding: 0; justify-content: center; }
+  .toolbar .modes .mode span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .mode { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap;
   transition: color .15s, border-color .15s, background .15s; }
 .mode:hover { color: var(--text); border-color: var(--muted); }
@@ -639,3 +648,4 @@ a.ghost { color: var(--text); text-decoration: none; }
 .fiche-more .fiche-text { margin: 4px 0 8px; font-size: 13px; }
 .depot-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; }
 .depot-foot button.link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; }
+.log-top { display: flex; justify-content: flex-end; margin: -4px 0 -6px; }

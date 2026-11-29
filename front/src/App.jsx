@@ -153,7 +153,7 @@ function MapPage({ lang, setLang }) {
           <section id="pane-dalila" role="tabpanel" aria-labelledby="tab-dalila" className="pane" hidden={tab !== 'dalila'}>
             <ChatWidget lang={lang} zones={zones} contexte={contexte} contextLabel={contextLabel} onClearContext={() => setAbout(false)}
               onZone={zoneFromChat} onLot={lotFromChat} onAction={onAction} onOpenDemande={() => show('space', 'full')} outbox={outbox} contact={contact}
-              onAnswer={() => mark('dalila')} active={tab === 'dalila'} />
+              onAnswer={() => mark('dalila')} active={tab === 'dalila'} me={me} />
           </section>
           {tab === 'zone' && zone && (
             <section id="pane-zone" role="tabpanel" aria-labelledby="tab-zone" className="pane scroll">

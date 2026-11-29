@@ -68,7 +68,8 @@ At most three cards per answer. A lot the service no longer knows is plain text,
 
 ## Composer and voice
 
-- One card: the field on top (grows to six lines), a toolbar under it: **Converser** and **Lire les réponses** as labelled toggles (on: brand tint), then the **mic** and the **send** button (44 px, brand, an up arrow that never needs mirroring).
+- One card: the field on top (grows to six lines), a toolbar under it in two groups: on the start side **Converser** and **Lecture** as labelled toggles (on: brand tint) and **Ma voix** as an icon (sliders, never a second microphone); on the end side, never wrapped and never out of the frame, the **document**, the **mic** and the **send** button (44 px, brand, an up arrow that never needs mirroring). Under 400 px of composer width the toggles keep only their icons (names in the tooltip and for screen readers).
+- **The conversation is kept:** a reload finds it again (this browser tab); a signed-in promoteur finds it on another device (server, last 60 messages). « Nouvelle conversation » at the top of the log starts over and deletes it.
 - **Dictation:** the field becomes a recording bar: ✕ Annuler (the audio is dropped, never sent), a red dot, « Je vous écoute », a level meter that follows the voice, a timer, ✓ Terminer. Then « Transcription… » in the field with a sweeping line, then the text in the field, caret at its end, and « Vérifiez le texte reconnu, corrigez-le si besoin, puis envoyez. »
 - **Conversation (story 107):** the same bar without ✓ (silence ends the turn). The recognised text waits in the field for 3 s: « Envoi dans 3 s · Modifier ». Typing or Modifier stops the countdown; the visitor sends it themself and listening resumes after Dalila's answer. This keeps the consent's promise that the text can be read and corrected.
 - **Consent:** a dialog once per session; focus on Autoriser, Esc and a click outside close it.
