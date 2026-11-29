@@ -184,7 +184,7 @@ export default function ChatWidget({ lang, zones, contexte, contextLabel, onClea
     try {
       const r = await stt(blob)
       const txt = (r.texte || '').trim()
-      if (txt) { setInput((v) => (v.trim() ? `${v.trim()} ${txt}` : txt)); setHeard(true) }
+      if (txt) { setInput((v) => (v.trim() ? `${v.trim()} ${txt}` : txt)); setHeard(true); setVoiceNotice('') } else setVoiceNotice(s.notHeard)  // nothing understood: say so, never a silent empty field
     } catch { setVoiceNotice(s.voiceDown) } finally { setTranscribing(false) }
   }
   async function cancelRecording() {
