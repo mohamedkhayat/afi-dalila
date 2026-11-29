@@ -104,7 +104,7 @@ export const tts = (texte, uiLang) => call('/voix/tts', json('POST', { texte, la
 // Agent de l'AFI. The token (if the service asks for one) lives in sessionStorage only.
 const tokenKey = 'dalila.agent.token'
 export const getToken = () => { try { return sessionStorage.getItem(tokenKey) || '' } catch { return '' } }
-export const setToken = (t) => { try { sessionStorage.setItem(tokenKey, t) } catch { /* private mode */ } }
+export const setToken = (t) => { try { sessionStorage.setItem(tokenKey, String(t).trim()) } catch { /* private mode */ } }
 const h = () => (getToken() ? { 'X-Agent-Token': getToken() } : {})
 export const agent = {
   journal: () => call('/agent/journal', { headers: h() }),
