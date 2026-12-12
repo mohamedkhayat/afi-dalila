@@ -31,3 +31,6 @@ front/public/tiles/
 # jury maquette: embeds AFI data, cahier quotes, logo and mascot
 prototypes/maquette/
 models/
+maquette/
+dalila-maquette-handoff.md
+.playwright-mcp/
