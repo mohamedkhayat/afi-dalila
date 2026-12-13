@@ -1,8 +1,12 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Depot } from './Advice.jsx'
 import { MyAlerts } from './Alerts.jsx'
 import { promoteur as api } from './api.js'
-import { Check, File, Pin, Plot, Star as StarIcon, StarFilled } from './icons.jsx'
+import { Check, ChevronDown, File, KeyRound, Pin, Plot, Star as StarIcon, StarFilled } from './icons.jsx'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Block, Facts, Soft } from '@/components/bits.jsx'
+import { cn } from '@/lib/utils'
 
 // Story 105: demo sign-in, favourites, « mes demandes », and the confirm button for a demande Dalila prepared.
 // Dalila never submits: confirming only keeps the demande in « mes demandes » for the promoteur to file with the AFI.
@@ -60,7 +64,7 @@ const show = (v) => (typeof v === 'number' ? nf.format(v) : String(v))
 const TITLE_KEYS = new Set(['lot_id', 'lot', 'zone'])
 
 function Formulaire({ f, s, skip = TITLE_KEYS }) {
-  return <dl className="figures">{Object.entries(f).filter(([k]) => !skip.has(k)).map(([k, v]) => <Fragment key={k}><dt>{s.fields[k] || k}</dt><dd dir="auto">{show(v)}</dd></Fragment>)}</dl>
+  return <Facts items={Object.entries(f).filter(([k]) => !skip.has(k)).map(([k, v]) => [s.fields[k] || k, show(v)])} />
 }
 const title = (f, s) => [f.lot && `${s.lot} ${f.lot}`, f.zone].filter(Boolean).join(' · ') || s.draft
 
@@ -70,7 +74,10 @@ export function Star({ lang, favoris, f, onFavori }) {
   const s = pt(lang)
   const on = favoris.some((x) => x.type === f.type && x.id === f.id)
   const label = on ? s.favDel : s.favAdd
-  return <button type="button" className={`icon star${on ? ' on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => onFavori(f)}>{on ? <StarFilled /> : <StarIcon />}</button>
+  return (
+    <Button type="button" variant="ghost" size="icon" aria-pressed={on} aria-label={label} title={label} onClick={() => onFavori(f)}
+      className={cn('size-10 shrink-0 rounded-full', on ? 'text-action hover:text-action' : 'text-muted-foreground')}>{on ? <StarFilled className="size-5" /> : <StarIcon className="size-5" />}</Button>
+  )
 }
 
 export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris, draft, setDraft, contact, onZone, onLot, gouvernorats }) {
@@ -88,80 +95,84 @@ export default function PromoteurPanel({ lang, me, setMe, favoris, reloadFavoris
   const confirm = () => guard(api.confirmer(draft.formulaire).then(() => { setDraft(null); reload() }))
 
   return (
-    <div className="space">
-      <header className="zone-head">
-        <div className="grow"><h2>{s.space}</h2>{me && <p className="sub">{s.signedIn}</p>}</div>
+    <div className="grid gap-6 p-4 sm:p-5">
+      <header className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-primary dark:text-accent-foreground"><KeyRound className="size-5" /></span>
+        <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold tracking-tight">{s.space}</h2>{me && <p className="text-[13px] text-muted-foreground">{s.signedIn}</p>}</div>
       </header>
-      {err && <p className="softcard" role="alert">{s.error}</p>}
+      {err && <Soft role="alert">{s.error}</Soft>}
 
       {draft && (
-        <section className="lot-detail draft" aria-live="polite">
-          <div className="lot-title"><File size={18} /><h3>{title(draft.formulaire, s)}</h3></div>
-          <p className="note">{s.draftHint}</p>
-          <Formulaire f={draft.formulaire} s={s} />
-          {draft.manque?.length > 0 && <p className="missing"><b>{s.missing}</b> {draft.manque.map((k) => s.fields[k] || k).join(', ')}</p>}
-          <p className="note">{s.neverSubmit}</p>
-          {!me && <p className="softcard">{s.signInFirst}</p>}
-          <div className="actions">
-            {me && <button type="button" className="primary" onClick={confirm}><Check size={17} />{s.confirm}</button>}
-            <button type="button" className="ghost" onClick={() => setDraft(null)}>{s.drop}</button>
+        <section className="grid animate-rise gap-3 rounded-xl border border-action/35 bg-action-tint/60 p-4" aria-live="polite">
+          <div className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-lg bg-card text-action-fg ring-1 ring-action/25"><File className="size-4" /></span><h3 className="font-semibold">{title(draft.formulaire, s)}</h3></div>
+          <p className="text-[13px] text-muted-foreground">{s.draftHint}</p>
+          <div className="rounded-lg bg-card p-3"><Formulaire f={draft.formulaire} s={s} /></div>
+          {draft.manque?.length > 0 && <p className="text-[13px]"><b className="font-semibold text-action-fg">{s.missing} :</b> {draft.manque.map((k) => s.fields[k] || k).join(', ')}</p>}
+          <p className="text-xs text-muted-foreground">{s.neverSubmit}</p>
+          {!me && <Soft tone="info">{s.signInFirst}</Soft>}
+          <div className="flex flex-wrap gap-2">
+            {me && <Button type="button" onClick={confirm}><Check />{s.confirm}</Button>}
+            <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{s.drop}</Button>
           </div>
         </section>
       )}
 
       {!me ? (
-        <form className="signin" onSubmit={signIn}>
-          <p>{s.intro}</p>
-          <label>{s.ident}<input value={ident} onChange={(e) => setIdent(e.target.value)} maxLength={64} autoComplete="username" required /></label>
-          <button className="primary" type="submit">{s.signIn}</button>
-          <p className="note">{s.demoNote}</p>
+        <form className="grid gap-4 rounded-xl border bg-card p-4" onSubmit={signIn}>
+          <p className="text-sm text-muted-foreground">{s.intro}</p>
+          <label className="grid gap-1.5 text-[13px] font-medium">{s.ident}<Input value={ident} onChange={(e) => setIdent(e.target.value)} maxLength={64} autoComplete="username" required /></label>
+          <Button type="submit" className="justify-self-start">{s.signIn}</Button>
+          <p className="text-xs text-muted-foreground">{s.demoNote}</p>
         </form>
       ) : (
         <>
           <MyAlerts lang={lang} onLot={onLot} gouvernorats={gouvernorats} />
-          <section className="block">
-            <div className="block-head"><h3>{s.mine} <span className="count">{mine.length}</span></h3></div>
-            {mine.length === 0 ? <p className="empty">{s.noMine}</p> : (
-              <ul className="demandes">{mine.map((d) => (
+          <Block title={s.mine} count={mine.length}>
+            {mine.length === 0 ? <p className="text-sm text-muted-foreground">{s.noMine}</p> : (
+              <ul className="grid gap-2">{mine.map((d) => (
                 <li key={d.n}>
-                  <details className="demande">
-                    <summary>
-                      <span className="entity-icon"><File size={18} /></span>
-                      <span className="entity-body"><b>{title(d.formulaire, s)}</b><span className="entity-facts"><span className="ok"><Check size={13} />{s.confirmed}</span> · <time dateTime={d.ts}>{when(d.ts, lang)}</time></span></span>
+                  <details className="group/dem rounded-xl border bg-card">
+                    <summary className="flex items-center gap-3 p-3 hover:bg-muted/40">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary dark:text-accent-foreground"><File className="size-[18px]" /></span>
+                      <span className="grid min-w-0 flex-1"><b className="truncate text-sm font-semibold">{title(d.formulaire, s)}</b>
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1 font-medium text-ok"><Check className="size-3.5" />{s.confirmed}</span> · <time dateTime={d.ts}>{when(d.ts, lang)}</time></span></span>
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/dem:rotate-180" />
                     </summary>
-                    <Formulaire f={d.formulaire} s={s} />
-                    {d.formulaire.lot_id && <details className="howto">
-                      <summary><b>{s.howToFile}</b></summary>
-                      <Depot q={{ lot_id: d.formulaire.lot_id }} lang={lang} />
-                    </details>}
+                    <div className="grid gap-3 border-t p-3.5">
+                      <Formulaire f={d.formulaire} s={s} />
+                      {d.formulaire.lot_id && <details className="group/how rounded-lg border">
+                        <summary className="flex min-h-10 items-center gap-2 px-3 text-sm font-semibold hover:bg-muted/40">{s.howToFile}<ChevronDown className="ms-auto size-4 text-muted-foreground transition-transform group-open/how:rotate-180" /></summary>
+                        <div className="border-t p-3"><Depot q={{ lot_id: d.formulaire.lot_id }} lang={lang} /></div>
+                      </details>}
+                    </div>
                   </details>
                 </li>
               ))}</ul>
             )}
-          </section>
-          <section className="block">
-            <div className="block-head"><h3>{s.prepare}</h3></div>
-            <p className="muted small">{s.prepareHint}</p>
-            <div className="case-pick" role="group" aria-label={s.caseQ}><span className="small">{s.caseQ}</span>
-              {Object.entries(s.cases).map(([k, l]) => <button key={k} type="button" className={`chip-btn${caseV === k ? ' on' : ''}`} aria-pressed={caseV === k} onClick={() => setCaseV(caseV === k ? null : k)}>{l}</button>)}
+          </Block>
+          <Block title={s.prepare}>
+            <p className="text-[13px] text-muted-foreground">{s.prepareHint}</p>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={s.caseQ}><span className="text-[13px]">{s.caseQ}</span>
+              {Object.entries(s.cases).map(([k, l]) => (
+                <Button key={k} type="button" variant="outline" size="sm" aria-pressed={caseV === k} onClick={() => setCaseV(caseV === k ? null : k)}
+                  className={cn('h-10 rounded-full px-4', caseV === k && 'border-primary bg-accent text-primary hover:bg-accent dark:text-accent-foreground')}>{l}</Button>))}
             </div>
-            {caseV && <Depot q={{ variante: caseV }} lang={lang} />}
-          </section>
-          <section className="block">
-            <div className="block-head"><h3>{s.favs} <span className="count">{favoris.length}</span></h3></div>
-            {favoris.length === 0 ? <p className="empty">{s.noFavs}</p> : (
-              <ul className="lots">{favoris.map((f) => (
+            {caseV && <div className="rounded-xl border bg-card p-3.5"><Depot q={{ variante: caseV }} lang={lang} /></div>}
+          </Block>
+          <Block title={s.favs} count={favoris.length}>
+            {favoris.length === 0 ? <p className="text-sm text-muted-foreground">{s.noFavs}</p> : (
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">{favoris.map((f) => (
                 <li key={f.type + f.id}>
-                  <button type="button" className="row" onClick={() => (f.type === 'lot' ? onLot(f.id) : onZone(f.id))}>
-                    {f.type === 'lot' ? <Plot size={17} className="row-icon" /> : <Pin size={17} className="row-icon" />}
-                    <span className="row-main"><span className="fav-type">{f.type === 'lot' ? s.lot : s.zone}</span> <bdi>{f.label || f.id}</bdi></span>
-                    <StarFilled size={15} className="fav-mark" />
+                  <button type="button" className="flex min-h-11 w-full items-center gap-3 px-3.5 text-start text-sm hover:bg-accent/60" onClick={() => (f.type === 'lot' ? onLot(f.id) : onZone(f.id))}>
+                    {f.type === 'lot' ? <Plot className="size-4 shrink-0 text-muted-foreground" /> : <Pin className="size-4 shrink-0 text-muted-foreground" />}
+                    <span className="min-w-0 flex-1 truncate"><span className="text-muted-foreground">{f.type === 'lot' ? s.lot : s.zone}</span> <bdi className="font-medium">{f.label || f.id}</bdi></span>
+                    <StarFilled className="size-4 shrink-0 text-action" />
                   </button>
                 </li>
               ))}</ul>
             )}
-          </section>
-          <div className="row-actions start"><button type="button" className="ghost" onClick={signOut}>{s.signOut}</button></div>
+          </Block>
+          <Button type="button" variant="ghost" className="justify-self-start text-muted-foreground" onClick={signOut}>{s.signOut}</Button>
         </>
       )}
     </div>

@@ -10,7 +10,16 @@ import os
 import sqlite3
 from pathlib import Path
 
-KNOWN = ("llm_main", "llm_judge", "stt", "tts", "langs_active", "access")
+KNOWN = ("llm_main", "llm_judge", "stt", "tts", "langs_active", "access", "learn_min_support", "sources_max_age_days", "site_max_pages",
+         "seuil_non_compris", "seuil_pas_utile")
+# Numbers the agent de l'AFI may change on the Réglages page: (lowest, highest, default), and what each one means.
+NUMBERS = {
+    "learn_min_support": (1, 10, 3, "Nombre de visiteurs différents qui doivent employer un mot avant que Dalila l'apprenne seule"),
+    "sources_max_age_days": (1, 60, 7, "Relire chaque source au moins tous les … jours"),
+    "site_max_pages": (1, 200, 25, "Pages lues au plus pour une source « site entier »"),
+    "seuil_non_compris": (5, 80, 25, "Alerte quand plus de …% des questions des 7 derniers jours ne sont pas comprises"),
+    "seuil_pas_utile": (5, 80, 30, "Alerte quand plus de …% des avis des 7 derniers jours sont « pas utile »"),
+}
 
 
 def _db() -> sqlite3.Connection:
@@ -46,7 +55,17 @@ def defaults() -> dict:
     """What applies when the administrator has set nothing: the environment, as before."""
     fake = os.environ.get("AFI_VOICE_FAKE") == "1"
     return {"llm_main": os.environ.get("AFI_LLM_MAIN", "gemma4-31b"), "llm_judge": os.environ.get("AFI_LLM_JUDGE", "d1-3b"),
-            "stt": "fake" if fake else "routed", "tts": "fake" if fake else "piper", "langs_active": list(LANGS)}
+            "stt": "fake" if fake else "routed", "tts": "fake" if fake else "piper", "langs_active": list(LANGS),
+            **{k: v[2] for k, v in NUMBERS.items()}}
+
+
+def number(key: str) -> int:
+    """A numeric setting, always inside its range (a broken store gives the default)."""
+    lo, hi, default, _ = NUMBERS[key]
+    try:
+        return max(lo, min(hi, int(get(key, default))))
+    except Exception:
+        return default
 
 
 def effective() -> dict:
@@ -64,6 +83,10 @@ def validate(changes: dict) -> dict:
             raise ValueError(f"{k} doit être l'un de {', '.join(CHOICES[k])}")
         if k == "langs_active" and (not isinstance(v, list) or not v or any(x not in LANGS for x in v)):
             raise ValueError("langues: une liste non vide parmi " + ", ".join(LANGS))
+        if k in NUMBERS:
+            lo, hi, _, label = NUMBERS[k]
+            if not isinstance(v, int) or isinstance(v, bool) or not lo <= v <= hi:
+                raise ValueError(f"{label} : un nombre entre {lo} et {hi}")
         if k in ("llm_main", "llm_judge") and not (isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", v)):
             raise ValueError(f"{k}: un nom de modèle")
     return changes

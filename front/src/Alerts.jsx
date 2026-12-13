@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { promoteur as api } from './api.js'
 import { Bell, Check, Close, Plot } from './icons.jsx'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Block, CardBox, NativeSelect, Soft } from '@/components/bits.jsx'
 
 // Promoteur alerts: « préviens-moi si un lot de 3000 m² se libère à Sousse ». Dalila proposes (card in the conversation); the promoteur's
 // own button creates it; « Mes alertes » shows the lots that match now and were not there when the alert was made.
@@ -37,16 +40,19 @@ export function AlertCard({ card, lang }) {
   const [state, setState] = useState(null)  // null | 'created' | 'signin' | 'error'
   const create = () => api.creerAlerte(card.criteres).then(() => setState('created')).catch((e) => setState(e?.status === 401 ? 'signin' : 'error'))
   return (
-    <section className="card alert-card">
-      <header className="card-head"><Bell size={16} className="row-icon" /><b>{s.card}</b></header>
-      <p><bdi>{criteria(card.criteres, lang)}</bdi></p>
-      <p className="muted small">{s.today(card.correspondent_aujourdhui ?? 0)}</p>
-      {state === 'created' ? <p className="ok"><Check size={14} />{s.created}</p>
-        : <button type="button" className="primary small" onClick={create}>{s.create}</button>}
-      {state === 'signin' && <p className="softcard">{s.signIn}</p>}
-    </section>
+    <CardBox icon={Bell} title={s.card}>
+      <div className="grid gap-2 p-3.5">
+        <p className="text-sm font-medium"><bdi>{criteria(card.criteres, lang)}</bdi></p>
+        <p className="text-xs text-muted-foreground">{s.today(card.correspondent_aujourdhui ?? 0)}</p>
+        {state === 'created' ? <p className="flex items-center gap-1.5 text-sm font-medium text-ok"><Check className="size-4" />{s.created}</p>
+          : <Button type="button" size="sm" className="h-8 justify-self-start" onClick={create}><Bell />{s.create}</Button>}
+        {state === 'signin' && <Soft tone="info">{s.signIn}</Soft>}
+      </div>
+    </CardBox>
   )
 }
+
+const Field = ({ label, children }) => <label className="grid min-w-0 gap-1.5 text-[13px] font-medium"><span>{label}</span>{children}</label>
 
 // the promoteur sets an alert from Mon espace too, not only through Dalila
 function NewAlert({ lang, gouvernorats = [], onDone }) {
@@ -62,21 +68,21 @@ function NewAlert({ lang, gouvernorats = [], onDone }) {
     api.creerAlerte(crit).then(() => { setOpen(false); setErr(''); setF({ gouvernorat: '', surface_min: '', surface_max: '', prix_max_m2: '', near: '' }); onDone() })
       .catch((x) => setErr(x?.body?.detail ? String(x.body.detail) : s.need))
   }
-  if (!open) return <button type="button" className="ghost small add-alert" onClick={() => setOpen(true)}><Bell size={14} />{s.add}</button>
+  if (!open) return <Button type="button" variant="outline" size="sm" className="h-8 justify-self-start" onClick={() => setOpen(true)}><Bell />{s.add}</Button>
   return (
-    <form className="alert-form" onSubmit={submit}>
-      <p className="muted small">{s.addHint}</p>
-      <label><span>{s.keys.gouvernorat}</span><select value={f.gouvernorat} onChange={set('gouvernorat')}><option value="">{s.any}</option>{gouvernorats.map((g) => <option key={g}>{g}</option>)}</select></label>
-      <div className="two">
-        <label><span>{s.keys.surface_min} (m²)</span><input type="number" min="0" step="100" inputMode="numeric" value={f.surface_min} onChange={set('surface_min')} /></label>
-        <label><span>{s.keys.surface_max} (m²)</span><input type="number" min="0" step="100" inputMode="numeric" value={f.surface_max} onChange={set('surface_max')} /></label>
+    <form className="grid gap-3 rounded-xl border bg-muted/30 p-3.5" onSubmit={submit}>
+      <p className="text-xs text-muted-foreground">{s.addHint}</p>
+      <Field label={s.keys.gouvernorat}><NativeSelect value={f.gouvernorat} onChange={set('gouvernorat')}><option value="">{s.any}</option>{gouvernorats.map((g) => <option key={g}>{g}</option>)}</NativeSelect></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={`${s.keys.surface_min} (m²)`}><Input type="number" min="0" step="100" inputMode="numeric" value={f.surface_min} onChange={set('surface_min')} /></Field>
+        <Field label={`${s.keys.surface_max} (m²)`}><Input type="number" min="0" step="100" inputMode="numeric" value={f.surface_max} onChange={set('surface_max')} /></Field>
       </div>
-      <div className="two">
-        <label><span>{s.keys.prix_max_m2} (DT)</span><input type="number" min="0" inputMode="numeric" value={f.prix_max_m2} onChange={set('prix_max_m2')} /></label>
-        <label><span>{s.keys.near}</span><select value={f.near} onChange={set('near')}><option value="">{s.anyNear}</option>{Object.entries(s.nearOpts).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={`${s.keys.prix_max_m2} (DT)`}><Input type="number" min="0" inputMode="numeric" value={f.prix_max_m2} onChange={set('prix_max_m2')} /></Field>
+        <Field label={s.keys.near}><NativeSelect value={f.near} onChange={set('near')}><option value="">{s.anyNear}</option>{Object.entries(s.nearOpts).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></Field>
       </div>
-      {err && <p className="softcard small" role="alert">{err}</p>}
-      <div className="row-actions start"><button type="submit" className="primary small"><Bell size={14} />{s.save}</button><button type="button" className="ghost small" onClick={() => setOpen(false)}>{s.cancel}</button></div>
+      {err && <Soft role="alert">{err}</Soft>}
+      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm"><Bell />{s.save}</Button><Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{s.cancel}</Button></div>
     </form>
   )
 }
@@ -87,24 +93,23 @@ export function MyAlerts({ lang, onLot, gouvernorats }) {
   const reload = () => api.alertes().then(setList).catch(() => setList([]))
   useEffect(() => { reload() }, [])
   return (
-    <section className="block">
-      <div className="block-head"><h3>{s.mine} <span className="count">{list.length}</span></h3></div>
+    <Block title={s.mine} count={list.length}>
       <NewAlert lang={lang} gouvernorats={gouvernorats} onDone={reload} />
-      {list.length === 0 ? <p className="empty">{s.none}</p> : (
-        <ul className="alerts">{list.map((a) => (
-          <li key={a.n} className="alert">
-            <div className="alert-head"><Bell size={16} className="row-icon" /><bdi className="alert-crit">{criteria(a.criteres, lang)}</bdi>
-              <button type="button" className="icon tiny" onClick={() => api.supprimerAlerte(a.n).then(reload)} aria-label={s.remove} title={s.remove}><Close size={14} /></button></div>
-            <p className={a.nouveaux.length ? 'ok small' : 'muted small'}>{s.news(a.nouveaux.length)}</p>
-            {a.nouveaux.slice(0, 5).map((l) => (
-              <button key={l.lot_id} type="button" className="row" onClick={() => onLot?.(l.lot_id)}>
-                <Plot size={15} className="row-icon" /><span className="row-main">{s.lot} {l.numero} · <bdi>{l.zone}</bdi></span>
-                {l.surface_m2 != null && <span className="row-facts">{nf.format(l.surface_m2)} m²</span>}
+      {list.length === 0 ? <p className="text-sm text-muted-foreground">{s.none}</p> : (
+        <ul className="grid gap-2">{list.map((a) => (
+          <li key={a.n} className="rounded-xl border bg-card p-3">
+            <div className="flex items-start gap-2.5"><Bell className="mt-0.5 size-4 shrink-0 text-primary dark:text-accent-foreground" /><bdi className="min-w-0 flex-1 text-sm font-medium">{criteria(a.criteres, lang)}</bdi>
+              <Button type="button" variant="ghost" size="icon" className="-my-1 size-7 text-muted-foreground" onClick={() => api.supprimerAlerte(a.n).then(reload)} aria-label={s.remove} title={s.remove}><Close className="size-4" /></Button></div>
+            <p className={a.nouveaux.length ? 'mt-1 ps-6.5 text-xs font-medium text-ok' : 'mt-1 ps-6.5 text-xs text-muted-foreground'}>{s.news(a.nouveaux.length)}</p>
+            {a.nouveaux.length > 0 && <div className="mt-1.5 grid ps-4">{a.nouveaux.slice(0, 5).map((l) => (
+              <button key={l.lot_id} type="button" className="flex min-h-9 items-center gap-2 rounded-md px-2 text-start text-[13px] hover:bg-accent/60" onClick={() => onLot?.(l.lot_id)}>
+                <Plot className="size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{s.lot} {l.numero} · <bdi>{l.zone}</bdi></span>
+                {l.surface_m2 != null && <span dir="ltr" className="num text-xs text-muted-foreground">{nf.format(l.surface_m2)} m²</span>}
               </button>
-            ))}
+            ))}</div>}
           </li>
         ))}</ul>
       )}
-    </section>
+    </Block>
   )
 }

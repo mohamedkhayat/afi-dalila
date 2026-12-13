@@ -28,7 +28,8 @@ def test_knowledge_screen_routes(make_client):
     assert r.json() == {"status": "publiée", "version": 4}
     assert c.post("/agent-afi/connaissances/3/actif", json={"active": False}).json() == {"active_version": 4}
     assert c.post("/agent-afi/versions/2/restaurer").json() == {"active_version": 2}
-    assert calls == ["knowledge", ("add", "synonym", "projet_huilerie", "ma3sra", None, "ontologie", "Aya"), ("active", 3, False), ("restore", 2)]
+    # « ontologie » means the concept's own entry: passed raw it could only fail the source check (fixed 12/12)
+    assert calls == ["knowledge", ("add", "synonym", "projet_huilerie", "ma3sra", None, "ontologie:projet_huilerie", "Aya"), ("active", 3, False), ("restore", 2)]
 
 
 def test_a_manual_addition_needs_who_made_it(make_client):

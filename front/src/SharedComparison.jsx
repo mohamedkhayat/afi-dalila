@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import AfiImg from './AfiImg.jsx'
+import { Banner } from '@/components/banner.jsx'
+import { Button } from '@/components/ui/button'
+import { Soft } from '@/components/bits.jsx'
 import { ComparisonCard } from './Cards.jsx'
 import { MapIcon } from './icons.jsx'
 
@@ -19,15 +21,14 @@ export default function SharedComparison({ lang }) {
     fetch(`/api/comparer?lots=${encodeURIComponent(lots)}`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setCard({ type: 'comparaison', ...d })).catch(() => setErr(true))
   }, [])
   return (
-    <main className="shared">
-      <header className="banner">
-        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="40" /></span>
-        <h1>{s.title}</h1>
-      </header>
-      {!card && !err && <p className="muted" role="status">{s.loading}</p>}
-      {card && <ComparisonCard card={card} lang={lang} qr={false} />}
-      {err && <p className="softcard" role="alert">{s.missing}</p>}
-      <p><a className="ghost" href="#/"><MapIcon size={16} />{s.open}</a></p>
-    </main>
+    <div className="min-h-dvh bg-background">
+      <Banner title={s.title} />
+      <main className="mx-auto grid max-w-3xl gap-4 p-4 sm:p-6">
+        {!card && !err && <p className="text-muted-foreground" role="status">{s.loading}</p>}
+        {card && <ComparisonCard card={card} lang={lang} qr={false} />}
+        {err && <Soft role="alert">{s.missing}</Soft>}
+        <Button asChild className="justify-self-start"><a href="#/"><MapIcon />{s.open}</a></Button>
+      </main>
+    </div>
   )
 }

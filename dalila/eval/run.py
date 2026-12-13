@@ -43,6 +43,8 @@ def gpu_free(cfg: dict | None = None) -> tuple[bool, str]:
     first request load the main model (and swap out its no-think variant); anything else loaded still counts as busy.
     """
     cfg = cfg or config()
+    if cfg.get("kind", "llama-swap") != "llama-swap":  # another provider (vLLM, OpenAI…) has no shared GPU to protect
+        return True, "fournisseur sans GPU partagé"
     try:
         r = httpx.get(cfg["base_url"].removesuffix("/v1") + "/running", headers={"Authorization": f"Bearer {cfg['api_key']}"}, timeout=5)
         r.raise_for_status()

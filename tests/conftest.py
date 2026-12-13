@@ -16,6 +16,8 @@ def isolated_brain(tmp_path, monkeypatch):
     monkeypatch.setenv("AFI_PROMOTEUR_DB", str(tmp_path / "promoteurs.db"))
     monkeypatch.setenv("AFI_RAPPELS_DB", str(tmp_path / "rappels.db"))
     monkeypatch.setenv("AFI_CONVERSATIONS_DB", str(tmp_path / "conversations.db"))
+    monkeypatch.setenv("AFI_SOURCES_READ_ON_ADD", "0")  # adding a source never reads the network from a test
+    monkeypatch.setenv("AFI_PROVIDERS_FILE", str(tmp_path / "providers.json"))  # never the real providers and keys
     monkeypatch.setenv("AFI_SETTINGS_DB", str(tmp_path / "settings.db"))  # never the real settings  # the embedding model is tested with a fake; never downloaded by a test
 
 

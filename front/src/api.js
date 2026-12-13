@@ -101,10 +101,10 @@ export function stt(blob) {
 // The voice follows the answer's script (lang auto); the notice follows the interface.
 export const tts = (texte, uiLang) => call('/voix/tts', json('POST', { texte, lang: 'auto', ui_lang: uiLang }))
 
-// Agent de l'AFI. The token (if the service asks for one) lives in sessionStorage only.
+// Agent de l'AFI. The access code (when the service asks for one) is typed once on the sign-in screen and kept on this device.
 const tokenKey = 'dalila.agent.token'
-export const getToken = () => { try { return sessionStorage.getItem(tokenKey) || '' } catch { return '' } }
-export const setToken = (t) => { try { sessionStorage.setItem(tokenKey, String(t).trim()) } catch { /* private mode */ } }
+export const getToken = () => { try { return localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey) || '' } catch { return '' } }
+export const setToken = (t) => { try { t ? localStorage.setItem(tokenKey, String(t).trim()) : localStorage.removeItem(tokenKey); sessionStorage.removeItem(tokenKey) } catch { /* private mode */ } }
 const h = () => (getToken() ? { 'X-Agent-Token': getToken() } : {})
 export const agent = {
   journal: () => call('/agent/journal', { headers: h() }),
@@ -130,4 +130,32 @@ export const agent = {
   rappels: () => call('/agent-afi/rappels', { headers: h() }),
   conversation: (session) => call(`/agent-afi/conversations/${encodeURIComponent(session)}`, { headers: h() }),
   rappelTraite: (n) => call(`/agent-afi/rappels/${n}/traite`, { method: 'POST', headers: h() }),
+  // models: providers, keys, switching
+  models: () => call('/agent-afi/modeles', { headers: h() }),
+  saveProvider: (body) => call('/agent-afi/modeles/fournisseurs', json('POST', body, h())),
+  deleteProvider: (id) => call(`/agent-afi/modeles/fournisseurs/${encodeURIComponent(id)}`, { method: 'DELETE', headers: h() }),
+  providerModels: (id) => call(`/agent-afi/modeles/fournisseurs/${encodeURIComponent(id)}/liste`, { headers: h() }),
+  activate: (provider, models) => call('/agent-afi/modeles/activer', json('POST', { provider, models }, h())),
+  tryModel: (role) => call('/agent-afi/modeles/essai', json('POST', { role }, h())),
+  // learning under the staff's control
+  learnRun: () => call('/agent-afi/apprentissage/lancer', { method: 'POST', headers: h() }),
+  learnState: () => call('/agent-afi/apprentissage/etat', { headers: h() }),
+  learnInbox: () => call('/agent-afi/apprentissage/a-traiter', { headers: h() }),
+  testKnowledge: (body) => call('/agent-afi/connaissances/tester', json('POST', body, h())),
+  concepts: () => call('/agent-afi/concepts', { headers: h() }),
+  activity: () => call('/agent-afi/activite', { headers: h() }),
+  health: () => call('/agent-afi/sante', { headers: h() }),
+  contact: () => call('/agent-afi/contact', { headers: h() }),
+  saveContact: (body) => call('/agent-afi/contact', json('POST', body, h())),
+  addSite: (url, nom, maxPages) => call('/agent/sources', json('POST', { url, nom, site: true, max_pages: maxPages }, h())),
+}
+
+// The investor's explorer: national figures, search with filters, « trouver mon lot », regions, a lot's full sheet.
+const qs = (p) => new URLSearchParams(Object.entries(p).filter(([, v]) => v !== '' && v != null && v !== false)).toString()
+export const explore = {
+  stats: () => call('/api/stats'),
+  search: (p) => call(`/api/lots?${qs(p)}`),
+  recommander: (p) => call(`/api/recommander?${qs(p)}`),
+  regions: () => call('/api/regions'),
+  fiche: (id) => call(`/api/lots/${encodeURIComponent(id)}/fiche`),
 }

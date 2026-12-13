@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { calibration } from './api.js'
-import { Check, Close, Mic } from './icons.jsx'
+import { Check, Mic } from './icons.jsx'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Soft } from '@/components/bits.jsx'
+import { cn } from '@/lib/utils'
 import { giveConsent, hasConsent, startRecording } from './voice.js'
 
 // Voice calibration: the visitor reads one known sentence per language they will speak; the service measures how its engines hear
@@ -47,31 +51,41 @@ export default function VoiceCalibration({ lang, onClose }) {
   const count = Object.keys(done).length
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="cal-t">
-      <div className="modal-card calib">
-        <header className="row-actions spread"><h3 id="cal-t">{s.title}</h3>
-          <button type="button" className="icon" onClick={onClose} aria-label={s.done}><Close size={16} /></button></header>
-        <p className="muted">{s.intro}</p>
-        <div className="chips">
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader className="text-start">
+          <DialogTitle>{s.title}</DialogTitle>
+          <DialogDescription>{s.intro}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap gap-2">
           {Object.keys(s.names).map((code) => (
-            <button type="button" key={code} className={`chip${chosen.has(code) ? ' on' : ''}`} aria-pressed={chosen.has(code)} onClick={() => toggle(code)}>{s.names[code]}</button>
+            <Button type="button" key={code} variant="outline" aria-pressed={chosen.has(code)} onClick={() => toggle(code)}
+              className={cn('h-11 rounded-full px-4', chosen.has(code) && 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground')}>{s.names[code]}</Button>
           ))}
         </div>
-        {phrases && [...chosen].map((code) => (
-          <div key={code} className="calib-row">
-            <p className="calib-phrase"><b>{s.names[code]}</b><bdi dir={SCRIPT[code]?.dir || 'ltr'} lang={SCRIPT[code]?.lang || code}>{phrases[code]}</bdi></p>
-            <button type="button" className={active === code ? 'primary rec' : 'ghost'} onClick={() => read(code)} disabled={!!active && active !== code}>
-              {done[code] ? <Check size={14} /> : <Mic size={14} />} {active === code ? s.reading : s.read}</button>
-            {done[code] && <p className="muted small">{s.heard} <bdi>{done[code]}</bdi></p>}
+        {phrases && (
+          <ul className="grid gap-2">{[...chosen].map((code) => (
+            <li key={code} className="grid gap-2 rounded-xl border bg-muted/30 p-3">
+              <p className="grid gap-1 text-sm"><b className="text-xs font-semibold text-muted-foreground">{s.names[code]}</b>
+                <bdi dir={SCRIPT[code]?.dir || 'ltr'} lang={SCRIPT[code]?.lang || code} className="text-[15px] leading-relaxed">{phrases[code]}</bdi></p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" size="sm" variant={active === code ? 'default' : 'outline'} onClick={() => read(code)} disabled={!!active && active !== code}
+                  className={cn(active === code && 'bg-rec hover:bg-rec/90')}>
+                  {done[code] ? <Check /> : <Mic />} {active === code ? s.reading : s.read}</Button>
+                {done[code] && <p className="min-w-0 text-xs text-muted-foreground">{s.heard} <bdi className="text-foreground">{done[code]}</bdi></p>}
+              </div>
+            </li>
+          ))}</ul>
+        )}
+        {err && <Soft role="alert">{err}</Soft>}
+        <DialogFooter className="items-center gap-2 sm:justify-between">
+          {count > 0 ? <span className="text-sm font-medium text-ok">{s.ok(count)}</span> : <span />}
+          <div className="flex gap-2">
+            <Button type="button" variant="ghost" onClick={() => { calibration.reset().catch(() => {}); setDone({}) }}>{s.reset}</Button>
+            <Button type="button" onClick={onClose}>{s.done}</Button>
           </div>
-        ))}
-        {err && <p className="softcard" role="alert">{err}</p>}
-        <div className="row-actions">
-          {count > 0 && <span className="muted">{s.ok(count)}</span>}
-          <button type="button" className="ghost" onClick={() => { calibration.reset().catch(() => {}); setDone({}) }}>{s.reset}</button>
-          <button type="button" className="primary" onClick={onClose}>{s.done}</button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

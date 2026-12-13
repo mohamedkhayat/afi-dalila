@@ -152,3 +152,18 @@ def test_needs_are_counted_and_anonymised():
 def test_respond_logs_the_turn_for_the_cycle():
     respond("n7eb 9otta", [], "tn", {"session_id": "abc"}, client=FakeClient([Reply("ok")]), tools={})
     assert store.rows("SELECT session, understood FROM turns")[0] == {"session": "abc", "understood": 0}
+
+
+def test_ontology_proposer_places_a_misspelling_without_any_model():
+    from dalila.learning.cycle import ontology_proposer
+    from dalila.ontology import graph
+    _, idx = graph()
+    label, concepts = next((lab, cs) for lab, cs in sorted(idx.items()) if len(lab) >= 7 and " " not in lab and len(cs) == 1)
+    typo = label[:-2] + label[-1]  # one letter dropped
+    c = ontology_proposer()(typo, [{"text": typo, "script": "latin"}])
+    assert c is not None and c.concept == next(iter(concepts)) and c.source == f"ontologie:{c.concept}"
+
+
+def test_ontology_proposer_stays_silent_when_unsure():
+    from dalila.learning.cycle import ontology_proposer
+    assert ontology_proposer()("zzqxv", [{"text": "zzqxv", "script": "latin"}]) is None

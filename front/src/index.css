@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Dalila: shadcn tokens dressed in the AFI charte (same family as AFI Marchés). Navy carries the brand and the primary action,
+   the charte orange (« action ») marks what the visitor can act on, cyan marks Dalila at work, the lot statuses keep the charte's
+   green / ochre / blue / grey. Every coloured text has a text-safe sibling (-fg). */
+:root {
+  --radius: 0.75rem;
+  --background: #f3f6f9;
+  --foreground: #10283a;
+  --card: #ffffff;
+  --card-foreground: #10283a;
+  --popover: #ffffff;
+  --popover-foreground: #10283a;
+  --primary: #17598b;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf1f6;
+  --secondary-foreground: #10283a;
+  --muted: #eef3f6;
+  --muted-foreground: #55656f;
+  --accent: #e8f1f8;
+  --accent-foreground: #0f3f66;
+  --destructive: #b3261e;
+  --border: #d4dfe4;
+  --input: #c6d4dc;
+  --ring: #0a6fa9;
+
+  --action: #e94e1b;
+  --action-fg: #b83e12;
+  --action-tint: #fce9e2;
+  --cyan: #04b4e3;
+  --ok: #17733a;
+  --ok-tint: #e3f1e7;
+  --lot-free: #008d36;
+  --lot-reserved: #ce651b;
+  --lot-auction: #0a6fa9;
+  --lot-taken: #a4b3b9;
+  --rec: #d92d20;
+
+  --sidebar: #0d2436;
+  --sidebar-foreground: #c3d2de;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0d2436;
+  --sidebar-accent: #17344a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c3a51;
+  --sidebar-ring: #62b4ea;
+
+  --shadow-float: 0 1px 2px rgb(16 40 58 / 0.06), 0 12px 32px -10px rgb(16 40 58 / 0.22);
+}
+
+.dark {
+  --background: #08131c;
+  --foreground: #e6eef3;
+  --card: #0f1d28;
+  --card-foreground: #e6eef3;
+  --popover: #112332;
+  --popover-foreground: #e6eef3;
+  --primary: #2f7bb6;
+  --primary-foreground: #ffffff;
+  --secondary: #152a3a;
+  --secondary-foreground: #e6eef3;
+  --muted: #132635;
+  --muted-foreground: #9fb0bb;
+  --accent: #16324a;
+  --accent-foreground: #cfe5f7;
+  --destructive: #f2735f;
+  --border: #213748;
+  --input: #2a465c;
+  --ring: #62b4ea;
+
+  --action: #f07a52;
+  --action-fg: #f4a27f;
+  --action-tint: #3a2017;
+  --cyan: #38c8ef;
+  --ok: #6fcf97;
+  --ok-tint: #12341f;
+  --lot-free: #2fae5f;
+  --lot-reserved: #e08a45;
+  --lot-auction: #4f9bd9;
+  --lot-taken: #6c7f88;
+  --rec: #ff6b5e;
+
+  --sidebar: #050e16;
+  --sidebar-foreground: #a9bccb;
+  --sidebar-accent: #102435;
+  --sidebar-border: #13283a;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.35), 0 14px 36px -10px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-action: var(--action);
+  --color-action-fg: var(--action-fg);
+  --color-action-tint: var(--action-tint);
+  --color-cyan: var(--cyan);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-lot-free: var(--lot-free);
+  --color-lot-reserved: var(--lot-reserved);
+  --color-lot-auction: var(--lot-auction);
+  --color-lot-taken: var(--lot-taken);
+  --color-rec: var(--rec);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --shadow-float: var(--shadow-float);
+  --animate-rise: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-blink: blink 1.2s ease-in-out infinite;
+  @keyframes rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes blink { 50% { opacity: 0.35; } }
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  ::selection { background: rgb(10 111 169 / 0.22); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  /* no letter-spacing on Arabic: the letters join */
+  [dir="rtl"] * { letter-spacing: 0 !important; }
+}
+
+@utility num { font-variant-numeric: tabular-nums; }
+@utility flip { [dir="rtl"] & { transform: scaleX(-1); } }
+
+/* ---- Dalila's answer: a reading column, not a bubble ---- */
+@layer components {
+  .answer { font-size: 15px; line-height: 1.62; max-width: 64ch; overflow-wrap: break-word; }
+  .answer > :first-child { margin-top: 0; }
+  .answer p { margin: 0 0 0.7em; }
+  .answer p:last-child { margin-bottom: 0; }
+  .answer h3 { font-size: 16.5px; font-weight: 600; margin: 1.1em 0 0.35em; }
+  .answer h4 { font-size: 15px; font-weight: 600; margin: 1em 0 0.3em; }
+  .answer ul, .answer ol { margin: 0.3em 0 0.8em; padding-inline-start: 1.3em; }
+  .answer ul { list-style: disc; }
+  .answer ol { list-style: decimal; }
+  .answer li { margin: 0.25em 0; }
+  .answer li::marker { color: var(--muted-foreground); }
+  .answer strong { font-weight: 650; }
+  .answer a:not([data-mention]) { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .dark .answer a:not([data-mention]) { color: var(--accent-foreground); }
+  .answer code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em; padding: 1px 6px; border-radius: 6px; background: var(--muted); border: 1px solid var(--border); }
+  .answer .tablewrap { overflow-x: auto; margin: 0.4em 0 0.9em; border: 1px solid var(--border); border-radius: 10px; }
+  .answer table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  .answer th, .answer td { padding: 7px 10px; text-align: start; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .answer thead th { background: var(--muted); font-weight: 600; font-size: 12.5px; color: var(--muted-foreground); }
+  .answer tbody tr:last-child td { border-bottom: 0; }
+  .answer .num { text-align: end; white-space: nowrap; }
+  .math { font-size: 1.02em; }
+  .math-block { display: block; overflow-x: auto; overflow-y: hidden; padding: 6px 2px; margin: 0.2em 0 0.8em; }
+  .katex-display { margin: 0; }
+
+  /* Dalila at work: a cyan line sweeping under « Dalila travaille » */
+  .scan { display: block; height: 3px; width: min(220px, 70%); border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent) 0 0 / 45% 100% no-repeat, var(--muted); animation: scan 1.3s ease-in-out infinite; }
+  @keyframes scan { from { background-position: -60% 0, 0 0; } to { background-position: 160% 0, 0 0; } }
+  .meter i { width: 4px; height: 100%; border-radius: 2px; background: var(--primary); transform-origin: center; transition: transform 90ms linear; }
+}
+
+/* ---- the map (MapLibre): hover cards and controls in the app's own style ---- */
+.maplibregl-map { font-family: var(--font-sans); }
+.dl-pop .maplibregl-popup-content { padding: 9px 12px; border-radius: 12px; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border);
+  box-shadow: var(--shadow-float); display: grid; gap: 2px; font-size: 12.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.dl-pop .maplibregl-popup-content b { font-weight: 650; font-size: 13px; }
+.dl-pop .maplibregl-popup-content span { color: var(--muted-foreground); }
+.dl-pop .maplibregl-popup-content em { font-style: normal; font-weight: 600; color: var(--ok); }
+.dl-pop .maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-group { border-radius: 12px !important; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-float) !important; background: var(--card) !important; }
+.maplibregl-ctrl-group button { width: 34px; height: 34px; }
+.maplibregl-ctrl-group button + button { border-top-color: var(--border) !important; }
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) hue-rotate(180deg); }
+.maplibregl-ctrl-scale { border-color: var(--muted-foreground); color: var(--foreground); background: rgb(255 255 255 / 0.75); border-radius: 0 0 4px 4px; font-size: 10.5px; }
+.dark .maplibregl-ctrl-scale { background: rgb(15 29 40 / 0.75); }
+.maplibregl-ctrl-attrib { font-size: 10.5px; }
+.dark .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--card); color: var(--muted-foreground); }
+.dark .maplibregl-ctrl-attrib a { color: var(--accent-foreground); }
+@media (max-width: 639px) { .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group, .maplibregl-ctrl-scale { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

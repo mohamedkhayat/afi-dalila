@@ -106,13 +106,15 @@ def pdf_url(arg: str) -> str:
 
 
 def guard_tags(reply: str, results: list) -> str:
-    """Drop ZONE/LOT tags whose id no tool returned, and PDF tags whose link no tool returned."""
+    """ZONE/LOT tags whose id no tool returned become their plain name (no link); PDF tags whose link no tool returned are dropped."""
     ids = returned_ids(results)
 
     def keep(m):
         kind, arg = m.group(1), m.group(2)
         if kind in ("ZONE", "LOT"):  # the brief's [[ZONE:id:nom]] and the short [[ZONE:id]]
-            return m.group(0) if arg.split(":", 1)[0].strip() in ids else ""
+            if arg.split(":", 1)[0].strip() in ids:
+                return m.group(0)
+            return arg.split(":", 1)[1].strip() if ":" in arg else ""  # no link without a verified id, but the sentence keeps its name
         if kind == "PDF":
             url = pdf_url(arg)
             return m.group(0) if url.startswith("https://") and url in ids else ""

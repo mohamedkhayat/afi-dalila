@@ -31,19 +31,17 @@ export const isUnanalysed = unanalysed
 
 export const GROUPS = [
   { label: null, tabs: [['apercu', 'Vue d\'ensemble'], ['guide', 'Guide de Dalila']] },
-  { label: 'Ce que Dalila apprend', tabs: [['journal', 'Journal'], ['connaissances', 'Connaissances'], ['rejetes', 'Candidats rejetés']] },
+  { label: 'Ce que Dalila sait', tabs: [['connaissances', 'Connaissances'], ['controles', 'Contrôles']] },
   { label: 'Ce que disent les visiteurs', tabs: [['rappels', 'Demandes de rappel'], ['analyses', 'Conversations'], ['besoins', 'Besoins'], ['mal', 'Mal compris']] },
-  { label: 'Configuration', tabs: [['sources', 'Sources'], ['reglages', 'Réglages']] },
+  { label: 'Configuration', tabs: [['modeles', 'Modèles'], ['sources', 'Sources'], ['reglages', 'Réglages']] },
 ]
 
 // one line under each tab's title: what it is, and when to act
 export const TAB_INFO = {
-  journal: { title: 'Journal des apprentissages', lede: 'Chaque connaissance que Dalila a publiée seule après les contrôles automatiques, avec sa raison et sa source. Annulez une version si elle est fausse : la réponse suivante ne l\'utilise plus.',
-    empty: 'Dalila n\'a encore rien publié. Elle apprend des conversations (un mot que plusieurs visiteurs emploient, une question répétée) et ne publie qu\'après des contrôles : pas de chiffre, une source, une ontologie cohérente.' },
-  connaissances: { title: 'Connaissances', lede: 'Ce que Dalila sait en plus de l\'ontologie et des données de l\'AFI : synonymes (« maasra zit » = huilerie), concepts, courtes connaissances sourcées. Ajoutez-en, désactivez-en, ou revenez à une version.',
-    empty: 'Aucune connaissance ajoutée pour le moment. Ajoutez un synonyme quand un visiteur emploie un mot que Dalila ne relie pas au bon concept.' },
-  rejetes: { title: 'Candidats rejetés', lede: 'Ce que Dalila a voulu apprendre et que les contrôles automatiques ont refusé, avec le contrôle échoué. Rien à faire, sauf si un refus vous semble injuste : ajoutez-le alors vous-même dans Connaissances.',
-    empty: 'Aucun candidat refusé : tout ce que Dalila a proposé a passé les contrôles, ou elle n\'a rien proposé.' },
+  connaissances: { title: 'Connaissances', lede: 'Ce que Dalila sait en plus de l’ontologie et des données de l’AFI (synonymes comme « maasra zit » = huilerie, courtes connaissances sourcées), et ce qui lui manque encore. Tout ajout, par vous ou par elle, passe d’abord les contrôles automatiques.',
+    empty: 'Aucune connaissance ajoutée pour le moment. Ajoutez un mot quand un visiteur emploie un mot que Dalila ne relie pas au bon concept.' },
+  controles: { title: 'Contrôles', lede: 'Les vérifications que tout ajout doit passer avant que Dalila l’utilise, ce qui a été publié (annulable en un clic) et ce qui a été refusé. Annulez une publication si elle est fausse : la réponse suivante ne l’utilise plus.',
+    empty: 'Rien n’a encore été publié.' },
   rappels: { title: 'Demandes de rappel', lede: 'Les visiteurs qui ont demandé à être rappelés par un conseiller de l\'AFI. Dalila a écrit le résumé, le visiteur l\'a relu et envoyé avec ses coordonnées et son accord. Rappelez-le, puis marquez la demande comme traitée.',
     empty: 'Aucune demande de rappel. Dalila en propose une quand un visiteur veut parler à une personne ou quand sa question la dépasse.' },
   analyses: { title: 'Conversations', lede: 'Chaque conversation, analysée par le modèle juge : profil du visiteur, intention, stade du projet, sentiment, besoin et questions restées sans réponse. « Lire » ouvre la conversation elle-même : questions et réponses (anonymisées), étapes de Dalila, avis du visiteur.',
@@ -54,7 +52,8 @@ export const TAB_INFO = {
     empty: 'Dalila a compris toutes les questions reçues.' },
   sources: { title: 'Sources partenaires', lede: 'Les pages des partenaires (TIA, APII, APIA, FIPA…) que Dalila lit et cite avec leur lien. Elle ne lit que ces adresses. Quand un site ne répond pas, Dalila continue de citer le dernier texte gardé ; elle réessaie à chaque relecture. Relisez-les après une mise à jour d\'un site.',
     empty: 'Aucune source : Dalila ne répond alors qu\'avec les données de l\'AFI.' },
-  reglages: { title: 'Réglages', lede: 'Le modèle, la voix et les langues que Dalila propose aux visiteurs. Ils s\'appliquent sans redémarrer.', empty: '' },
+  reglages: { title: 'Réglages', lede: 'Les coordonnées de l’AFI, la voix, les langues, l’apprentissage et les seuils d’alerte. Chaque partie s’enregistre à part et s’applique tout de suite.', empty: '' },
+  modeles: { title: 'Modèles et fournisseurs', lede: 'Où Dalila trouve ses modèles : le GPU de l\'équipe (llama-swap) ou un autre fournisseur compatible OpenAI, avec sa clé. Changez de fournisseur ou de modèle : la réponse suivante l\'utilise, sans redémarrer.', empty: '' },
 }
 
 export const LANG_NAMES = { fr: 'Français', en: 'English', ar: 'Arabe', tn: 'Tunisien', dz: 'Algérien', ly: 'Libyen', de: 'Deutsch', tr: 'Türkçe' }

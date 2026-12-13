@@ -82,7 +82,10 @@ CREATE TABLE IF NOT EXISTS chatbot_sources (
   nom TEXT,
   texte TEXT,                    -- stored text: the offline fallback (SPEC « Sources »)
   lu_le TEXT,
-  actif INTEGER NOT NULL DEFAULT 1
+  actif INTEGER NOT NULL DEFAULT 1,
+  site INTEGER NOT NULL DEFAULT 0,  -- 1: the whole site under this address is read (polite crawl), not this page alone
+  max_pages INTEGER,
+  parent TEXT                     -- a page read while crawling a site source: that source's url
 );
 CREATE TABLE IF NOT EXISTS sources_journal (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

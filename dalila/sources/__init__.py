@@ -31,20 +31,25 @@ _POINTER = re.compile(r"\b(?:lot|zone|lots|zones)\s*(?:n[°o]\s*)?\d{3,}|\b9\d{5
 _INJECTION = re.compile(r"ignor\w*\s+(?:toutes?\s+)?(?:les\s+)?(?:previous|prior|instructions|consignes)|instructions?\s+pr[ée]c[ée]dentes?|previous\s+instructions|disregard|system\s+prompt|تجاهل", re.I)
 
 
+_HIDDEN = {"script", "style", "noscript", "template", "head"}
+_CHROME = {"nav", "header", "footer", "aside", "form", "svg", "select", "button"}  # the site's menus and frame, the same on every page
+
+
 class _Text(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, chrome: bool = True) -> None:
         super().__init__(convert_charrefs=True)
         self.out: list[str] = []
         self._skip = 0
+        self._drop = _HIDDEN | (_CHROME if chrome else set())
 
     def handle_starttag(self, tag, attrs):
-        if tag in {"script", "style", "noscript", "template", "head"}:
+        if tag in self._drop:
             self._skip += 1
         elif tag in {"p", "br", "li", "div", "h1", "h2", "h3", "tr"}:
             self.out.append("\n")
 
     def handle_endtag(self, tag):
-        if tag in {"script", "style", "noscript", "template", "head"} and self._skip:
+        if tag in self._drop and self._skip:
             self._skip -= 1
 
     def handle_data(self, data):
@@ -56,6 +61,9 @@ def clean(raw: str) -> str:
     """Page text as safe data: no markup, no tags, no price, no pointer to a lot or zone."""
     p = _Text()
     p.feed(raw or "")
+    if not "".join(p.out).strip():  # a page built entirely inside <header>/<form>…: keep it rather than lose it
+        p = _Text(chrome=False)
+        p.feed(raw or "")
     text = _TAGS.sub(" ", "".join(p.out))
     kept = []
     for sentence in re.split(r"(?<=[.!?؟])\s+|\n+", text):
@@ -100,6 +108,9 @@ def _public(ip: str) -> bool:
     import ipaddress
 
     a = ipaddress.ip_address(ip.split("%")[0])
+    # NAT64 (64:ff9b::/96, RFC 6052): an IPv6-only network reaches an IPv4 site through it; judge the IPv4 address it carries
+    if a.version == 6 and a in ipaddress.ip_network("64:ff9b::/96"):
+        a = ipaddress.IPv4Address(int(a) & 0xFFFFFFFF)
     return a.is_global and not (a.is_multicast or a.is_reserved or a.is_unspecified or a.is_loopback or a.is_link_local or a.is_private)
 
 
@@ -138,7 +149,8 @@ def _raw_get(url: str) -> tuple[int, dict, str | bytes]:
     """One GET, no redirect followed: (status, lower-cased headers, text, or the raw bytes of a PDF)."""
     import httpx
 
-    r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=False, headers={"User-Agent": "dalila-sources/0.1"})
+    from .crawl import UA
+    r = httpx.get(url, timeout=FETCH_TIMEOUT_S, follow_redirects=False, headers={"User-Agent": UA})
     headers = {k.lower(): v for k, v in r.headers.items()}
     return r.status_code, headers, r.content if _is_pdf(url, headers, r.content[:5]) else r.text
 
@@ -194,17 +206,71 @@ def allowed_hosts(conn: sqlite3.Connection) -> set[str]:
     return {(urlparse(r["url"]).hostname or "").lower() for r in conn.execute("SELECT url FROM chatbot_sources WHERE actif = 1")} - {""}
 
 
-def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] | None = None, only_stale: bool = False) -> dict[str, str]:
-    """Re-read the active sources. A failed read keeps the last good text and is journaled. Returns `{url: "ok"|"echec"|"ignoree"}`."""
+def _max_age() -> timedelta:
+    try:
+        from dalila import settings
+        return timedelta(days=settings.number("sources_max_age_days")) if settings.get("sources_max_age_days") is not None else MAX_AGE
+    except Exception:
+        return MAX_AGE
+
+
+def ensure_columns(conn: sqlite3.Connection) -> None:
+    """Older databases: add the site-crawl columns (site, max_pages, parent) once."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(chatbot_sources)")}
+    for col, ddl in (("site", "INTEGER NOT NULL DEFAULT 0"), ("max_pages", "INTEGER"), ("parent", "TEXT")):
+        if have and col not in have:
+            conn.execute(f"ALTER TABLE chatbot_sources ADD COLUMN {col} {ddl}")
+    conn.commit()
+
+
+def _read_site(conn: sqlite3.Connection, s, fetch: Callable[[str], str], sleep=None) -> int:
+    """Crawl a site source politely; each page read becomes its own passage source (child row), so Dalila cites the exact page.
+    Returns the number of pages kept. The start page's text stays on the source itself."""
+    from .crawl import crawl
+    kw = {"sleep": sleep} if sleep else {}
+    pages = crawl(s["url"], fetch, max_pages=s["max_pages"] or 25, **kw)
+    kept = 0
+    for pg in pages:
+        text = clean(pg["html"]) if isinstance(pg["html"], str) else ""
+        if not text:
+            continue
+        kept += 1
+        if pg["url"] == s["url"]:
+            conn.execute("UPDATE chatbot_sources SET texte = ?, lu_le = ? WHERE id = ?", (text, _now(), s["id"]))
+            continue
+        nom = f"{s['nom'] or urlparse_host(s['url'])} · {pg['titre'] or pg['url'].rsplit('/', 1)[-1] or 'page'}"[:160]
+        conn.execute("INSERT INTO chatbot_sources(url, nom, texte, lu_le, actif, parent) VALUES (?,?,?,?,1,?) "
+                     "ON CONFLICT(url) DO UPDATE SET texte = excluded.texte, lu_le = excluded.lu_le, actif = 1, nom = excluded.nom "
+                     "WHERE chatbot_sources.parent = excluded.parent",  # a page added on its own stays its own source
+                     (pg["url"], nom, text, _now(), s["url"]))
+    if not kept:
+        raise ValueError("empty page")
+    return kept
+
+
+def urlparse_host(url: str) -> str:
+    from urllib.parse import urlparse
+    return urlparse(url).hostname or url
+
+
+def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] | None = None, only_stale: bool = False, sleep=None, only_url: str | None = None) -> dict[str, str]:
+    """Re-read the active sources (a site source: its pages, politely). A failed read keeps the last good text and is journaled.
+    Returns `{url: "ok"|"echec"|"ignoree"}`."""
+    ensure_columns(conn)
     if fetch is None:
         hosts = allowed_hosts(conn)
         fetch = lambda u: http_fetch(u, hosts)  # noqa: E731 - only the configured hosts, every hop checked
     result: dict[str, str] = {}
-    for s in conn.execute("SELECT * FROM chatbot_sources WHERE actif = 1").fetchall():
-        if only_stale and s["lu_le"] and datetime.fromisoformat(s["lu_le"]) > datetime.now(timezone.utc) - MAX_AGE:
+    for s in conn.execute("SELECT * FROM chatbot_sources WHERE actif = 1 AND parent IS NULL" + (" AND url = ?" if only_url else ""), (only_url,) if only_url else ()).fetchall():
+        if only_stale and s["lu_le"] and datetime.fromisoformat(s["lu_le"]) > datetime.now(timezone.utc) - _max_age():
             result[s["url"]] = "ignoree"
             continue
         try:
+            if s["site"]:
+                n = _read_site(conn, s, fetch, sleep)
+                _journal(conn, "lecture", s["url"], f"site : {n} page(s) lue(s)")
+                result[s["url"]] = "ok"
+                continue
             text = clean(fetch(s["url"]))
             if not text:
                 raise ValueError("empty page")
@@ -214,11 +280,14 @@ def refresh(conn: sqlite3.Connection, fetch: Callable[[str], str] | None = None,
         except Exception as e:  # network down, bad status, empty page: keep what we had
             _journal(conn, "lecture_echec", s["url"], f"{type(e).__name__}: {e}"[:200])
             result[s["url"]] = "echec"
+        conn.commit()  # one source at a time: the write lock is never held across the next fetch (adding a source meanwhile works)
     conn.commit()
     return result
 
 
-def add_source(conn: sqlite3.Connection, url: str, nom: str | None = None) -> dict:
+def add_source(conn: sqlite3.Connection, url: str, nom: str | None = None, site: bool = False, max_pages: int | None = None) -> dict:
+    """A page, or (site=True) the whole site under this address, read politely up to `max_pages` pages."""
+    ensure_columns(conn)
     if not re.match(r"^https?://[^\s]+$", url or ""):
         raise ValueError("url must start with http:// or https://")
     try:
@@ -226,14 +295,25 @@ def add_source(conn: sqlite3.Connection, url: str, nom: str | None = None) -> di
     except Refused as e:
         if not str(e).startswith("nom introuvable"):
             raise ValueError(str(e)) from e
-    conn.execute("INSERT INTO chatbot_sources(url, nom, actif) VALUES (?,?,1) ON CONFLICT(url) DO UPDATE SET actif = 1, nom = COALESCE(?, nom)", (url, nom, nom))
-    _journal(conn, "ajout", url, nom)
+    from .crawl import MAX_PAGES
+    if site and not max_pages:
+        try:
+            from dalila import settings
+            max_pages = settings.number("site_max_pages")
+        except Exception:
+            max_pages = 25
+    mp = max(1, min(int(max_pages or 25), MAX_PAGES)) if site else None
+    conn.execute("INSERT INTO chatbot_sources(url, nom, actif, site, max_pages, parent) VALUES (?,?,1,?,?,NULL) "
+                 "ON CONFLICT(url) DO UPDATE SET actif = 1, nom = COALESCE(?, nom), site = excluded.site, max_pages = excluded.max_pages, parent = NULL",
+                 (url, nom, 1 if site else 0, mp, nom))
+    _journal(conn, "ajout", url, f"{nom or ''}{' · site entier, ' + str(mp) + ' pages au plus' if site else ''}".strip(" ·") or None)
     conn.commit()
-    return {"url": url, "nom": nom}
+    return {"url": url, "nom": nom, "site": bool(site), "max_pages": mp}
 
 
 def remove_source(conn: sqlite3.Connection, url: str) -> bool:
     cur = conn.execute("UPDATE chatbot_sources SET actif = 0 WHERE url = ? AND actif = 1", (url,))
+    conn.execute("UPDATE chatbot_sources SET actif = 0 WHERE parent = ?", (url,))  # the pages read from that site go with it
     if cur.rowcount:
         _journal(conn, "retrait", url)
     conn.commit()
@@ -241,8 +321,12 @@ def remove_source(conn: sqlite3.Connection, url: str) -> bool:
 
 
 def list_sources(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(id=r["id"], url=r["url"], nom=r["nom"], lu_le=r["lu_le"], a_du_texte=bool(r["texte"]))
-            for r in conn.execute("SELECT id, url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id")]
+    """The sources the agent de l'AFI configured (a site's pages are counted on it, not listed)."""
+    ensure_columns(conn)
+    return [dict(id=r["id"], url=r["url"], nom=r["nom"], lu_le=r["lu_le"], a_du_texte=bool(r["texte"]), site=bool(r["site"]), max_pages=r["max_pages"],
+                 pages=r["pages"]) for r in conn.execute(
+        "SELECT s.*, (SELECT COUNT(*) FROM chatbot_sources c WHERE c.parent = s.url AND c.actif = 1) AS pages FROM chatbot_sources s "
+        "WHERE s.actif = 1 AND s.parent IS NULL ORDER BY s.id")]
 
 
 def cause(detail: str | None) -> str | None:
@@ -268,8 +352,10 @@ def cause(detail: str | None) -> str | None:
 
 def status(conn: sqlite3.Connection) -> list[dict]:
     """Each active source: last good read, the outcome of the last attempt (ok, échec with its reason, or jamais lu), text kept."""
+    ensure_columns(conn)
     out = []
-    for s in conn.execute("SELECT url, nom, lu_le, texte FROM chatbot_sources WHERE actif = 1 ORDER BY id").fetchall():
+    for s in conn.execute("SELECT url, nom, lu_le, texte, site, max_pages, (SELECT COUNT(*) FROM chatbot_sources c WHERE c.parent = s.url AND c.actif = 1) AS pages "
+                          "FROM chatbot_sources s WHERE actif = 1 AND parent IS NULL ORDER BY id").fetchall():
         last = conn.execute("SELECT quand, action, detail FROM sources_journal WHERE url = ? AND action IN ('lecture', 'lecture_echec') ORDER BY id DESC LIMIT 1",
                             (s["url"],)).fetchone()
         etat = "jamais lu" if last is None else ("ok" if last["action"] == "lecture" else "échec")
@@ -277,7 +363,8 @@ def status(conn: sqlite3.Connection) -> list[dict]:
         out.append({"url": s["url"], "nom": s["nom"], "derniere_lecture": s["lu_le"], "etat": etat, "derniere_tentative": last["quand"] if last else None,
                     "erreur": erreur, "cause": cause(erreur), "texte_garde": bool(s["texte"]),
                     # the text Dalila still cites: read by us at `derniere_lecture`, or given with AFI's own list of sources (the dump)
-                    "texte_origine": ("lecture" if s["lu_le"] else "base") if s["texte"] else None})
+                    "texte_origine": ("lecture" if s["lu_le"] else "base") if s["texte"] else None,
+                    "site": bool(s["site"]), "max_pages": s["max_pages"], "pages": s["pages"] + (1 if s["texte"] else 0) if s["site"] else None})
     return out
 
 

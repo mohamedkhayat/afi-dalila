@@ -1,15 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import AfiImg from './AfiImg.jsx'
-import AgentPage from './AgentPage.jsx'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import SharedComparison from './SharedComparison.jsx'
 import ChatWidget from './ChatWidget.jsx'
 import MapView from './MapView.jsx'
 import PromoteurPanel, { pt } from './PromoteurPanel.jsx'
 import ZonePanel from './ZonePanel.jsx'
+import Explorer from './Explorer.jsx'
+import CompareTray from './CompareTray.jsx'
+import { useCompare } from './hooks/use-compare.js'
+import { ex } from './i18n-explore.js'
 import { getContact, getLangs, getLot, getZone, getZones, promoteur } from './api.js'
 import { LANGS, RTL, questionFromHash, t } from './i18n.js'
 import { marksFor } from './mapmarks.js'
-import { Chat, Pin, User } from './icons.jsx'
+const AgentPage = lazy(() => import('./AgentPage.jsx'))  // staff only: not in the visitor's bundle
+import { Chat, Languages, Pin, ShieldCheck, User } from './icons.jsx'
+import { Compass } from 'lucide-react'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Soft } from '@/components/bits.jsx'
+import { Banner } from '@/components/banner.jsx'
+import { cn } from '@/lib/utils'
 
 const useHash = () => {
   const [h, setH] = useState(window.location.hash)
@@ -17,7 +27,7 @@ const useHash = () => {
   return h
 }
 const savedLang = () => { try { return sessionStorage.getItem('dalila.lang') || 'fr' } catch { return 'fr' } }
-const isPhone = () => window.matchMedia('(max-width: 599px)').matches
+const isPhone = () => window.matchMedia('(max-width: 639px)').matches  // Tailwind's sm: the column becomes the phone sheet below it
 
 export default function App() {
   const hash = useHash()
@@ -25,7 +35,7 @@ export default function App() {
   const setLang = (l) => { setLangState(l); try { sessionStorage.setItem('dalila.lang', l) } catch { /* private mode */ } }
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr' }, [lang])
   if (hash.startsWith('#/comparer')) return <SharedComparison lang={lang} />
-  return hash.startsWith('#/agent') ? <AgentPage /> : <MapPage lang={lang} setLang={setLang} />
+  return hash.startsWith('#/agent') ? <Suspense fallback={null}><AgentPage /></Suspense> : <MapPage lang={lang} setLang={setLang} />
 }
 
 const SHEET = ['peek', 'half', 'full']   // phone: the agent column is a sheet over the map at one of three heights
@@ -36,7 +46,10 @@ function MapPage({ lang, setLang }) {
   const [zone, setZone] = useState(null)
   const [lotId, setLotId] = useState(null)
   const [focus, setFocus] = useState(null)
-  const [tab, setTab] = useState('dalila')        // dalila | zone | space
+  const [tab, setTab] = useState('explore')       // explore | dalila | zone | space
+  const [results, setResults] = useState(null)    // the explorer's lots, drawn on the map
+  const compare = useCompare()
+  const [compareOpen, setCompareOpen] = useState(false)
   const [sheet, setSheet] = useState('half')
   const [unread, setUnread] = useState({})        // a tab that changed while the visitor looked elsewhere gets a dot
   const [outbox, setOutbox] = useState(null)
@@ -111,14 +124,28 @@ function MapPage({ lang, setLang }) {
     const q = questionFromHash(window.location.hash)
     if (q) { history.replaceState(null, '', '#/'); ask(q) }
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  // a shared link to a lot or a zone (« Partager »: #/lot/ID, #/zone/ID) opens it
+  useEffect(() => {
+    const go = () => {
+      const m = /^#\/(lot|zone)\/([^?]+)/.exec(window.location.hash)
+      if (!m) return
+      const id = decodeURIComponent(m[2])
+      history.replaceState(null, '', '#/')
+      if (m[1] === 'lot') lotFromMap(id); else zoneFromMap(id)
+    }
+    go()
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const lot = zone?.lots.find((l) => l.lot_id === lotId)
   const contexte = { zone_id: about ? zone?.zone_id ?? null : null, lot_id: about ? lotId : null, ui_lang: lang }
   const contextLabel = about && zone ? (lot ? `${s.lot} ${lot.numero} · ${zone.nom}` : zone.nom) : null
   const P = pt(lang)
   const tabs = [
-    { id: 'dalila', label: 'Dalila', icon: <Chat size={17} />, fixed: true },
-    zone && { id: 'zone', label: zone.nom, icon: <Pin size={17} /> },
-    { id: 'space', label: me ? P.spaceShort : P.signIn, icon: <User size={17} /> },
+    { id: 'explore', label: ex(lang).explore, icon: <Compass />, fixed: true },
+    { id: 'dalila', label: 'Dalila', icon: <Chat />, fixed: true },
+    zone && { id: 'zone', label: zone.nom, icon: <Pin /> },
+    { id: 'space', label: me ? P.spaceShort : P.signIn, icon: <User /> },
   ].filter(Boolean)
   // the part of the map the phone sheet hides, at the height it is going to (heights from app.css)
   const stageH = window.innerHeight - 56
@@ -127,16 +154,24 @@ function MapPage({ lang, setLang }) {
   const drag = useRef(null)
 
   return (
-    <div className="app">
-      <header className="banner">
-        <span className="logo-box"><AfiImg src="logo.png" fallback="/logo.svg" alt="Agence Foncière Industrielle" height="40" /></span>
-        <h1>{s.title}</h1>
-        <select aria-label="Langue" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).filter(([k]) => !activeLangs || activeLangs.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <a className="link" href="#/agent">{s.agentLink}</a>
-      </header>
-      <main className="stage">
-        <aside className={`agent sheet-${sheet}`} aria-label="Dalila">
-          <button type="button" className="sheet-handle" onClick={cycleSheet} aria-label={sheet === 'full' ? s.collapse : s.expand}
+    <TooltipProvider delayDuration={300}>
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      <Banner title={s.title}>
+        <Select value={lang} onValueChange={setLang}>
+          <SelectTrigger size="sm" aria-label="Langue" className="h-9 gap-1.5 bg-card"><Languages className="size-4 text-muted-foreground" /><SelectValue /></SelectTrigger>
+          <SelectContent align="end">{Object.entries(LANGS).filter(([k]) => !activeLangs || activeLangs.includes(k)).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+        </Select>
+        <Button asChild variant="ghost" size="sm" className="h-9 text-primary dark:text-accent-foreground">
+          <a href="#/agent" title={s.agentLink}><ShieldCheck /><span className="max-sm:sr-only">{s.agentLink}</span></a>
+        </Button>
+      </Banner>
+      <main className="relative flex min-h-0 flex-1">
+        <aside aria-label="Dalila" className={cn(
+          'z-20 flex min-h-0 flex-col bg-card',
+          'sm:relative sm:w-[360px] sm:shrink-0 sm:border-e lg:w-[440px]',
+          'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-2xl max-sm:border-t max-sm:shadow-float max-sm:transition-[height] max-sm:duration-300 max-sm:ease-out',
+          { peek: 'max-sm:h-[188px]', half: 'max-sm:h-[calc((100dvh-3.5rem)*0.58)]', full: 'max-sm:h-[calc(100dvh-3.5rem)]' }[sheet])}>
+          <button type="button" className="flex h-5 w-full shrink-0 touch-none items-center justify-center sm:hidden" onClick={cycleSheet} aria-label={sheet === 'full' ? s.collapse : s.expand}
             onPointerDown={(e) => { drag.current = e.clientY }}
             onPointerUp={(e) => {
               const dy = drag.current == null ? 0 : e.clientY - drag.current
@@ -144,37 +179,54 @@ function MapPage({ lang, setLang }) {
               if (Math.abs(dy) < 24) return
               e.preventDefault()
               setSheet((h) => SHEET[Math.max(0, Math.min(2, SHEET.indexOf(h) + (dy < 0 ? 1 : -1)))])
-            }}><i /></button>
-          <nav className="agent-tabs" role="tablist" aria-label="Dalila">
+            }}><i className="h-1 w-10 rounded-full bg-border" /></button>
+          <nav role="tablist" aria-label="Dalila" className="flex shrink-0 items-stretch gap-1 border-b px-2">
             {tabs.map((x) => (
-              <button key={x.id} type="button" role="tab" id={`tab-${x.id}`} aria-selected={tab === x.id} aria-controls={`pane-${x.id}`}
-                className={`tab${tab === x.id ? ' on' : ''}${x.fixed ? ' fixed' : ''}`} title={x.label} onClick={() => show(x.id, sheet === 'peek' ? 'half' : null)}>
-                {x.icon}<span className="tab-label">{x.label}</span>{unread[x.id] && <span className="unread" aria-hidden />}
+              <button key={x.id} type="button" role="tab" id={`tab-${x.id}`} aria-selected={tab === x.id} aria-controls={`pane-${x.id}`} title={x.label}
+                onClick={() => show(x.id, sheet === 'peek' ? 'half' : null)}
+                className={cn('relative flex h-11 min-w-0 items-center gap-2 rounded-t-md px-3 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
+                  'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity',
+                  tab === x.id && 'text-foreground after:opacity-100', x.fixed ? 'shrink-0' : 'flex-1 sm:flex-initial')}>
+                <span className={cn('[&>svg]:size-4', tab === x.id && 'text-primary dark:text-accent-foreground')}>{x.icon}</span>
+                <span className={cn('truncate', x.id === 'zone' && 'max-w-[11rem]', tab !== x.id && 'max-sm:sr-only')}>{x.label}</span>
+                {unread[x.id] && <span className="size-2 shrink-0 rounded-full bg-action ring-2 ring-card" aria-hidden />}
               </button>
             ))}
           </nav>
+          {tab === 'explore' && (
+            <section id="pane-explore" role="tabpanel" aria-labelledby="tab-explore" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <Explorer lang={lang} zones={zones} compare={compare} onLot={lotFromMap} onZone={zoneFromMap} onResults={setResults} onAsk={(q) => ask(q)}
+                onCompare={(lots) => { compare.add(lots); setCompareOpen(true) }} />
+            </section>
+          )}
           {/* the conversation stays mounted on every tab: switching never loses a recording or an answer on its way */}
-          <section id="pane-dalila" role="tabpanel" aria-labelledby="tab-dalila" className="pane" hidden={tab !== 'dalila'}>
+          <section id="pane-dalila" role="tabpanel" aria-labelledby="tab-dalila" className="flex min-h-0 flex-1 flex-col" hidden={tab !== 'dalila'}>
             <ChatWidget lang={lang} zones={zones} contexte={contexte} contextLabel={contextLabel} onClearContext={() => setAbout(false)}
               onZone={zoneFromChat} onLot={lotFromChat} onAction={onAction} onOpenDemande={() => show('space', 'full')} outbox={outbox} contact={contact}
               onAnswer={() => mark('dalila')} active={tab === 'dalila'} me={me} />
           </section>
           {tab === 'zone' && zone && (
-            <section id="pane-zone" role="tabpanel" aria-labelledby="tab-zone" className="pane scroll">
-              <ZonePanel zone={zone} lotId={lotId} lang={lang} contact={contact} onLot={(id) => openLot(id)} onBack={() => setLotId(null)}
-                onAsk={ask} favoris={me ? favoris : null} onFavori={toggleFavori} />
+            <section id="pane-zone" role="tabpanel" aria-labelledby="tab-zone" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <ZonePanel zone={zone} lotId={lotId} lang={lang} contact={contact} onLot={lotFromMap} onBack={() => setLotId(null)}
+                onAsk={ask} favoris={me ? favoris : null} onFavori={toggleFavori} compare={compare} />
             </section>
           )}
           {tab === 'space' && (
-            <section id="pane-space" role="tabpanel" aria-labelledby="tab-space" className="pane scroll">
+            <section id="pane-space" role="tabpanel" aria-labelledby="tab-space" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <PromoteurPanel lang={lang} me={me} setMe={setMe} favoris={favoris} reloadFavoris={reloadFavoris} draft={draft} setDraft={setDraft}
                 contact={contact} onZone={zoneFromMap} onLot={lotFromMap} gouvernorats={[...new Set(zones.map((z) => z.gouvernorat).filter(Boolean))].sort()} />
             </section>
           )}
         </aside>
-        <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={zoneFromMap} onLot={lotFromMap} coverBottom={cover} marks={marks} />
-        {loadError && <p className="softcard floating" role="alert">{s.network}</p>}
+        <MapView zones={zones} zone={zone} lotId={lotId} focus={focus} onZone={zoneFromMap} onLot={lotFromMap} coverBottom={cover} marks={marks}
+          results={tab === 'explore' ? results : null} lang={lang} statusLabels={s.status} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 flex justify-center sm:start-[360px] lg:start-[440px] max-sm:top-14 max-sm:bottom-auto">
+          <CompareTray compare={compare} lang={lang} onLot={lotFromMap} open={compareOpen} setOpen={setCompareOpen} />
+        </div>
+        {loadError && <Soft role="alert" className="absolute start-3 top-3 z-10 max-w-sm shadow-float sm:start-[calc(360px+1rem)] lg:start-[calc(440px+1rem)]">{s.network}</Soft>}
       </main>
     </div>
+    </TooltipProvider>
   )
 }
+

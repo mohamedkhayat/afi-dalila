@@ -34,6 +34,15 @@ class Candidate:
     why: str = ""
 
 
+def min_support() -> int:
+    """The Réglages page's value (1–10), the constant otherwise."""
+    try:
+        from dalila import settings
+        return settings.number("learn_min_support") if settings.get("learn_min_support") is not None else MIN_SUPPORT
+    except Exception:
+        return MIN_SUPPORT
+
+
 def _sessions_with(label: str) -> set[str]:
     key = f" {norm(label)} "
     return {t["session"] for t in store.rows("SELECT session, text FROM turns WHERE session != ''") if key in f" {norm(t['text'])} "}
@@ -55,15 +64,18 @@ def evaluate(c: Candidate, sources=(), regression: Callable[[list], float] | Non
         res.update(failed=name, detail=detail)
         return res
 
-    if n < MIN_SUPPORT and not manual:  # a person's addition needs no support, every other check stays
-        return fail("support", f"{n} session(s) distincte(s), {MIN_SUPPORT} requises")
+    need = min_support()
+    if n < need and not manual:  # a person's addition needs no support, every other check stays
+        return fail("support", f"{n} session(s) distincte(s), {need} requises")
     passed.append("support")
 
     g, _ = graph()
     known_concept = (AFI[c.concept], RDF.type, None) in g
-    url_ok = c.source.startswith("https://") and c.source in set(sources)
-    if not (url_ok or (c.kind == "synonym" and c.source == f"ontologie:{c.concept}" and known_concept)):
-        return fail("source", "aucune source vérifiable (donnée AFI ou URL configurée)")
+    url_ok = c.source.startswith(("https://", "http://")) and c.source in set(sources)
+    # a person of the AFI vouches for it: accepted for a manual addition only (never for what Dalila learns alone), signed with their name
+    expert_ok = manual and c.source.startswith("expert:") and len(c.source.removeprefix("expert:").strip()) >= 2
+    if not (url_ok or expert_ok or (c.kind == "synonym" and c.source == f"ontologie:{c.concept}" and known_concept)):
+        return fail("source", "aucune source vérifiable (ontologie, source configurée, ou expert de l'AFI pour un ajout manuel)")
     passed.append("source")
 
     body = (c.label + " " + (c.text or "")).translate(_ARABIC_DIGITS)
@@ -146,6 +158,55 @@ def model_proposer(client: Client) -> Callable[[str, list[dict]], Candidate | No
             return None
         lang_tag = {"arabizi": "aeb-Latn", "arabic": "aeb"}.get(Counter(t["script"] for t in turns).most_common(1)[0][0], "fr")
         return Candidate("synonym", cid, term, lang_tag, source=f"ontologie:{cid}", why=f"mot récurrent non compris ({len(turns)} questions)")
+    return propose
+
+
+def ontology_proposer(min_ratio: float = 0.84, min_share: float = 0.6) -> Callable[[str, list[dict]], Candidate | None]:
+    """Propose a concept for an unknown word from the ontology alone, no model and no GPU:
+    1. spelling: the word is a close variant of a label the ontology knows (« huilrie » ↔ « huilerie », « 9at3a » ↔ « 9ataa »);
+    2. context: in the questions where it appears, the words Dalila does understand point, most of the time, to one concept.
+    Unsure (two concepts close, or too little context): no proposal. The automatic checks still decide; nothing is published here."""
+    from difflib import SequenceMatcher
+
+    from dalila.ontology import find_concepts
+    _, idx = graph(store.extra_labels())
+    labels = [(lab, cs) for lab, cs in idx.items() if lab and len(lab) >= 3]
+
+    def by_spelling(term: str) -> str | None:
+        scored = sorted(((SequenceMatcher(None, term, lab).ratio(), cs) for lab, cs in labels if abs(len(lab) - len(term)) <= 3), key=lambda x: -x[0])
+        if not scored or scored[0][0] < min_ratio or len(scored[0][1]) != 1:
+            return None
+        best = next(iter(scored[0][1]))
+        rival = next((r for r, cs in scored[1:] if best not in cs), 0)
+        return best if scored[0][0] - rival >= 0.05 else None
+
+    def by_context(turns: list[dict]) -> str | None:
+        votes: Counter = Counter()
+        for t in turns:
+            for c in set(find_concepts(t["text"], store.extra_labels())):
+                votes[c] += 1
+        if not votes:
+            return None
+        (best, n), = votes.most_common(1)
+        return best if n >= 2 and n / len(turns) >= min_share else None
+
+    def propose(term: str, turns: list[dict]) -> Candidate | None:
+        cid, how = by_spelling(norm(term)), "orthographe proche d'un libellé connu"
+        if not cid:
+            cid, how = by_context(turns), "contexte des questions où il apparaît"
+        if not cid:
+            return None
+        lang_tag = {"arabizi": "aeb-Latn", "arabic": "aeb"}.get(Counter(t["script"] for t in turns).most_common(1)[0][0], "fr")
+        return Candidate("synonym", cid, term, lang_tag, source=f"ontologie:{cid}", why=f"mot récurrent non compris ({len(turns)} questions), {how}")
+    return propose
+
+
+def combined_proposer(model: Callable[[str, list[dict]], Candidate | None] | None = None):
+    """The ontology first (no GPU); the model only for the words the ontology cannot place, and only when it is given."""
+    onto = ontology_proposer()
+
+    def propose(term, turns):
+        return onto(term, turns) or (model(term, turns) if model else None)
     return propose
 
 

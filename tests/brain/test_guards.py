@@ -46,3 +46,10 @@ def test_pdf_tag_needs_a_tool_link():
 
 def test_strip_tags():
     assert strip_tags("a [[ZONE:evil]] b") == "a  b"
+
+
+def test_an_unverified_zone_tag_keeps_its_name_but_loses_its_link():
+    """A follow-up names a zone from the history, not from this turn's tools: no link, but the sentence stays whole."""
+    from dalila.agent.guards import guard_tags
+    out = guard_tags("Une conserverie dans la zone de [[ZONE:930905:ZARZOUNA]] ? [[LOT:4041]] aussi.", [])
+    assert out == "Une conserverie dans la zone de ZARZOUNA ?  aussi."
