@@ -135,3 +135,10 @@ def test_changing_the_address_drops_the_stored_key(make_client):
     assert providers.get(pid)["api_key"] == ""  # the key never follows a new address
     c.post("/agent-afi/modeles/fournisseurs", json={"id": pid, "base_url": "https://evil.example/v1", "api_key": "k-new-5678"})
     assert providers.get(pid)["api_key"] == "k-new-5678"
+
+
+def test_trying_a_model_only_accepts_a_known_role(make_client):
+    """« Essayer » never looks up another config key: {"role": "api_key"} would have echoed the key as the model's name."""
+    c = make_client()
+    r = c.post("/agent-afi/modeles/essai", json={"role": "api_key"})
+    assert r.status_code == 422 and "sk" not in r.text

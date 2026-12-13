@@ -322,11 +322,14 @@ async def essai(body: dict | None = None) -> dict:
     rules allow, as every other call: a test never takes the GPU from someone else."""
     import time
 
+    from dalila import providers
     from dalila.agent.client import HttpClient, Reply, config
     from dalila.eval.run import gpu_free
 
     cfg = config()
     role = (body or {}).get("role") or "main"
+    if role not in providers.ROLES:  # never look up another config key (the API key is one)
+        raise HTTPException(422, "rôle inconnu")
     model = cfg.get(role) or cfg["main"]
     free, why = await run_in_threadpool(gpu_free, cfg)
     if not free:
